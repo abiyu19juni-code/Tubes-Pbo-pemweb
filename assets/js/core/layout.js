@@ -1,0 +1,62 @@
+/* Kerangka halaman: menu & hak akses per role, notifikasi, pemilih kelas, pencarian (Ctrl K), pengingat tenggat, sidebar & topbar */
+const MENU = { dashboard: ['Beranda', ['siswa', 'guru', 'ortu', 'admin']], kelas: ['Kelas', ['siswa', 'guru', 'admin']], materi: ['Materi', ['siswa', 'guru']], forum: ['Pengumuman & Forum', ['siswa', 'guru', 'admin']], pengumuman: ['Pengumuman Sekolah', ['siswa', 'guru', 'ortu', 'admin']], tugas: ['Tugas', ['siswa', 'guru']], penilaian: ['Penilaian', ['guru']], riwayat: ['Riwayat & Nilai', ['siswa', 'ortu']], laporan: ['Laporan', ['guru', 'ortu', 'admin']], pengguna: ['Data Pengguna', ['admin']], data: ['Kelola Data', ['admin']], notifikasi: ['Notifikasi', ['siswa', 'guru', 'ortu'], 1], profil: ['Profil saya', ['siswa', 'guru', 'ortu', 'admin'], 1] };
+const myK = () => { const u = me(); return db.classes.filter(k => u.r === 'siswa' ? k.members.includes(u.id) : u.r === 'guru' ? k.guru === u.id : u.r === 'ortu' ? k.members.some(m => u.anak.includes(m)) : true) };
+const kids = () => { const u = me(); return u.r === 'siswa' ? [u.id] : u.r === 'ortu' ? u.anak : [] };
+// Pengumuman sekolah yang boleh dibaca pengguna ini (terbaru dulu): admin melihat semuanya, role lain hanya yang ditujukan ke "semua" atau ke role-nya
+const umum = () => { const r = me().r; return db.pengumuman.filter(p => r === 'admin' || p.untuk === 'semua' || p.untuk === r).sort((a, b) => b.t.localeCompare(a.t)) };
+// ke = halaman tujuan saat notifikasi diklik, k = kelas yang dibuka di halaman itu
+const notify = (to, pesan, ke, k) => db.notif.push({ id: uid('n'), to, pesan, ke, k, baca: false, t: new Date().toISOString() });
+// Notifikasi lama belum punya ke/k: tujuan ditebak dari isi pesan. Halaman yang tidak boleh dibuka role ini diganti Beranda.
+const nBuka = id => {
+    const x = db.notif.find(n => n.id === id), p = x.pesan, ke = x.ke || (/^(Tugas baru|Tenggat dekat)/.test(p) ? 'tugas' : /nilai/i.test(p) ? 'riwayat' : /Pengumuman|membalas/.test(p) ? 'forum' : 'dashboard'),
+    k = x.k || (db.tugas.find(t => p.includes(t.judul)) || db.forum.find(f => p.includes(f.judul)) || {}).k; x.baca = true; save(); if (k) sessionStorage.setItem('k', k); location.href = (MENU[ke][1].includes(me().r) ? ke : 'dashboard') + '.html'
+},
+    nBind = () => $$('[data-nb]').forEach(a => a.onclick = e => { e.preventDefault(); nBuka(a.dataset.nb) });
+// Pemilih kelas: <select id="ks"> di HTML diisi kelas milik pengguna; mengembalikan id kelas terpilih di .c
+// [data-kosong="ks"] tampil bila belum punya kelas, [data-berisi="ks"] bila sudah
+function selK() {
+    const l = myK(), e = $('#ks'); let k = sessionStorage.getItem('k'); if (!l.find(x => x.id === k)) k = l[0] && l[0].id;
+    if (e) { e.replaceChildren(...l.map(x => new Option(x.nama + ' - ' + x.mapel, x.id, false, x.id === k))); e.hidden = !l.length; e.onchange = () => { sessionStorage.setItem('k', e.value); P[PAGE]() } }
+    $$('[data-kosong="ks"]').forEach(p => p.hidden = l.length > 0); $$('[data-berisi="ks"]').forEach(p => p.hidden = !l.length);
+    return { c: k }
+}
+function sbt() { const m = matchMedia('(max-width:860px)').matches, a = $('.app'); if (m) $('#sd').classList.toggle('open'); else { a.classList.toggle('hide'); localStorage.setItem('sb', a.classList.contains('hide') ? '1' : '0') } }
+function qk() {
+    const u = me(), ks = myK().map(k => k.id), ok = p => MENU[p][1].includes(u.r), go = (p, k) => () => { if (k) sessionStorage.setItem('k', k); location = p + '.html' },
+    items = [...Object.entries(MENU).filter(([k, v]) => v[1].includes(u.r)).map(([k, v]) => ({ t: v[0], s: 'Halaman', i: k, go: go(k) })), ...(ok('kelas') ? myK().map(k => ({ t: k.nama + ' - ' + k.mapel, s: 'Kelas', i: 'kelas', go: () => { location = 'kelas.html' + (u.r === 'admin' ? '' : '?k=' + encodeURIComponent(k.id)) } })) : []), ...(ok('materi') ? db.materi.filter(m => ks.includes(m.k)).map(m => ({ t: m.judul, s: 'Materi', i: 'materi', go: go('materi', m.k) })) : []), ...(ok('tugas') ? db.tugas.filter(t => ks.includes(t.k)).map(t => ({ t: t.judul, s: 'Tugas', i: 'tugas', go: go('tugas', t.k) })) : []), ...(ok('forum') ? db.forum.filter(p => ks.includes(p.k)).map(p => ({ t: p.judul, s: 'Pengumuman', i: 'forum', go: go('forum', p.k) })) : []), ...umum().map(p => ({ t: p.judul, s: 'Pengumuman sekolah', i: 'pengumuman', go: go('pengumuman') }))];
+    const o = document.createElement('div'); o.className = 'qo'; o.append(pola('t-cari')); document.body.appendChild(o);
+    const q = $('#qq', o), r = $('#qr', o); let cur = [], sel = 0;
+    const draw = () => { const v = q.value.trim().toLowerCase(); cur = items.filter(x => v ? x.t.toLowerCase().includes(v) || x.s.toLowerCase().includes(v) : x.s === 'Halaman').slice(0, 8); sel = 0; daftar(r, 't-cari-baris', cur.map((x, i) => ({ ikon: x.i, t: x.t, s: x.s, i, aktif: !i }))); $('#qv', o).textContent = q.value; $$('.qrow', r).forEach(b => b.onclick = () => cur[b.dataset.i].go()) };
+    q.oninput = draw; o.onclick = e => { if (e.target === o) o.remove() };
+    q.onkeydown = e => { if (e.key === 'Escape') o.remove(); else if (e.key === 'Enter' && cur[sel]) cur[sel].go(); else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && cur.length) { e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + cur.length) % cur.length; $$('.qrow', r).forEach((b, i) => b.classList.toggle('on', i === sel)) } }; draw(); q.focus()
+}
+// Pengingat tenggat (SRS fitur 10): sekali per tugas, saat tenggat <= 24 jam lagi dan belum dikumpulkan
+const remind = () => {
+    const u = me(); if (u.r !== 'siswa') return; const now = Date.now(); let n = 0;
+    myK().forEach(k => db.tugas.filter(t => t.k === k.id).forEach(t => {
+        const sisa = new Date(t.tenggat) - now, key = 'tg:' + t.id + ':' + u.id;
+        if (sisa > 0 && sisa <= 864e5 && !db.kumpul.some(x => x.t === t.id && x.s === u.id) && !db.notif.some(x => x.key === key)) { db.notif.push({ id: uid('n'), to: u.id, key, ke: 'tugas', k: k.id, pesan: `Tenggat dekat: "${t.judul}" ditutup ${d(t.tenggat)}`, baca: false, t: new Date().toISOString() }); n++ }
+    })); if (n) save()
+};
+// Kerangka halaman (sidebar + bar atas) ditulis di tiap file HTML. shell() hanya menyesuaikannya dengan pengguna:
+// menu yang boleh dibuka role ini, nama & foto, serta jumlah dan daftar notifikasi. Aman dipanggil ulang untuk menyegarkan.
+let shellSiap;
+function shell() {
+    const u = me(), mine = db.notif.filter(x => x.to === u.id).sort((a, b) => b.t.localeCompare(a.t)), nn = mine.filter(x => !x.baca).length;
+    if (!shellSiap) {
+        shellSiap = 1;
+        // sekali saja: buang menu & bagian yang bukan untuk role ini, pasang ikon, lalu pasang aksi tombol kerangka
+        $$('#sd nav a').forEach(a => { const k = a.getAttribute('href').replace('.html', ''); if (!MENU[k][1].includes(u.r)) a.remove(); else a.classList.toggle('on', k === PAGE) });
+        $$('[data-role]').forEach(e => { if (!e.dataset.role.split(' ').includes(u.r)) e.remove() });
+        $('.mel').classList.toggle('on', PAGE === 'profil'); isi(document.body); pasangModal();
+        $('#dk').onclick = () => { const go = () => { const v = document.documentElement.dataset.th === 'dark' ? '' : 'dark'; document.documentElement.dataset.th = v; localStorage.setItem('th', v) }; document.startViewTransition ? document.startViewTransition(go) : go() };
+        $('#out').onclick = () => { sessionStorage.clear(); sessionStorage.setItem('msg', 'Anda telah keluar. Sampai jumpa lagi.'); document.body.classList.add('leave'); setTimeout(() => location.replace('index.html'), 200) };
+        $('#mt').onclick = sbt; if (localStorage.getItem('sb') === '1') $('.app').classList.add('hide'); $('#qs').onclick = qk;
+        if ($('#bl')) { $('#bl').onclick = e => { e.stopPropagation(); const p = $('#pp'); p.hidden = !p.hidden; $('#bl').setAttribute('aria-expanded', !p.hidden) }; $('#pp').onclick = e => e.stopPropagation(); $('#mr').onclick = () => { db.notif.filter(x => x.to === u.id).forEach(x => x.baca = true); save(); shell(); P[PAGE]() } }
+        document.onclick = () => { const p = $('#pp'); if (p) p.hidden = true }; document.onkeydown = e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!$('.qo')) qk() } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') { e.preventDefault(); sbt() } }
+    }
+    isi($('#sd'), { id: u.id, inisial: u.n[0], nama: u.n, peran: u.r === 'ortu' ? 'orang tua' : u.r, nn }); isi($('.top'), { nn });
+    if ($('#ppl')) { daftar('#ppl', 't-notif', mine.slice(0, 5).map(x => ({ id: x.id, pesan: x.pesan, waktu: d(x.t), baru: !x.baca }))); nBind() }
+    fotoAv()
+}
+const P = {};

@@ -1,0 +1,97 @@
+/* Halaman Beranda: dashboard berbeda untuk siswa, guru, orang tua, dan admin. Tampilannya ada di dashboard.html */
+/* 1 Dashboard */
+// Angka naik dari 0 ke nilai di data-cu (dimatikan bila pengguna memilih "kurangi animasi")
+const countUp = () => $$('[data-cu]').forEach(e => { const n = +e.dataset.cu; if (!n || matchMedia('(prefers-reduced-motion:reduce)').matches) { e.textContent = n; return } const t0 = performance.now(), f = t => { const p = Math.min(1, (t - t0) / 700); e.textContent = Math.round(n * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(f) }; requestAnimationFrame(f) });
+// Hitung mundur tenggat terdekat (hari / jam / menit) -> pola #t-cd, diperbarui tiap 30 detik
+const tick = () => { const e = $('#cd'); if (!e || !e.dataset.t) return; const f = () => { const s = Math.max(0, Math.floor((new Date(e.dataset.t) - new Date()) / 1000)); daftar(e, 't-cd', [[Math.floor(s / 86400), 'hari'], [Math.floor(s % 86400 / 3600), 'jam'], [Math.floor(s % 3600 / 60), 'menit']].map(([n, s]) => ({ n, s }))) }; f(); clearInterval(window._cd); window._cd = setInterval(f, 30000) };
+// Dashboard berbeda per peran: siswa = ruang belajar, guru = meja kerja, ortu = pantau anak, admin = pusat kendali.
+// Di dashboard.html ada satu <section> per role; yang tersisa di halaman hanya milik role pengguna (lihat shell()).
+P.dashboard = () => {
+    const u = me(), l = myK(), lid = l.map(k => k.id), now = new Date(), TG = db.tugas.filter(t => lid.includes(t.k)), MS = db.materi.filter(m => lid.includes(m.k)), hal = $('#c section'),
+        jm = now.getHours(), sp = jm < 11 ? 'Selamat pagi' : jm < 15 ? 'Selamat siang' : jm < 18 ? 'Selamat sore' : 'Selamat malam', fn = u.n.split(' '), nama = fn.slice(0, /^(Bu|Pak|Ibu)$/.test(fn[0]) ? 2 : 1).join(' '),
+        fd = (x, o) => x.toLocaleDateString('id-ID', o), kls = id => db.classes.find(k => k.id === id), lewat = t => new Date(t.tenggat) <= now,
+        avg = a => a.length ? Math.round(a.reduce((x, y) => x + y.nilai, 0) / a.length) : null,
+        // bagian atas (sama untuk semua role): tanggal, sapaan, dan pesan; sisanya data khusus role
+        hero = (pesan, lain) => isi(hal, { tanggal: fd(now, { weekday: 'long', day: 'numeric', month: 'long' }), sapaan: `${sp}, ${nama}`, pesan, ...lain }),
+        // batang komposisi + legenda dari daftar [label, jumlah, warna] -> pola #t-stk dan #t-lg
+        komp = (id, L) => { daftar(`#${id}-stk`, 't-stk', L.filter(x => x[1]).map(([j, n, w]) => ({ gaya: `flex:${n};background:${w}`, tip: `${j}: ${n}` }))); daftar(`#${id}-lg`, 't-lg', L.map(([label, n, w]) => ({ label, n, warna: 'background:' + w }))) },
+        tgl = t => lewat(t) ? tag('Terlewat ' + d(t.tenggat), 'terlambat') : tag(d(t.tenggat), 'terlambat-soft'),
+        // Kalender tenggat: n = 7 atau 30 hari ke depan (pilihan disimpan di localStorage.cal); tanggal 1 menampilkan nama bulan -> pola #t-kal
+        calH = n => {
+            const wk = [...Array(n)].map((_, i) => { const x = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i); return { x, ts: TG.filter(t => new Date(t.tenggat).toDateString() === x.toDateString()) } }), all = wk.flatMap(w => w.ts).sort((a, b) => a.tenggat.localeCompare(b.tenggat));
+            return pola('t-kal', {
+                judul: n === 7 ? 'Minggu ini' : '30 hari ke depan', tujuh: n === 7, tigaPuluh: n === 30, p7: String(n === 7), p30: String(n === 30),
+                rentang: `${fd(wk[0].x, { day: 'numeric', month: 'short' })} – ${fd(wk[n - 1].x, { day: 'numeric', month: 'short', year: 'numeric' })}`,
+                hari: wk.map((w, i) => pola('t-kal-hari', { kls: `${i ? '' : 'td'}${w.x.getDay() ? '' : ' mg'}`, tip: `${fd(w.x, { weekday: 'long', day: 'numeric', month: 'long' })}: ${w.ts.length ? w.ts.length + ' tenggat tugas' : 'tidak ada tenggat'}`, nama: i && w.x.getDate() === 1 ? fd(w.x, { month: 'short' }) : fd(w.x, { weekday: 'short' }), tgl: w.x.getDate(), n: w.ts.length })),
+                adaTenggat: all.length > 0, tenggat: all.slice(0, 4).map(t => pola('t-kal-tg', { judul: t.judul, mapel: mp(kls(t.k).mapel), tenggat: d(t.tenggat) })), lebih: all.length > 4 ? `+${all.length - 4} tenggat lainnya` : '', kosong: `Tidak ada tenggat tugas dalam ${n} hari ke depan`
+            })
+        },
+        kal = () => { const w = $('.slot-kal'); w.replaceChildren(calH(localStorage.getItem('cal') === '30' ? 30 : 7)); w.onclick = e => { const b = e.target.closest('[data-cn]'); if (!b) return; localStorage.setItem('cal', b.dataset.cn); w.replaceChildren(calH(+b.dataset.cn)) } },
+        // Kartu pengumuman terbaru: 3 terakhir, gabungan pengumuman sekolah dari admin (umum(), tanpa kelas) dan postingan kelas pengguna -> pola #t-ann
+        ann = () => { const pn = [...umum(), ...db.forum.filter(p => lid.includes(p.k))].sort((a, b) => b.t.localeCompare(a.t)).slice(0, 3); $('.slot-ann').replaceChildren(pola('t-ann', { semua: MENU.forum[1].includes(u.r) ? 'forum.html' : 'pengumuman.html', kosong: !pn.length, daftar: pn.map(p => pola('t-ann-item', { judul: p.judul, dari: nm(p.dari), mapel: p.k ? mp(kls(p.k).mapel) : tag('Sekolah'), waktu: d(p.t), isi: p.isi })) })) };
+
+    const D = {
+        // Siswa: apa yang harus dikerjakan, status semua tugas, nilai, dan kelasnya
+        siswa() {
+            const mine = db.kumpul.filter(x => x.s === u.id), blm = TG.filter(t => !mine.some(x => x.t === t.id)).sort((a, b) => a.tenggat.localeCompare(b.tenggat)), nxt = blm.find(t => !lewat(t)), nmat = MS.find(m => !m.done.includes(u.id)), sb = mine.filter(x => TG.some(t => t.id === x.t)), nl = sb.filter(x => x.nilai != null);
+            hero(blm.length ? `Ada ${blm.length} tugas yang menunggu. Mulai dari yang tenggatnya paling dekat.` : 'Semua tugas sudah terkumpul. Waktu yang pas untuk mengulang materi.', {
+                lanjut: nmat ? nmat.k : null, dekat: nxt ? nxt.tenggat : null, dekatJudul: nxt ? nxt.judul : 'Tidak ada tugas menunggu', dekatInfo: nxt ? [mp(kls(nxt.k).mapel), ' · ' + d(nxt.tenggat)] : 'Tugas baru dari guru akan muncul di sini.',
+                rataInfo: `Rata-rata ${avg(nl)} dari ${nl.length} tugas yang sudah dinilai`, nTugas: TG.length + ' tugas', adaTugas: TG.length > 0
+            });
+            daftar('#s-tugas', 't-stugas', blm.slice(0, 4).map(t => ({ judul: t.judul, mapel: mp(kls(t.k).mapel), tenggat: tgl(t), kelas: t.k })));
+            daftar('#s-nilai', 't-bar', nl.slice(-6).map(x => ({ label: TG.find(t => t.id === x.t).judul, nilai: Math.round(x.nilai), gaya: `height:${x.nilai}%` })));
+            // status tiap tugas: sudah dinilai, menunggu nilai, belum dikumpulkan (tenggat belum lewat), terlewat (lewat tenggat tanpa jawaban)
+            komp('s', [['Sudah dinilai', nl.length, 'var(--ok)'], ['Menunggu dinilai', sb.length - nl.length, 'var(--br)'], ['Belum dikumpulkan', blm.filter(t => !lewat(t)).length, 'var(--gold)'], ['Terlewat', blm.filter(lewat).length, 'var(--bad)']]);
+            daftar('#s-kelas', 't-kcard', l.map(kcard)); ann(); kal()
+        },
+
+        // Guru: antrean penilaian, pintasan kerja, dan pemantauan tiap kelas
+        guru() {
+            const tid = TG.map(t => t.id), sub = db.kumpul.filter(x => tid.includes(x.t)), pend = sub.filter(x => x.st !== 'sudah dinilai').sort((a, b) => String(a.waktu).localeCompare(String(b.waktu))), miss = {};
+            // siswa perlu perhatian: tugas sudah lewat tenggat tetapi siswa itu belum mengumpulkan
+            TG.filter(lewat).forEach(t => kls(t.k).members.forEach(s => { if (!sub.some(x => x.t === t.id && x.s === s)) (miss[s] = miss[s] || []).push(t) }));
+            const ML = Object.entries(miss).sort((a, b) => b[1].length - a[1].length).slice(0, 5),
+                rk = l.map(k => { const ts = TG.filter(t => t.k === k.id), sb = sub.filter(x => ts.some(t => t.id === x.t)), hrs = ts.length * k.members.length; return { k, nt: ts.length, mt: MS.filter(m => m.k === k.id).length, pc: hrs ? Math.round(sb.length / hrs * 100) : null, rt: avg(sb.filter(x => x.nilai != null)) } });
+            hero(pend.length ? `${pend.length} jawaban siswa menunggu nilai dan umpan balik Anda.` : 'Semua jawaban sudah dinilai. Kerja bagus.', {
+                nPend: pend.length + ' jawaban', ketPend: pend.length ? 'Nilai dan umpan balik akan dikirim ke siswa dan orang tua.' : 'Belum ada jawaban baru.', adaPend: pend.length > 0, tugasPertama: pend[0] ? pend[0].t : null, banyakPend: pend.length > 5
+            });
+            daftar('#g-antre', 't-antre', pend.slice(0, 5).map(x => ({ nama: nm(x.s), info: `${TG.find(t => t.id === x.t).judul} · dikumpulkan ${d(x.waktu)}`, status: stat(x.st), tugas: x.t })));
+            daftar('#g-kelas', 't-gkelas', rk.map(r => ({ link: 'kelas.html?k=' + encodeURIComponent(r.k.id), nama: r.k.nama, mapel: mp(r.k.mapel), siswa: r.k.members.length, materi: r.mt, tugas: r.nt, adaPc: r.pc != null, lebar: `width:${Math.min(r.pc, 100)}%`, pc: r.pc + '%', adaRt: r.rt != null, rt: r.rt })));
+            daftar('#g-perhatian', 't-perhatian', ML.map(([s, ts]) => ({ nama: nm(s), info: `${ts.length} tugas melewati tenggat tanpa jawaban: ${ts.slice(0, 2).map(t => t.judul).join(', ')}${ts.length > 2 ? ', dan lainnya' : ''}` })));
+            ann(); kal()
+        },
+
+        // Orang tua: satu kartu per anak, lalu nilai terbaru dan tugas yang belum dikumpulkan
+        ortu() {
+            const A = (u.anak || []).map(a => { const ks = db.classes.filter(k => k.members.includes(a)), kid = ks.map(k => k.id), ms = db.materi.filter(m => kid.includes(m.k)), ts = db.tugas.filter(t => kid.includes(t.k)), sb = db.kumpul.filter(x => x.s === a && ts.some(t => t.id === x.t)); return { a, ks, ms, ts, sb, md: ms.filter(m => m.done.includes(a)).length, nl: sb.filter(x => x.nilai != null), lt: sb.filter(x => x.st === 'terlambat').length, blm: ts.filter(t => !sb.some(x => x.t === t.id)) } }),
+                blm = A.flatMap(x => x.blm.map(t => [t, x.a])).sort((p, q) => p[0].tenggat.localeCompare(q[0].tenggat)), tw = blm.filter(([t]) => lewat(t)).length,
+                nl = A.flatMap(x => x.nl.map(n => [n, x.a])).sort((p, q) => String(q[0].waktu).localeCompare(String(p[0].waktu))), tj = n => db.tugas.find(t => t.id === n.t);
+            hero(!A.length ? 'Akun Anda belum terhubung ke siswa mana pun.' : blm.length ? `${blm.length} tugas anak Anda belum dikumpulkan${tw ? `, ${tw} di antaranya sudah melewati tenggat` : ''}.` : 'Semua tugas anak Anda sudah terkumpul.', { adaAnak: A.length > 0 });
+            if (!A.length) return;
+            daftar('#o-anak', 't-anak', A.map(x => { const rt = avg(x.nl), pr = x.ms.length ? Math.round(x.md / x.ms.length * 100) : 0; return { inisial: nm(x.a)[0], nama: nm(x.a), nKelas: x.ks.length + ' kelas diikuti', rata: rt ?? '-', terkumpul: `${x.sb.length}/${x.ts.length}`, telat: x.lt, adaTelat: x.lt > 0, progres: `${x.md} dari ${x.ms.length} materi selesai`, lebar: `width:${pr}%`, mapel: x.ks.map(k => mp(k.mapel)), adaKelas: x.ks.length > 0 } }));
+            daftar('#o-nilai', 't-onilai', nl.slice(0, 5).map(([n, a]) => ({ judul: tj(n).judul, anak: nm(a), mapel: mp(kls(tj(n).k).mapel), fb: n.fb, nilai: n.nilai })));
+            daftar('#o-tugas', 't-otugas', blm.slice(0, 5).map(([t, a]) => ({ judul: t.judul, anak: nm(a), mapel: mp(kls(t.k).mapel), tenggat: tgl(t) })));
+            ann()
+        },
+
+        // Admin: kesehatan data sekolah, pintasan kelola, dan aktivitas akun
+        admin() {
+            const U = db.users, K = db.classes, by = r => U.filter(x => x.r === r), S = by('siswa'), G = by('guru'), O = by('ortu'),
+                cek = [['Kelas tanpa siswa', K.filter(k => !k.members.length).length, 'kelas'], ['Siswa belum masuk kelas', S.filter(s => !K.some(k => k.members.includes(s.id))).length, 'pengguna'], ['Guru belum mengampu kelas', G.filter(g => !K.some(k => k.guru === g.id)).length, 'kelas'], ['Orang tua tanpa anak terhubung', O.filter(o => !(o.anak || []).length).length, 'pengguna']], nc = cek.filter(x => x[1]).length,
+                log = U.filter(x => x.last).sort((a, b) => b.last.localeCompare(a.last)).slice(0, 5);
+            hero(nc ? `${nc} hal pada data sekolah perlu Anda periksa.` : 'Data sekolah dalam keadaan rapi. Tidak ada yang perlu diperiksa.', {
+                nAkun: U.length + ' akun', nKelas: K.length + ' kelas terdaftar', lebihKelas: K.length > 8 ? `+${K.length - 8} kelas lainnya di menu Kelas` : '',
+                nMateri: db.materi.length, nTugas: db.tugas.length, nJawaban: db.kumpul.length, nPost: db.forum.length, tagCek: nc ? tag(nc + ' perlu dicek', 'terlambat-soft') : tag('Semua rapi', 'dinilai')
+            });
+            daftar('#a-kelas', 't-akelas', K.slice(0, 8).map(k => ({ nama: k.nama, mapel: mp(k.mapel), guru: nm(k.guru), siswa: k.members.length, materi: db.materi.filter(m => m.k === k.id).length, tugas: db.tugas.filter(t => t.k === k.id).length })));
+            daftar('#a-cek', 't-cek', cek.map(([label, n, p]) => ({ label, n, link: p + '.html', ikon: n ? 'awas' : 'cek' })));
+            komp('a', [['Siswa', S.length, 'var(--br)'], ['Guru', G.length, '#0EA5A0'], ['Orang tua', O.length, 'var(--gold)'], ['Admin', by('admin').length, 'var(--m)']]);
+            daftar('#a-log', 't-log', log.map(x => ({ nama: x.n, info: `${x.r === 'ortu' ? 'orang tua' : x.r} · ${d(x.last)}` })))
+        }
+    };
+
+    D[u.r](); reveal();
+    $$('[data-sk]').forEach(a => a.onclick = () => sessionStorage.setItem('k', a.dataset.sk));
+    $$('[data-pt]').forEach(a => a.onclick = () => sessionStorage.setItem('t', a.dataset.pt));
+    countUp(); tick()
+};
