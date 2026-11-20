@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Masuk | ELMA</title>
+    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="assets/style.css">
+</head>
+
+<body data-page="login" class="auth">
+    <section class="stage">
+        <div class="brand">
+            <div class="mark"><svg class="i" viewBox="0 0 24 24">
+                    <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM8 7h7M8 11h5" />
+                </svg></div>
+            <div><b>ELMA</b><small>E-Learning Menengah Atas</small></div>
+        </div>
+        <div class="hc"><span class="pill"><i></i>Portal resmi sekolah</span>
+            <h1>Portal pembelajaran sekolah.</h1>
+            <p>Akses kelas, materi, tugas, dan nilai. Gunakan akun yang diberikan oleh sekolah.</p>
+        </div>
+        <small class="sft">© 2026 ELMA · E-Learning Menengah Atas<i></i>Versi 1.0</small>
+    </section>
+    <form id="f" class="login" novalidate>
+        <h2>Masuk ke sistem</h2>
+        <p class="sub">Dashboard akan menyesuaikan peran akun Anda.</p>
+        <!-- pesan login (berhasil keluar, login gagal, dll.) diisi oleh pages/login.js -->
+        <div id="m" aria-live="polite">
+            <p id="mt" hidden></p>
+        </div>
+        <label>Username<input id="u" autocomplete="username" required></label>
+        <label>Password
+            <span class="pwf">
+                <input id="p" type="password" autocomplete="current-password" required>
+                <button type="button" id="eye" aria-label="Tampilkan password" title="Tampilkan password"></button>
+            </span>
+        </label>
+        <small id="caps" class="caps" hidden>Caps Lock aktif</small>
+        <button id="go"><span class="sp" aria-hidden="true"></span><span id="gl">Masuk</span></button>
+        <small>Akun awal: admin / admin123. Lupa password? Hubungi administrator sekolah.</small>
+    </form>
+
+    <!-- Layar sambutan setelah login berhasil: digandakan oleh pages/login.js -->
+    <template id="t-gw">
+        <div class="gwc">
+            <span class="av" data-teks="inisial"></span>
+            <b data-teks="salam"></b>
+            <small data-teks="peran"></small>
+            <ol>
+                <li>Kredensial terverifikasi</li>
+                <li>Membuat sesi sesuai peran</li>
+                <li data-teks="buka"></li>
+            </ol>
+            <div class="gbar"><i></i></div>
+        </div>
+    </template>
+
+    <script src="assets/js/core/data.js"></script>
+    <script src="assets/js/core/ui.js"></script>
+    <script src="assets/js/core/layout.js"></script>
+    <script src="assets/js/pages/login.js"></script>
+    <script src="assets/js/main.js"></script>
+</body>
+
+</html>

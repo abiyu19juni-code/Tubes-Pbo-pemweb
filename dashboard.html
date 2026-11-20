@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Beranda | ELMA</title>
+    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/style.css">
+</head>
+
+<!-- class "memuat" menyembunyikan halaman sampai JavaScript selesai menyesuaikannya dengan pengguna -->
+<body data-page="dashboard" class="memuat">
+    <div class="app">
+
+        <!-- ===== Sidebar: menu yang bukan untuk role pengguna dibuang oleh shell() di core/layout.js ===== -->
+        <aside id="sd">
+            <div class="brand">
+                <div class="mark"><i data-ic="buku"></i></div><b>ELMA</b>
+            </div>
+            <div class="ws"><span class="av">E</span>
+                <div><b>E-Learning Menengah Atas</b><small>Tahun ajaran 2026/2027</small></div>
+            </div>
+            <nav>
+                <a href="dashboard.html"><i data-ic="dashboard"></i><span>Beranda</span></a>
+                <a href="kelas.html"><i data-ic="kelas"></i><span>Kelas</span></a>
+                <a href="materi.html"><i data-ic="materi"></i><span>Materi</span></a>
+                <a href="forum.html"><i data-ic="forum"></i><span>Pengumuman &amp; Forum</span></a>
+                <a href="pengumuman.html"><i data-ic="pengumuman"></i><span>Pengumuman Sekolah</span></a>
+                <a href="tugas.html"><i data-ic="tugas"></i><span>Tugas</span></a>
+                <a href="penilaian.html"><i data-ic="penilaian"></i><span>Penilaian</span></a>
+                <a href="riwayat.html"><i data-ic="riwayat"></i><span>Riwayat &amp; Nilai</span></a>
+                <a href="laporan.html"><i data-ic="laporan"></i><span>Laporan</span></a>
+                <a href="pengguna.html"><i data-ic="pengguna"></i><span>Data Pengguna</span></a>
+                <a href="data.html"><i data-ic="data"></i><span>Kelola Data</span></a>
+            </nav>
+            <div class="me">
+                <a class="mel" href="profil.html" title="Lihat profil saya">
+                    <span class="av" data-av data-attr="data-av:id" data-teks="inisial"></span>
+                    <div><b data-teks="nama"></b><small data-teks="peran"></small></div>
+                </a>
+                <button id="out" aria-label="Keluar" title="Keluar"><i data-ic="keluar"></i></button>
+            </div>
+        </aside>
+
+        <div class="mn">
+            <!-- ===== Bar atas ===== -->
+            <div class="top">
+                <button class="ib" id="mt" aria-label="Tampilkan atau sembunyikan menu" title="Tampilkan atau sembunyikan menu (Ctrl B)"><i data-ic="menu"></i></button>
+                <b class="pt"><i data-ic="dashboard"></i>Beranda</b>
+                <button class="srch" id="qs" aria-label="Cari"><i data-ic="cari"></i><span>Cari materi, tugas, atau halaman</span><kbd>Ctrl K</kbd></button>
+                <span style="flex:1"></span>
+                <button class="ib" id="dk" aria-label="Ganti tema" title="Ganti tema"><i data-ic="bulan"></i></button>
+                <div class="pw" data-role="siswa guru ortu">
+                    <button class="ib" id="bl" aria-label="Notifikasi" aria-expanded="false"><i data-ic="notifikasi"></i><u data-jika="nn" hidden></u></button>
+                    <div class="pop" id="pp" hidden>
+                        <div id="ppl"></div>
+                        <p class="mut" style="margin:0" data-kosong="ppl" hidden>Belum ada notifikasi. Kabar tugas dan nilai akan muncul di sini.</p>
+                        <div class="pf"><button class="s" id="mr">Tandai semua dibaca</button><a href="notifikasi.html">Lihat semua</a></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== Isi halaman ===== -->
+            <main>
+                <div id="c">
+                    <!-- Beranda punya satu bagian untuk tiap role. Bagian yang bukan untuk role pengguna dibuang oleh shell() (atribut data-role),
+                         lalu pages/dashboard.js mengisi angka dan daftarnya. -->
+
+                    <!-- ================= SISWA: ruang belajar ================= -->
+                    <section data-role="siswa">
+                        <div class="hero2">
+                            <div>
+                                <small><span data-teks="tanggal"></span> &middot; Ruang belajar siswa</small>
+                                <h1 data-teks="sapaan"></h1>
+                                <p data-teks="pesan"></p>
+                                <a class="hb" data-jika="lanjut" data-attr="data-sk:lanjut" href="materi.html" hidden>Lanjutkan belajar</a>
+                            </div>
+                            <div class="glass">
+                                <small>Tenggat terdekat</small>
+                                <b data-teks="dekatJudul"></b>
+                                <span data-html="dekatInfo"></span>
+                                <!-- hitung mundur hari / jam / menit -->
+                                <div class="cd" id="cd" data-jika="dekat" data-attr="data-t:dekat" hidden></div>
+                            </div>
+                        </div>
+                        <div class="g2" style="margin-top:0">
+                            <div class="col">
+                                <div>
+                                    <div class="sec">
+                                        <h2>Tugas mendatang<small>Urut dari tenggat paling dekat</small></h2>
+                                        <a href="tugas.html">Lihat semua</a>
+                                    </div>
+                                    <div class="list" id="s-tugas"></div>
+                                    <p class="mut" data-kosong="s-tugas" hidden>Belum ada tugas yang menunggu. Tugas baru dari guru akan muncul di sini.</p>
+                                </div>
+                                <div data-berisi="s-nilai" hidden>
+                                    <div class="sec">
+                                        <h2>Nilai tugas terbaru<small data-teks="rataInfo"></small></h2>
+                                        <a href="riwayat.html">Lihat umpan balik</a>
+                                    </div>
+                                    <div class="chart" id="s-nilai"></div>
+                                </div>
+                                <div class="slot-ann"></div>
+                            </div>
+                            <div class="col">
+                                <div class="card">
+                                    <div class="sec"><h3>Status tugas</h3><small class="mut" data-teks="nTugas"></small></div>
+                                    <div data-jika="adaTugas" hidden>
+                                        <div class="stk" id="s-stk"></div>
+                                        <div class="lg" id="s-lg"></div>
+                                    </div>
+                                    <p class="mut" style="margin:0" data-jika="!adaTugas" hidden>Belum ada tugas di kelas Anda.</p>
+                                </div>
+                                <div class="slot-kal"></div>
+                            </div>
+                        </div>
+                        <div class="ksec">
+                            <div class="sec">
+                                <h2>Kelas saya<small>Kelas dan mata pelajaran yang Anda ikuti</small></h2>
+                                <a href="kelas.html">Lihat semua</a>
+                            </div>
+                            <div class="kgrid" id="s-kelas"></div>
+                            <p class="mut" data-kosong="s-kelas" hidden>Belum ada kelas. Kelas akan muncul di sini setelah Anda didaftarkan oleh guru atau admin.</p>
+                        </div>
+                    </section>
+
+                    <!-- ================= GURU: meja kerja ================= -->
+                    <section data-role="guru">
+                        <div class="hero2">
+                            <div>
+                                <small><span data-teks="tanggal"></span> &middot; Meja kerja guru</small>
+                                <h1 data-teks="sapaan"></h1>
+                                <p data-teks="pesan"></p>
+                            </div>
+                            <div class="glass">
+                                <small>Perlu dinilai</small>
+                                <b data-teks="nPend"></b>
+                                <span data-teks="ketPend"></span>
+                                <a class="hb" data-jika="adaPend" data-attr="data-pt:tugasPertama" href="penilaian.html" hidden>Mulai menilai</a>
+                            </div>
+                        </div>
+                        <!-- pintasan kerja -->
+                        <div class="qa">
+                            <a href="tugas.html"><i><i data-ic="tugas"></i></i><span><b>Buat tugas</b><small>Beri tugas baru, bisa dengan berkas soal</small></span></a>
+                            <a href="materi.html"><i><i data-ic="materi"></i></i><span><b>Tambah materi</b><small>Unggah berkas atau tautan video</small></span></a>
+                            <a href="forum.html"><i><i data-ic="forum"></i></i><span><b>Buat pengumuman</b><small>Kabari siswa dan orang tua</small></span></a>
+                        </div>
+                        <div class="g2" style="margin-top:12px">
+                            <div class="col">
+                                <div>
+                                    <div class="sec">
+                                        <h2>Antrean penilaian<small>Jawaban yang paling lama menunggu tampil di atas</small></h2>
+                                        <a href="penilaian.html" data-jika="banyakPend" hidden>Lihat semua</a>
+                                    </div>
+                                    <div class="list" id="g-antre"></div>
+                                    <p class="mut" data-kosong="g-antre" hidden>Tidak ada jawaban yang menunggu. Jawaban baru dari siswa akan muncul di sini.</p>
+                                </div>
+                                <div>
+                                    <div class="sec">
+                                        <h2>Ringkasan kelas<small>Pengumpulan tugas dan rata-rata nilai tiap kelas yang Anda ampu</small></h2>
+                                        <a href="kelas.html">Kelola kelas</a>
+                                    </div>
+                                    <div class="wrap" style="margin:0" data-berisi="g-kelas" hidden>
+                                        <table>
+                                            <thead><tr><th>Kelas</th><th>Siswa</th><th>Materi</th><th>Tugas</th><th>Pengumpulan</th><th>Rata-rata</th></tr></thead>
+                                            <tbody id="g-kelas"></tbody>
+                                        </table>
+                                    </div>
+                                    <p class="mut" data-kosong="g-kelas" hidden>Belum ada kelas. Buat kelas di menu Kelas, atau minta admin menugaskan Anda.</p>
+                                </div>
+                            </div>
+                            <div class="col">
+                                <div class="card">
+                                    <h3>Siswa perlu perhatian</h3>
+                                    <div style="display:contents" id="g-perhatian"></div>
+                                    <p class="mut" style="margin:0" data-kosong="g-perhatian" hidden>Tidak ada siswa yang melewatkan tenggat.</p>
+                                </div>
+                                <div class="slot-ann"></div>
+                                <div class="slot-kal"></div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- ================= ORANG TUA: pantau belajar anak ================= -->
+                    <section data-role="ortu">
+                        <div class="hero2">
+                            <div>
+                                <small><span data-teks="tanggal"></span> &middot; Pantau belajar anak</small>
+                                <h1 data-teks="sapaan"></h1>
+                                <p data-teks="pesan"></p>
+                                <a class="hb" href="riwayat.html" data-jika="adaAnak" hidden>Lihat riwayat &amp; nilai</a>
+                            </div>
+                        </div>
+                        <!-- akun belum dihubungkan ke siswa -->
+                        <div class="empty" data-jika="!adaAnak" hidden>
+                            <i><i data-ic="pengguna"></i></i>
+                            <h2>Belum ada anak terhubung</h2>
+                            <p>Hubungi admin sekolah agar akun Anda dihubungkan ke akun anak. Setelah itu, progres dan nilainya tampil di sini.</p>
+                        </div>
+                        <div data-jika="adaAnak" hidden>
+                            <div class="ksec" style="margin-top:0">
+                                <div class="sec"><h2>Anak Anda<small>Ringkasan belajar tiap anak yang terhubung ke akun ini</small></h2></div>
+                                <div class="agrid" id="o-anak"></div>
+                            </div>
+                            <div class="g2">
+                                <div class="col">
+                                    <div>
+                                        <div class="sec">
+                                            <h2>Nilai terbaru<small>Nilai dan umpan balik dari guru</small></h2>
+                                            <a href="riwayat.html">Lihat semua</a>
+                                        </div>
+                                        <div class="list" id="o-nilai"></div>
+                                        <p class="mut" data-kosong="o-nilai" hidden>Belum ada nilai. Nilai akan muncul setelah guru menilai tugas anak Anda.</p>
+                                    </div>
+                                    <div>
+                                        <div class="sec"><h2>Tugas belum dikumpulkan<small>Ingatkan anak Anda sebelum tenggatnya lewat</small></h2></div>
+                                        <div class="list" id="o-tugas"></div>
+                                        <p class="mut" data-kosong="o-tugas" hidden>Tidak ada tugas yang tertunda.</p>
+                                    </div>
+                                </div>
+                                <div class="col">
+                                    <div class="slot-ann"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- ================= ADMIN: pusat kendali ================= -->
+                    <section data-role="admin">
+                        <div class="hero2">
+                            <div>
+                                <small><span data-teks="tanggal"></span> &middot; Pusat kendali admin</small>
+                                <h1 data-teks="sapaan"></h1>
+                                <p data-teks="pesan"></p>
+                            </div>
+                            <div class="glass">
+                                <small>Total akun</small>
+                                <b data-teks="nAkun"></b>
+                                <span data-teks="nKelas"></span>
+                            </div>
+                        </div>
+                        <!-- pintasan kelola -->
+                        <div class="qa">
+                            <a href="pengguna.html"><i><i data-ic="pengguna"></i></i><span><b>Tambah pengguna</b><small>Buat akun guru, siswa, atau orang tua</small></span></a>
+                            <a href="kelas.html"><i><i data-ic="kelas"></i></i><span><b>Buat kelas</b><small>Atur kelas dan guru pengampu</small></span></a>
+                            <a href="laporan.html"><i><i data-ic="laporan"></i></i><span><b>Lihat laporan</b><small>Rekap nilai dan aktivitas</small></span></a>
+                            <a href="data.html"><i><i data-ic="data"></i></i><span><b>Kelola data</b><small>Ekspor, impor, atau kosongkan</small></span></a>
+                        </div>
+                        <div class="g2" style="margin-top:12px">
+                            <div class="col">
+                                <div>
+                                    <div class="sec">
+                                        <h2>Kelas terdaftar<small>Guru pengampu dan isi tiap kelas</small></h2>
+                                        <a href="kelas.html">Kelola kelas</a>
+                                    </div>
+                                    <div class="wrap" style="margin:0" data-berisi="a-kelas" hidden>
+                                        <table>
+                                            <thead><tr><th>Kelas</th><th>Guru</th><th>Siswa</th><th>Materi</th><th>Tugas</th></tr></thead>
+                                            <tbody id="a-kelas"></tbody>
+                                        </table>
+                                    </div>
+                                    <small class="cf" data-jika="lebihKelas" data-teks="lebihKelas" hidden></small>
+                                    <p class="mut" data-kosong="a-kelas" hidden>Belum ada kelas. Mulai dengan membuat akun guru, lalu buat kelas.</p>
+                                </div>
+                                <div class="card">
+                                    <h3>Aktivitas belajar</h3>
+                                    <!-- angka naik dari 0 (countUp), nilainya dari data-cu -->
+                                    <div class="akm">
+                                        <div><b data-attr="data-cu:nMateri">0</b><small>Materi diunggah</small></div>
+                                        <div><b data-attr="data-cu:nTugas">0</b><small>Tugas dibuat</small></div>
+                                        <div><b data-attr="data-cu:nJawaban">0</b><small>Jawaban terkumpul</small></div>
+                                        <div><b data-attr="data-cu:nPost">0</b><small>Postingan forum</small></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col">
+                                <div class="card">
+                                    <div class="sec"><h3>Pemeriksaan data</h3><span data-html="tagCek"></span></div>
+                                    <div class="ck" id="a-cek"></div>
+                                </div>
+                                <div class="card">
+                                    <h3>Komposisi pengguna</h3>
+                                    <div class="stk" id="a-stk"></div>
+                                    <div class="lg" id="a-lg"></div>
+                                </div>
+                                <div class="card">
+                                    <h3>Login terakhir</h3>
+                                    <div style="display:contents" id="a-log"></div>
+                                    <p class="mut" style="margin:0" data-kosong="a-log" hidden>Belum ada pengguna yang login.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- ===== Pola (template) khusus halaman ini: digandakan oleh JavaScript untuk tiap data ===== -->
+    <!-- ----- dipakai beberapa role ----- -->
+    <!-- kalender tenggat 7 / 30 hari (siswa, guru) -->
+    <template id="t-kal">
+        <div class="card">
+            <div class="sec">
+                <h3 data-teks="judul"></h3>
+                <span class="sg" role="group" aria-label="Rentang kalender">
+                    <button type="button" data-cn="7" data-kelas="on:tujuh" data-attr="aria-pressed:p7">7 hari</button><button type="button" data-cn="30" data-kelas="on:tigaPuluh" data-attr="aria-pressed:p30">30 hari</button>
+                </span>
+            </div>
+            <small class="mut cr" data-teks="rentang"></small>
+            <div class="cal" data-kelas="mo:tigaPuluh" data-html="hari"></div>
+            <div class="ct" data-jika="adaTenggat">
+                <div style="display:contents" data-html="tenggat"></div>
+                <small class="mut" data-jika="lebih" data-teks="lebih"></small>
+            </div>
+            <small class="cf" data-jika="!adaTenggat" data-teks="kosong"></small>
+        </div>
+    </template>
+    <template id="t-kal-hari">
+        <div data-attr="class:kls; title:tip"><small data-teks="nama"></small><b data-teks="tgl"></b><u data-jika="n" data-teks="n"></u><s data-jika="!n"></s></div>
+    </template>
+    <template id="t-kal-tg">
+        <div><b data-teks="judul"></b><small><span data-html="mapel"></span> &middot; <span data-teks="tenggat"></span></small></div>
+    </template>
+    <!-- kartu pengumuman terbaru (siswa, guru, orang tua): pengumuman sekolah dari admin + postingan kelas -->
+    <template id="t-ann">
+        <div class="card">
+            <div class="sec"><h3>Pengumuman terbaru</h3><a data-attr="href:semua">Lihat semua</a></div>
+            <div style="display:contents" data-html="daftar"></div>
+            <p class="mut" style="margin:0" data-jika="kosong">Belum ada pengumuman. Pengumuman dari sekolah dan guru akan muncul di sini.</p>
+        </div>
+    </template>
+    <template id="t-ann-item">
+        <div class="an"><b data-teks="judul"></b><small><span data-teks="dari"></span> &middot; <span data-html="mapel"></span> &middot; <span data-teks="waktu"></span></small><p data-teks="isi"></p></div>
+    </template>
+    <!-- batang komposisi + legenda (status tugas siswa, komposisi pengguna admin) -->
+    <template id="t-stk"><i data-attr="style:gaya; title:tip"></i></template>
+    <template id="t-lg"><span><i data-attr="style:warna"></i><bdi data-teks="label"></bdi><b data-teks="n"></b></span></template>
+
+    <!-- ----- siswa ----- -->
+    <template id="t-cd"><div><b data-teks="n"></b><small data-teks="s"></small></div></template>
+    <template id="t-stugas">
+        <div class="row">
+            <div><b data-teks="judul"></b><small data-html="mapel"></small></div>
+            <span class="ac"><span data-html="tenggat"></span><a class="hb s" data-attr="data-sk:kelas" href="tugas.html">Kumpulkan</a></span>
+        </div>
+    </template>
+    <template id="t-bar">
+        <div class="bar"><div><i data-attr="style:gaya"><em data-teks="nilai"></em></i></div><span data-teks="label"></span></div>
+    </template>
+    <template id="t-kcard">
+        <a class="kc" data-attr="href:link; style:gaya">
+            <div class="cv"><span class="yr" data-teks="tahun"></span></div>
+            <div class="bd">
+                <b data-teks="mapel"></b><span data-teks="nama"></span>
+                <span class="kg"><span class="av" data-teks="inisial"></span><span data-teks="guru"></span></span>
+                <small data-jika="adaProgres" data-teks="progres"></small>
+                <div class="pb" data-jika="adaProgres"><i data-attr="style:lebar"></i></div>
+                <b class="pc" data-jika="adaProgres" data-teks="persen"></b>
+                <small data-jika="!adaProgres" data-teks="ringkas"></small>
+                <span class="kf"><span data-teks="aktif"></span><span class="in" data-jika="bisaMasuk">Masuk kelas</span></span>
+            </div>
+        </a>
+    </template>
+
+    <!-- ----- guru ----- -->
+    <template id="t-antre">
+        <div class="row">
+            <div><b data-teks="nama"></b><small data-teks="info"></small></div>
+            <span class="ac"><span data-html="status"></span><a class="hb" data-attr="data-pt:tugas" href="penilaian.html">Nilai</a></span>
+        </div>
+    </template>
+    <template id="t-gkelas">
+        <tr>
+            <td><a data-attr="href:link" title="Masuk ke kelas ini" data-teks="nama"></a> <span data-html="mapel"></span></td>
+            <td data-teks="siswa"></td>
+            <td data-teks="materi"></td>
+            <td data-teks="tugas"></td>
+            <td><span class="mut" data-jika="!adaPc">-</span><span class="pg" data-jika="adaPc"><span class="pb"><i data-attr="style:lebar"></i></span><small data-teks="pc"></small></span></td>
+            <td><span class="mut" data-jika="!adaRt">-</span><b data-jika="adaRt" data-teks="rt"></b></td>
+        </tr>
+    </template>
+    <template id="t-perhatian">
+        <div class="an"><b data-teks="nama"></b><small data-teks="info"></small></div>
+    </template>
+
+    <!-- ----- orang tua ----- -->
+    <template id="t-anak">
+        <div class="card ak">
+            <div class="akh"><span class="av" data-teks="inisial"></span><div><b data-teks="nama"></b><small data-teks="nKelas"></small></div></div>
+            <div class="akm">
+                <div><b data-teks="rata"></b><small>Rata-rata nilai</small></div>
+                <div><b data-teks="terkumpul"></b><small>Tugas terkumpul</small></div>
+                <div><b data-kelas="w:adaTelat" data-teks="telat"></b><small>Terlambat</small></div>
+            </div>
+            <small data-teks="progres"></small>
+            <div class="pb"><i data-attr="style:lebar"></i></div>
+            <div class="mpl"><span style="display:contents" data-html="mapel"></span><small data-jika="!adaKelas">Belum terdaftar di kelas mana pun</small></div>
+        </div>
+    </template>
+    <template id="t-onilai">
+        <div class="row">
+            <div>
+                <b data-teks="judul"></b><small><span data-teks="anak"></span> &middot; <span data-html="mapel"></span></small>
+                <p class="fb" data-jika="fb">&ldquo;<span data-teks="fb"></span>&rdquo;</p>
+            </div>
+            <b class="nv" data-teks="nilai"></b>
+        </div>
+    </template>
+    <template id="t-otugas">
+        <div class="row">
+            <div><b data-teks="judul"></b><small><span data-teks="anak"></span> &middot; <span data-html="mapel"></span></small></div>
+            <span data-html="tenggat"></span>
+        </div>
+    </template>
+
+    <!-- ----- admin ----- -->
+    <template id="t-akelas">
+        <tr>
+            <td><span data-teks="nama"></span> <span data-html="mapel"></span></td>
+            <td data-teks="guru"></td>
+            <td><span data-jika="siswa" data-teks="siswa"></span><span class="tag terlambat-soft" data-jika="!siswa">kosong</span></td>
+            <td data-teks="materi"></td>
+            <td data-teks="tugas"></td>
+        </tr>
+    </template>
+    <template id="t-cek">
+        <a data-attr="href:link" data-kelas="w:n"><i><i data-ic data-attr="data-ic:ikon"></i></i><span data-teks="label"></span><b data-teks="n"></b></a>
+    </template>
+    <template id="t-log">
+        <div class="an"><b data-teks="nama"></b><small data-teks="info"></small></div>
+    </template>
+
+    <!-- ===== Pola bersama (ada di semua halaman) ===== -->
+    <template id="t-notif">
+        <a href="#" class="pi" data-attr="data-nb:id" data-kelas="un:baru"><span data-teks="pesan"></span><small data-teks="waktu"></small></a>
+    </template>
+    <template id="t-tag"><span data-attr="class:kls" data-teks="teks"></span></template>
+    <template id="t-mp"><span class="mp" data-attr="style:gaya" data-teks="teks"></span></template>
+    <template id="t-tanya">
+        <div class="qb dlg" role="alertdialog" aria-modal="true" aria-labelledby="kfj" data-attr="aria-describedby:desk">
+            <h2 id="kfj" data-teks="judul"></h2>
+            <p id="kfs" data-jika="ket" data-teks="ket"></p>
+            <div><button type="button" class="s" data-v="">Batal</button><button type="button" data-kelas="bh:bahaya" data-v="1" data-teks="aksi"></button></div>
+        </div>
+    </template>
+    <template id="t-cari">
+        <div class="qb" role="dialog" aria-modal="true" aria-label="Pencarian">
+            <div class="qi"><i data-ic="cari"></i><input id="qq" placeholder="Cari halaman, kelas, materi, tugas, atau pengumuman" aria-label="Cari" autocomplete="off"><kbd>Esc</kbd></div>
+            <div class="qr" id="qr"></div>
+            <p class="mut" style="padding:16px" data-kosong="qr" hidden>Tidak ada hasil untuk "<span id="qv"></span>". Coba kata kunci lain, misalnya nama kelas, materi, atau tugas.</p>
+        </div>
+    </template>
+    <template id="t-cari-baris">
+        <button class="qrow" data-kelas="on:aktif" data-attr="data-i:i"><i data-ic data-attr="data-ic:ikon"></i><span data-teks="t"></span><small data-teks="s"></small></button>
+    </template>
+
+    <!-- ===== JavaScript: core (fondasi) -> halaman ini -> main (penjaga akses) ===== -->
+    <script src="assets/js/core/data.js"></script>
+    <script src="assets/js/core/ui.js"></script>
+    <script src="assets/js/core/layout.js"></script>
+    <script src="assets/js/pages/dashboard.js"></script>
+    <script src="assets/js/main.js"></script>
+</body>
+
+</html>

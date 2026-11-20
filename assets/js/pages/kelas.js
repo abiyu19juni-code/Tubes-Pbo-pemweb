@@ -1,0 +1,76 @@
+/* Halaman Kelas: kelola kelas (admin/guru), ruang kelas siswa, dan ruang kelas guru. Tampilannya ada di kelas.html */
+/* 2 Kelola kelas */
+// Data bersama ruang kelas (kelas.html?k=ID): kepala berwarna dan kartu "Tentang kelas"
+const rkData = (k, ms) => ({ gaya: '--h:' + MH(k.mapel), sub: k.nama + ' · ' + k.tahun, mapel: k.mapel, guru: nm(k.guru), tahun: k.tahun, nSiswa: k.members.length, nMateri: ms.length });
+// Ruang kelas guru: pantau progres tiap siswa dan buka jawaban yang perlu dinilai (penilaian tetap di halaman Penilaian)
+const ruangGuru = k => {
+    const ms = db.materi.filter(m => m.k === k.id), ts = db.tugas.filter(t => t.k === k.id), tid = ts.map(t => t.id), sub = db.kumpul.filter(x => tid.includes(x.t)), pend = sub.filter(x => x.st !== 'sudah dinilai').sort((a, b) => String(a.waktu).localeCompare(String(b.waktu)));
+    tampil('ruang');
+    isi($('#rg'), { ...rkData(k, ms), ringkas: `${k.members.length} siswa · ${ms.length} materi · ${ts.length} tugas`, nPend: pend.length, ketPend: pend.length ? 'jawaban perlu dinilai' : 'Semua jawaban sudah dinilai', adaPend: pend.length > 0, tugasPertama: pend[0] ? pend[0].t : null, adaSiswa: k.members.length > 0 });
+    // Progres tiap siswa -> pola #t-gprogres
+    daftar('#gp', 't-gprogres', k.members.map(s => {
+        const md = ms.filter(m => m.done.includes(s)).length, mine = sub.filter(x => x.s === s), nl = mine.filter(x => x.nilai != null), lt = mine.filter(x => x.st === 'terlambat').length;
+        return { inisial: nm(s)[0], nama: nm(s), lebar: `width:${ms.length ? md / ms.length * 100 : 0}%`, materi: `${md}/${ms.length}`, tugas: `${mine.length}/${ts.length}`, telat: lt ? lt + ' terlambat' : '', rata: nl.length ? String(Math.round(nl.reduce((a, b) => a + b.nilai, 0) / nl.length)) : '' }
+    }));
+    // Jawaban yang menunggu nilai -> pola #t-antre
+    daftar('#gn', 't-antre', pend.map(x => ({ nama: nm(x.s), info: `${ts.find(t => t.id === x.t).judul} · dikumpulkan ${d(x.waktu)}`, status: stat(x.st), tugas: x.t })));
+    $$('[data-go]').forEach(a => a.onclick = () => sessionStorage.setItem('k', k.id));
+    $$('[data-pt]').forEach(a => a.onclick = () => sessionStorage.setItem('t', a.dataset.pt))
+};
+// Ruang kelas siswa: materi + semua tugas kelas (status, lampiran soal, tombol kumpulkan); tampilan kosong bila belum ada keduanya
+const ruang = k => {
+    const u = me(), ms = db.materi.filter(m => m.k === k.id), dn = ms.filter(m => m.done.includes(u.id)).length, pr = ms.length ? Math.round(dn / ms.length * 100) : 0, now = new Date(), g = nm(k.guru),
+        ts = db.tugas.filter(t => t.k === k.id).sort((a, b) => a.tenggat.localeCompare(b.tenggat)), jw = t => db.kumpul.find(x => x.t === t.id && x.s === u.id);
+    tampil('ruang');
+    isi($('#rs'), { ...rkData(k, ms), inisial: g[0], guruInfo: g + ' · Guru pengampu', adaMateri: ms.length > 0, persen: pr + '%', progres: `${dn} dari ${ms.length} materi selesai`, lebar: `width:${pr}%`, adaIsi: ms.length + ts.length > 0 });
+    // Materi kelas -> pola #t-rmateri
+    daftar('#rm', 't-rmateri', ms.map(m => { const ok = m.done.includes(u.id), tl = m.jenis === 'tautan'; return { id: m.id, ok, ikon: ok ? 'cek' : tl ? 'tautan' : 'materi', judul: m.judul, ket: tl ? 'Tautan video' : 'Berkas · ' + m.src, tautan: tl, src: m.src, tip: ok ? 'Batalkan tanda selesai' : 'Tandai materi ini selesai', label: ok ? 'Selesai' : 'Tandai selesai' } }));
+    // Tugas kelas -> pola #t-rtugas
+    daftar('#rt', 't-rtugas', ts.map(t => { const x = jw(t), nl = x && x.st === 'sudah dinilai'; return { id: t.id, sudah: !!x, ikon: x ? 'cek' : 'tugas', judul: t.judul, info: `Tenggat ${d(t.tenggat)}${nl ? ` · Nilai ${x.nilai}/${t.max}` : ''}`, desk: t.desk, file: t.file, status: x ? stat(x.st) : new Date(t.tenggat) < now ? tag('terlewat', 'terlambat') : stat(), bisaKumpul: !nl, label: x ? 'Kumpulkan ulang' : 'Kumpulkan' } }));
+    $$('[data-go]').forEach(a => a.onclick = () => sessionStorage.setItem('k', k.id));
+    $$('[data-o]').forEach(a => a.onclick = e => { e.preventDefault(); openF(a.dataset.o, a.dataset.fn) });
+    $$('[data-t]').forEach(b => b.onclick = () => { const m = db.materi.find(x => x.id === b.dataset.t); m.done = m.done.includes(u.id) ? m.done.filter(x => x !== u.id) : [...m.done, u.id]; save(); ruang(k) })
+};
+P.kelas = () => {
+    tutupModal(); const u = me(), l = myK(), sw = db.users.filter(x => x.r === 'siswa');
+    const q = u.r !== 'admin' && new URLSearchParams(location.search).get('k'), rk = q && l.find(x => x.id === q); if (rk) return u.r === 'guru' ? ruangGuru(rk) : ruang(rk);
+    if (q) flash('Kelas itu tidak ditemukan atau Anda tidak punya akses ke sana.');
+    // Siswa: kartu kelas yang diikuti -> pola #t-kcard
+    if (u.r === 'siswa') { tampil('kartu'); daftar('#kg', 't-kcard', l.map(kcard)); return }
+    // Admin & guru: tabel kelola kelas -> pola #t-kelas, tiap siswa di dalamnya -> pola #t-chip
+    tampil('kelola');
+    const gr = $('#gr'); if (gr) { const G = db.users.filter(x => x.r === 'guru'); gr.replaceChildren(new Option(G.length ? 'Pilih guru pengampu' : 'Belum ada akun guru. Buat dulu di Data Pengguna', ''), ...G.map(g => new Option(g.n, g.id))) }
+    daftar('#rows', 't-kelas', l.map(k => ({
+        id: k.id, nama: k.nama, link: u.r === 'guru' ? 'kelas.html?k=' + encodeURIComponent(k.id) : null, mapel: k.mapel, guru: nm(k.guru), tahun: k.tahun,
+        anggota: k.members.length ? k.members.map(m => pola('t-chip', { id: m, kelas: k.id, nama: nm(m), admin: u.r === 'admin', labelKeluar: 'Keluarkan ' + nm(m) })) : '-',
+        calon: [new Option('+ Daftarkan siswa', ''), ...sw.filter(x => !k.members.includes(x.id)).map(x => new Option(x.n, x.id))]
+    })));
+    if ($('#mdz')) dzBind($('#mdz'));
+    $('#f').onsubmit = e => {
+        e.preventDefault(); const id = $('#id').value, o = { nama: $('#nama').value, mapel: $('#mapel').value, tahun: $('#th').value }; if (u.r === 'admin') o.guru = $('#gr').value;
+        // Materi awal (admin): divalidasi dulu dengan aturan yang sama seperti menu Materi, agar kelas tidak tersimpan setengah jadi
+        const mf = $('#mf') && $('#mf').files[0], mu = $('#mu') ? $('#mu').value.trim() : '';
+        if (mf && (!/\.(pdf|pptx?|docx)$/i.test(mf.name) || mf.size > 10 * 1048576)) return flash('Format atau ukuran berkas materi tidak valid (pdf, ppt, pptx, docx; maks 10 MB).');
+        if (mu && !/^https?:\/\//i.test(mu)) return flash('Tautan video harus diawali http:// atau https://.');
+        const kid = id || uid('k');
+        if (id) Object.assign(db.classes.find(k => k.id === id), o); else db.classes.push({ id: kid, guru: u.r === 'guru' ? u.id : o.guru, members: [], ...o });
+        let nm2 = 0;
+        if (mf) { const mid = uid('m'); db.materi.push({ id: mid, k: kid, done: [], judul: mf.name.replace(/\.[^.]+$/, ''), jenis: 'berkas', src: mf.name }); fput(mid, mf); nm2++ }
+        if (mu) { db.materi.push({ id: uid('m'), k: kid, done: [], judul: 'Video pembelajaran', jenis: 'tautan', src: mu }); nm2++ }
+        save(); P.kelas(); flash(nm2 ? `Kelas disimpan dengan ${nm2} materi awal.` : 'Kelas disimpan.', 1)
+    };
+    $$('[data-e]').forEach(b => b.onclick = () => { const k = db.classes.find(x => x.id === b.dataset.e); bukaModal($('#f'), 1); $('#id').value = k.id; $('#nama').value = k.nama; $('#mapel').value = k.mapel; $('#th').value = k.tahun; if ($('#gr')) $('#gr').value = k.guru });
+    $$('[data-d]').forEach(b => b.onclick = async () => { if (!await tanya('Hapus kelas ini? Materi, tugas, dan postingan di dalamnya ikut terhapus. Tindakan ini tidak bisa dibatalkan.')) return; const k = b.dataset.d; db.classes = db.classes.filter(x => x.id !== k);['materi', 'tugas', 'forum'].forEach(t => db[t] = db[t].filter(x => x.k !== k)); save(); P.kelas() });
+    $$('[data-a]').forEach(s => s.onchange = () => { if (!s.value) return; const k = db.classes.find(x => x.id === s.dataset.a); k.members.push(s.value); save(); P.kelas(); flash('Siswa didaftarkan.', 1) });
+    $$('[data-m]').forEach(b => b.onclick = async () => { if (!await tanya(`Keluarkan ${nm(b.dataset.m)} dari kelas ini?`)) return; const k = db.classes.find(x => x.id === b.dataset.k); k.members = k.members.filter(m => m !== b.dataset.m); save(); P.kelas(); flash('Siswa dikeluarkan dari kelas.', 1) });
+    // Admin: pindahkan siswa ke kelas lain (mis. salah input). Tombol "Pindah" berubah jadi pilihan kelas tujuan.
+    $$('[data-mv]').forEach(b => b.onclick = () => {
+        const s = b.dataset.mv, from = db.classes.find(x => x.id === b.dataset.k), tj = db.classes.filter(x => x.id !== from.id && !x.members.includes(s));
+        if (!tj.length) return flash(`Tidak ada kelas tujuan: ${nm(s)} sudah terdaftar di semua kelas lain, atau belum ada kelas lain.`);
+        const sel = document.createElement('select'); sel.setAttribute('aria-label', `Kelas tujuan untuk ${nm(s)}`); sel.append(new Option('Pindahkan ke...', ''), ...tj.map(x => new Option(x.nama + ' - ' + x.mapel, x.id))); b.replaceWith(sel); sel.focus();
+        sel.onchange = async () => {
+            const to = db.classes.find(x => x.id === sel.value); if (!to || !await tanya(`Pindahkan ${nm(s)} dari ${from.nama} - ${from.mapel} ke ${to.nama} - ${to.mapel}?`)) return P.kelas();
+            from.members = from.members.filter(m => m !== s); to.members.push(s); save(); P.kelas(); flash(`${nm(s)} dipindahkan ke ${to.nama} - ${to.mapel}.`, 1)
+        }
+    })
+};

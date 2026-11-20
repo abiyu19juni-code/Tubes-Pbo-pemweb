@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Tugas | ELMA</title>
+    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/style.css">
+</head>
+
+<!-- class "memuat" menyembunyikan halaman sampai JavaScript selesai menyesuaikannya dengan pengguna -->
+<body data-page="tugas" class="memuat">
+    <div class="app">
+
+        <!-- ===== Sidebar: menu yang bukan untuk role pengguna dibuang oleh shell() di core/layout.js ===== -->
+        <aside id="sd">
+            <div class="brand">
+                <div class="mark"><i data-ic="buku"></i></div><b>ELMA</b>
+            </div>
+            <div class="ws"><span class="av">E</span>
+                <div><b>E-Learning Menengah Atas</b><small>Tahun ajaran 2026/2027</small></div>
+            </div>
+            <nav>
+                <a href="dashboard.html"><i data-ic="dashboard"></i><span>Beranda</span></a>
+                <a href="kelas.html"><i data-ic="kelas"></i><span>Kelas</span></a>
+                <a href="materi.html"><i data-ic="materi"></i><span>Materi</span></a>
+                <a href="forum.html"><i data-ic="forum"></i><span>Pengumuman &amp; Forum</span></a>
+                <a href="pengumuman.html"><i data-ic="pengumuman"></i><span>Pengumuman Sekolah</span></a>
+                <a href="tugas.html"><i data-ic="tugas"></i><span>Tugas</span></a>
+                <a href="penilaian.html"><i data-ic="penilaian"></i><span>Penilaian</span></a>
+                <a href="riwayat.html"><i data-ic="riwayat"></i><span>Riwayat &amp; Nilai</span></a>
+                <a href="laporan.html"><i data-ic="laporan"></i><span>Laporan</span></a>
+                <a href="pengguna.html"><i data-ic="pengguna"></i><span>Data Pengguna</span></a>
+                <a href="data.html"><i data-ic="data"></i><span>Kelola Data</span></a>
+            </nav>
+            <div class="me">
+                <a class="mel" href="profil.html" title="Lihat profil saya">
+                    <span class="av" data-av data-attr="data-av:id" data-teks="inisial"></span>
+                    <div><b data-teks="nama"></b><small data-teks="peran"></small></div>
+                </a>
+                <button id="out" aria-label="Keluar" title="Keluar"><i data-ic="keluar"></i></button>
+            </div>
+        </aside>
+
+        <div class="mn">
+            <!-- ===== Bar atas ===== -->
+            <div class="top">
+                <button class="ib" id="mt" aria-label="Tampilkan atau sembunyikan menu" title="Tampilkan atau sembunyikan menu (Ctrl B)"><i data-ic="menu"></i></button>
+                <b class="pt"><i data-ic="tugas"></i>Tugas</b>
+                <button class="srch" id="qs" aria-label="Cari"><i data-ic="cari"></i><span>Cari materi, tugas, atau halaman</span><kbd>Ctrl K</kbd></button>
+                <span style="flex:1"></span>
+                <button class="ib" id="dk" aria-label="Ganti tema" title="Ganti tema"><i data-ic="bulan"></i></button>
+                <div class="pw" data-role="siswa guru ortu">
+                    <button class="ib" id="bl" aria-label="Notifikasi" aria-expanded="false"><i data-ic="notifikasi"></i><u data-jika="nn" hidden></u></button>
+                    <div class="pop" id="pp" hidden>
+                        <div id="ppl"></div>
+                        <p class="mut" style="margin:0" data-kosong="ppl" hidden>Belum ada notifikasi. Kabar tugas dan nilai akan muncul di sini.</p>
+                        <div class="pf"><button class="s" id="mr">Tandai semua dibaca</button><a href="notifikasi.html">Lihat semua</a></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== Isi halaman ===== -->
+            <main>
+                <div id="c">
+                    <h1>Tugas</h1>
+
+                    <!-- Pemilih kelas: daftar kelas diisi oleh selK() -->
+                    <select id="ks" aria-label="Pilih kelas"></select>
+                    <p data-kosong="ks" hidden>Belum ada kelas. Kelas akan muncul di sini setelah Anda didaftarkan oleh guru atau admin.</p>
+
+                    <!-- Form buat/ubah tugas (khusus guru), tampil sebagai pop-up -->
+                    <button data-buka="f" data-role="guru" data-berisi="ks">+ Buat tugas</button>
+                    <form id="f" class="box modal" role="dialog" aria-modal="true" aria-label="Buat tugas" data-role="guru">
+                        <input type="hidden" id="id">
+                        <label class="fl"><span>Judul tugas <i aria-hidden="true">*</i></span><input id="j" required></label>
+                        <label class="fl"><span>Deskripsi <i aria-hidden="true">*</i></span><textarea id="ds" required></textarea></label>
+                        <label>Tenggat <input type="datetime-local" id="tg" required></label>
+                        <label>Nilai maks <input type="number" id="mx" value="100" min="1" max="100" style="width:80px"></label>
+                        <label class="dz" id="tz">
+                            <input type="file" id="tf" hidden accept=".pdf,.doc,.docx">
+                            <b>Lampirkan berkas soal</b> (opsional): tarik ke sini atau klik untuk memilih
+                            <small style="display:block">pdf, doc, docx; maks 10 MB</small><span></span>
+                        </label>
+                        <button>Simpan tugas</button>
+                        <button type="button" class="s" data-tutup>Batal</button>
+                    </form>
+
+                    <!-- Daftar tugas: baris diisi dari pola #t-tugas -->
+                    <div class="wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Tugas</th>
+                                    <th>Tenggat</th>
+                                    <th data-role="guru">Pengumpulan</th>
+                                    <th data-role="siswa">Status</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rows"></tbody>
+                            <tbody data-kosong="rows" hidden>
+                                <tr><td colspan="4">Belum ada tugas. Tugas dari guru akan muncul di sini.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Form kumpulkan jawaban (khusus siswa), muncul setelah tombol Kumpulkan diklik -->
+                    <form id="uf" class="box" data-role="siswa" hidden>
+                        <b id="ufj"></b>
+                        <label class="dz" id="dz">
+                            <input type="file" id="fl" hidden>
+                            <b>Tarik berkas ke sini</b> atau klik untuk memilih
+                            <small style="display:block">pdf, doc, docx, jpg, png; maks 5 MB</small><span></span>
+                        </label>
+                        <button>Kumpulkan jawaban</button>
+                    </form>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- ===== Pola (template) khusus halaman ini: digandakan oleh JavaScript untuk tiap data ===== -->
+    <template id="t-tugas">
+        <tr>
+            <td>
+                <b data-teks="judul"></b><br><span data-teks="desk"></span>
+                <span data-jika="file"><br><a class="att" href="#" data-attr="data-o:id; data-fn:file" title="Buka berkas soal"><i data-ic="materi"></i><span data-teks="file"></span></a></span>
+            </td>
+            <td data-teks="tenggat"></td>
+            <td data-html="status"></td>
+            <td>
+                <span data-jika="guru"><button data-attr="data-e:id">Ubah</button> <button class="d" data-attr="data-d:id">Hapus</button></span>
+                <span class="tag dinilai" data-jika="dinilai">Sudah dinilai</span>
+                <button data-jika="bisaKumpul" data-attr="data-u:id" data-teks="labelKumpul"></button>
+            </td>
+        </tr>
+    </template>
+
+    <!-- ===== Pola bersama (ada di semua halaman) ===== -->
+    <template id="t-notif">
+        <a href="#" class="pi" data-attr="data-nb:id" data-kelas="un:baru"><span data-teks="pesan"></span><small data-teks="waktu"></small></a>
+    </template>
+    <template id="t-tag"><span data-attr="class:kls" data-teks="teks"></span></template>
+    <template id="t-mp"><span class="mp" data-attr="style:gaya" data-teks="teks"></span></template>
+    <template id="t-tanya">
+        <div class="qb dlg" role="alertdialog" aria-modal="true" aria-labelledby="kfj" data-attr="aria-describedby:desk">
+            <h2 id="kfj" data-teks="judul"></h2>
+            <p id="kfs" data-jika="ket" data-teks="ket"></p>
+            <div><button type="button" class="s" data-v="">Batal</button><button type="button" data-kelas="bh:bahaya" data-v="1" data-teks="aksi"></button></div>
+        </div>
+    </template>
+    <template id="t-cari">
+        <div class="qb" role="dialog" aria-modal="true" aria-label="Pencarian">
+            <div class="qi"><i data-ic="cari"></i><input id="qq" placeholder="Cari halaman, kelas, materi, tugas, atau pengumuman" aria-label="Cari" autocomplete="off"><kbd>Esc</kbd></div>
+            <div class="qr" id="qr"></div>
+            <p class="mut" style="padding:16px" data-kosong="qr" hidden>Tidak ada hasil untuk "<span id="qv"></span>". Coba kata kunci lain, misalnya nama kelas, materi, atau tugas.</p>
+        </div>
+    </template>
+    <template id="t-cari-baris">
+        <button class="qrow" data-kelas="on:aktif" data-attr="data-i:i"><i data-ic data-attr="data-ic:ikon"></i><span data-teks="t"></span><small data-teks="s"></small></button>
+    </template>
+
+    <!-- ===== JavaScript: core (fondasi) -> halaman ini -> main (penjaga akses) ===== -->
+    <script src="assets/js/core/data.js"></script>
+    <script src="assets/js/core/ui.js"></script>
+    <script src="assets/js/core/layout.js"></script>
+    <script src="assets/js/pages/tugas.js"></script>
+    <script src="assets/js/main.js"></script>
+</body>
+
+</html>
