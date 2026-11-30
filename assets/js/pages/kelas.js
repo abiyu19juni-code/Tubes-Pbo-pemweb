@@ -41,20 +41,24 @@ P.kelas = () => {
     // Admin & guru: tabel kelola kelas -> pola #t-kelas, tiap siswa di dalamnya -> pola #t-chip
     tampil('kelola');
     const gr = $('#gr'); if (gr) { const G = db.users.filter(x => x.r === 'guru'); gr.replaceChildren(new Option(G.length ? 'Pilih guru pengampu' : 'Belum ada akun guru. Buat dulu di Data Pengguna', ''), ...G.map(g => new Option(g.n, g.id))) }
-    const rb = $('#rb'); if (rb) rb.replaceChildren(new Option('Tanpa rombel (anggota diatur manual)', ''), ...db.rombel.filter(r => r.tahun === db.set.tahun).map(r => new Option(r.nama + ' · ' + r.members.length + ' siswa', r.id)));
-    // nilai bawaan form kelas baru (dipulihkan oleh form.reset()): semester aktif dan KKM 75
-    $('#th').defaultValue = db.set.tahun; $('#kk').defaultValue = 75; $$('#sm option').forEach(o => o.defaultSelected = o.value === db.set.sem);
-    // kelas semester aktif dulu, lalu kelas semester lain (arsip)
+    const rb = $('#rb'); if (rb) rb.replaceChildren(new Option('Tanpa kelas (siswa diatur manual, mis. peminatan)', ''), ...db.rombel.filter(r => r.tahun === db.set.tahun).map(r => new Option(r.nama + ' · ' + r.members.length + ' siswa', r.id)));
+    // kelas semester aktif dulu, lalu kelas semester lain (arsip). Guru hanya melihat dan masuk; membuat/mengubah/menghapus khusus admin.
+    const adm = u.r === 'admin';
     daftar('#rows', 't-kelas', [...l].sort((a, b) => aktif(b) - aktif(a)).map(k => ({
-        id: k.id, nama: k.nama, link: u.r === 'guru' ? 'kelas.html?k=' + encodeURIComponent(k.id) : null, mapel: k.mapel, guru: nm(k.guru), tahun: `${k.sem || db.set.sem} ${k.tahun}`, aktif: aktif(k), kkm: 'KKM ' + kkm(k),
+        id: k.id, nama: k.nama, link: u.r === 'guru' ? 'kelas.html?k=' + encodeURIComponent(k.id) : null, mapel: k.mapel, guru: nm(k.guru), tahun: `${k.sem || db.set.sem} ${k.tahun}`, aktif: aktif(k), kkm: 'KKM ' + kkm(k), admin: adm,
         // kelas rombel: anggota mengikuti rombel, jadi cukup ditampilkan jumlahnya (bukan 36 chip nama)
-        anggota: k.rombel && rbl(k.rombel) ? `${k.members.length} siswa · mengikuti rombel ${rbl(k.rombel).nama}` : k.members.length ? k.members.map(m => pola('t-chip', { id: m, kelas: k.id, nama: nm(m), admin: u.r === 'admin', labelKeluar: 'Keluarkan ' + nm(m) })) : '-',
-        bisaDaftar: !(k.rombel && rbl(k.rombel)), calon: [new Option('+ Daftarkan siswa', ''), ...sw.filter(x => !k.members.includes(x.id)).map(x => new Option(x.n, x.id))]
+        anggota: k.rombel && rbl(k.rombel) ? `${k.members.length} siswa · semua siswa kelas ${rbl(k.rombel).nama}` : !adm ? k.members.length + ' siswa' : k.members.length ? k.members.map(m => pola('t-chip', { id: m, kelas: k.id, nama: nm(m), admin: adm, labelKeluar: 'Keluarkan ' + nm(m) })) : '-',
+        bisaDaftar: adm && !(k.rombel && rbl(k.rombel)), calon: [new Option('+ Daftarkan siswa', ''), ...sw.filter(x => !k.members.includes(x.id)).map(x => new Option(x.n, x.id))]
     })));
+    if (!adm) return;
+    // nilai bawaan form mata pelajaran baru (dipulihkan oleh form.reset()): semester aktif dan KKM 75
+    $('#th').defaultValue = db.set.tahun; $('#kk').defaultValue = 75; $$('#sm option').forEach(o => o.defaultSelected = o.value === db.set.sem);
     if ($('#mdz')) dzBind($('#mdz'));
     $('#f').onsubmit = e => {
         e.preventDefault(); const id = $('#id').value, o = { nama: $('#nama').value.trim(), mapel: $('#mapel').value.trim(), tahun: $('#th').value.trim(), sem: $('#sm').value, kkm: Math.min(100, Math.max(1, +$('#kk').value || 75)) };
         if (u.r === 'admin') { o.guru = $('#gr').value; o.rombel = $('#rb').value || undefined }
+        // nama sama dengan kelas yang ada (mis. "XI IPA 1") tetapi kelasnya belum dipilih: hubungkan otomatis agar siswanya ikut masuk
+        if (!o.rombel) { const r = db.rombel.find(r => r.tahun === o.tahun && r.nama.toLowerCase() === o.nama.toLowerCase()); if (r) o.rombel = r.id }
         // Materi awal (admin): divalidasi dulu dengan aturan yang sama seperti menu Materi, agar kelas tidak tersimpan setengah jadi
         const mf = $('#mf') && $('#mf').files[0], mu = $('#mu') ? $('#mu').value.trim() : '';
         if (mf && !okF(mf)) return flash('Format atau ukuran berkas materi tidak valid (' + FMT.teks + ').');
@@ -65,7 +69,7 @@ P.kelas = () => {
         let nm2 = 0;
         if (mf) { const mid = uid('m'); db.materi.push({ id: mid, k: kid, done: [], judul: mf.name.replace(/\.[^.]+$/, ''), jenis: 'berkas', src: mf.name }); fput(mid, mf); nm2++ }
         if (mu) { db.materi.push({ id: uid('m'), k: kid, done: [], judul: 'Video pembelajaran', jenis: 'tautan', src: mu }); nm2++ }
-        save(); P.kelas(); flash(nm2 ? `Kelas disimpan dengan ${nm2} materi awal.` : 'Kelas disimpan.', 1)
+        save(); P.kelas(); flash((nm2 ? `Mata pelajaran disimpan dengan ${nm2} materi awal.` : 'Mata pelajaran disimpan.') + (o.rombel ? ` Siswa kelas ${rbl(o.rombel).nama} otomatis terdaftar.` : ''), 1)
     };
     $$('[data-e]').forEach(b => b.onclick = () => { const k = db.classes.find(x => x.id === b.dataset.e); bukaModal($('#f'), 1); $('#id').value = k.id; $('#nama').value = k.nama; $('#mapel').value = k.mapel; $('#th').value = k.tahun; $('#sm').value = k.sem || db.set.sem; $('#kk').value = kkm(k); if ($('#gr')) $('#gr').value = k.guru; if ($('#rb')) $('#rb').value = k.rombel || '' });
     // memilih rombel mengisi nama kelas dengan nama rombel

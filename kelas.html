@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Kelas &amp; Mapel | ELMA</title>
+    <title>Mata Pelajaran | ELMA</title>
     <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/style.css">
 </head>
@@ -23,18 +23,15 @@
             </div>
             <nav>
                 <a href="dashboard.html"><i data-ic="dashboard"></i><span>Beranda</span></a>
-                <a href="kelas.html"><i data-ic="kelas"></i><span>Kelas</span></a>
-                <a href="rombel.html"><i data-ic="rombel"></i><span>Rombel &amp; Wali Kelas</span></a>
+                <a href="rombel.html"><i data-ic="rombel"></i><span>Kelas &amp; Wali Kelas</span></a>
+                <a href="kelas.html"><i data-ic="kelas"></i><span>Mata Pelajaran</span></a>
                 <a href="jadwal.html"><i data-ic="jadwal"></i><span>Jadwal Pelajaran</span></a>
                 <a href="materi.html"><i data-ic="materi"></i><span>Materi</span></a>
-                <a href="forum.html"><i data-ic="forum"></i><span>Pengumuman &amp; Forum</span></a>
-                <a href="pengumuman.html"><i data-ic="pengumuman"></i><span>Pengumuman Sekolah</span></a>
-                <a href="tugas.html"><i data-ic="tugas"></i><span>Tugas</span></a>
-                <a href="kuis.html"><i data-ic="kuis"></i><span>Kuis &amp; Ulangan</span></a>
+                <a href="tugas.html"><i data-ic="tugas"></i><span>Tugas &amp; Kuis</span></a>
                 <a href="presensi.html"><i data-ic="presensi"></i><span>Presensi</span></a>
                 <a href="penilaian.html"><i data-ic="penilaian"></i><span>Penilaian</span></a>
-                <a href="riwayat.html"><i data-ic="riwayat"></i><span>Riwayat &amp; Nilai</span></a>
-                <a href="rapor.html"><i data-ic="rapor"></i><span>Rapor Semester</span></a>
+                <a href="forum.html"><i data-ic="forum"></i><span>Pengumuman &amp; Forum</span></a>
+                <a href="rapor.html"><i data-ic="rapor"></i><span>Rapor &amp; Nilai</span></a>
                 <a href="laporan.html"><i data-ic="laporan"></i><span>Laporan</span></a>
                 <a href="pengguna.html"><i data-ic="pengguna"></i><span>Data Pengguna</span></a>
                 <a href="data.html"><i data-ic="data"></i><span>Kelola Data</span></a>
@@ -52,7 +49,7 @@
             <!-- ===== Bar atas ===== -->
             <div class="top">
                 <button class="ib" id="mt" aria-label="Tampilkan atau sembunyikan menu" title="Tampilkan atau sembunyikan menu (Ctrl B)"><i data-ic="menu"></i></button>
-                <b class="pt"><i data-ic="kelas"></i>Kelas</b>
+                <b class="pt"><i data-ic="kelas"></i>Mata Pelajaran</b>
                 <button class="srch" id="qs" aria-label="Cari"><i data-ic="cari"></i><span>Cari materi, tugas, atau halaman</span><kbd>Ctrl K</kbd></button>
                 <span style="flex:1"></span>
                 <button class="ib" id="dk" aria-label="Ganti tema" title="Ganti tema"><i data-ic="bulan"></i></button>
@@ -75,18 +72,19 @@
                     <!-- ===== Tampilan 1: daftar kelas siswa ===== -->
                     <section data-tampilan="kartu" data-role="siswa" hidden>
                         <div class="head">
-                            <h1>Kelas</h1>
-                            <p>Kelas dan mata pelajaran yang Anda ikuti. Pilih kelas untuk masuk.</p>
+                            <h1>Mata Pelajaran</h1>
+                            <p>Mata pelajaran yang Anda ikuti semester ini. Pilih untuk masuk ke ruang belajarnya.</p>
                         </div>
                         <div class="kgrid" id="kg"></div>
-                        <p class="mut" data-kosong="kg" hidden>Belum ada kelas. Kelas akan muncul di sini setelah Anda didaftarkan oleh guru atau admin.</p>
+                        <p class="mut" data-kosong="kg" hidden>Belum ada mata pelajaran. Mata pelajaran muncul setelah admin memasukkan Anda ke kelas.</p>
                     </section>
 
                     <!-- ===== Tampilan 2: kelola kelas (admin dan guru) ===== -->
                     <section data-tampilan="kelola" data-role="guru admin" hidden>
-                        <h1>Kelas &amp; Mata Pelajaran</h1>
-                        <button data-buka="f">+ Buat kelas</button>
-                        <form id="f" class="box modal" role="dialog" aria-modal="true" aria-label="Buat kelas">
+                        <h1>Mata Pelajaran</h1>
+                        <p class="mut" data-role="guru">Mata pelajaran yang Anda ampu semester ini. Mata pelajaran baru dibuat oleh admin sekolah lewat menu Kelas &amp; Wali Kelas.</p>
+                        <button data-buka="f" data-role="admin">+ Tambah mata pelajaran</button>
+                        <form id="f" class="box modal" role="dialog" aria-modal="true" aria-label="Mata pelajaran" data-role="admin">
                             <input type="hidden" id="id">
                             <label class="fl"><span>Nama kelas <i aria-hidden="true">*</i></span><input id="nama" required></label>
                             <label class="fl"><span>Mata pelajaran <i aria-hidden="true">*</i></span><input id="mapel" required></label>
@@ -94,7 +92,7 @@
                             <label class="fl"><span>Semester</span><select id="sm"><option>Ganjil</option><option>Genap</option></select></label>
                             <label class="fl"><span>KKM</span><input type="number" id="kk" min="1" max="100" required><small>Nilai minimal tuntas (skala 0-100), dipakai di laporan dan rapor.</small></label>
                             <!-- khusus admin: rombel, guru pengampu, dan materi awal -->
-                            <label class="fl" data-role="admin"><span>Rombel</span><select id="rb"></select><small>Kelas yang terhubung ke rombel otomatis berisi semua siswa rombel itu.</small></label>
+                            <label class="fl" data-role="admin"><span>Kelas</span><select id="rb"></select><small>Mata pelajaran yang terhubung ke kelas otomatis berisi semua siswa kelas itu.</small></label>
                             <label class="fl" data-role="admin"><span>Guru pengampu <i aria-hidden="true">*</i></span><select id="gr" required></select></label>
                             <fieldset class="soon" data-role="admin">
                                 <legend>Materi awal <span class="tag">Opsional</span></legend>
@@ -267,8 +265,9 @@
             <td><span data-teks="tahun"></span> <span class="tag dinilai" data-jika="aktif">aktif</span><br><small class="mut" data-teks="kkm"></small></td>
             <td><div class="mb" data-html="anggota"></div></td>
             <td>
-                <button data-attr="data-e:id">Ubah</button> <button class="d" data-attr="data-d:id">Hapus</button>
-                <select data-jika="bisaDaftar" data-attr="data-a:id" data-html="calon" aria-label="Daftarkan siswa ke kelas ini"></select>
+                <a class="hb" data-jika="link" data-attr="href:link">Masuk</a>
+                <span data-jika="admin"><button data-attr="data-e:id">Ubah</button> <button class="d" data-attr="data-d:id">Hapus</button></span>
+                <select data-jika="bisaDaftar"data-attr="data-a:id" data-html="calon" aria-label="Daftarkan siswa ke kelas ini"></select>
             </td>
         </tr>
     </template>

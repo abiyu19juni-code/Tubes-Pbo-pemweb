@@ -8,7 +8,8 @@ P.profil = () => {
             : u.r === 'guru' ? [['Kelas diampu', l.length], ['Tugas dibuat', db.tugas.filter(t => l.some(k => k.id === t.k)).length], ['Postingan forum', pos]]
                 : u.r === 'ortu' ? [['Anak terhubung', (x.anak || []).length], ['Kelas anak', l.length]] : [['Pengguna', db.users.length], ['Kelas', db.classes.length]];
     // Teks tunggal di halaman (nama, peran, data pribadi dari admin, aktivitas login); data kosong ditampilkan "-"
-    const pr = { nis: x.nis, email: x.email, jk: x.jk, ttl: x.ttl, hp: x.hp, alamat: x.alamat };
+    const lahir = x.tgl ? new Date(x.tgl + 'T00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '',
+        pr = { nis: x.nis, email: x.email, jk: x.jk, ttl: [x.tmp, lahir].filter(Boolean).join(', ') || x.ttl, hp: x.hp, alamat: x.alamat };
     isi($('#c'), {
         ...Object.fromEntries(Object.entries(pr).map(([k, v]) => [k, v || '-'])), kurang: Object.values(pr).some(v => !v),
         id: u.id, inisial: x.n.split(' ').slice(0, 2).map(w => w[0]).join(''), nama: x.n, username: x.u, peran, terakhir: d(x.last), labelId: u.r === 'siswa' ? 'NIS / NISN' : u.r === 'guru' ? 'NIP' : 'Nomor identitas',

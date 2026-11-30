@@ -1,4 +1,4 @@
-/* Halaman Rombel & Wali Kelas (admin): rombongan belajar, wali kelas, anggota siswa, dan pembuatan kelas mapel sekaligus. Tampilannya ada di rombel.html */
+/* Halaman Kelas & Wali Kelas (admin): rombongan belajar, wali kelas, anggota siswa, dan pembuatan mata pelajaran sekaligus. Tampilannya ada di rombel.html */
 // Mapel umum SMA (Kurikulum Merdeka); mapel lain bisa diketik di dua baris kosong pada form
 const MAPEL = ['Pendidikan Agama', 'PPKn', 'Bahasa Indonesia', 'Matematika', 'Bahasa Inggris', 'Sejarah', 'PJOK', 'Seni Budaya', 'Informatika', 'Fisika', 'Kimia', 'Biologi', 'Ekonomi', 'Geografi', 'Sosiologi'];
 P.rombel = () => {
@@ -23,18 +23,18 @@ P.rombel = () => {
     $$('[data-e]').forEach(b => b.onclick = () => { const r = rbl(b.dataset.e); bukaModal(f, 1); $('#id').value = r.id; $('#nama').value = r.nama; $('#tk').value = r.tingkat; $('#wl').replaceChildren(...opsG(r.wali, 'Belum ditentukan')); isiSiswa(r.members) });
     f.onsubmit = e => {
         e.preventDefault(); const id = $('#id').value, nama = $('#nama').value.trim(), mem = $$('input:checked', swl).map(i => i.value);
-        if (R.some(r => r.id !== id && r.nama.toLowerCase() === nama.toLowerCase())) return flash('Nama rombel itu sudah dipakai di tahun ajaran ini.');
+        if (R.some(r => r.id !== id && r.nama.toLowerCase() === nama.toLowerCase())) return flash('Nama kelas itu sudah dipakai di tahun ajaran ini.');
         R.filter(r => r.id !== id).forEach(r => { const n = r.members.length; r.members = r.members.filter(m => !mem.includes(m)); if (r.members.length !== n) syncR(r) });
         const o = { nama, tingkat: $('#tk').value, wali: $('#wl').value, members: mem }, lama = id && rbl(id).wali;
         let r; if (id) Object.assign(r = rbl(id), o); else db.rombel.push(r = { id: uid('r'), tahun: db.set.tahun, ...o });
         if (o.wali && o.wali !== lama) notify(o.wali, `Anda menjadi wali kelas ${nama}`, 'rapor');
-        syncR(r); save(); P.rombel(); flash(`Rombel ${nama} disimpan dengan ${mem.length} siswa.`, 1)
+        syncR(r); save(); P.rombel(); flash(`Kelas ${nama} disimpan dengan ${mem.length} siswa.`, 1)
     };
     $$('[data-d]').forEach(b => b.onclick = async () => {
         const r = rbl(b.dataset.d), n = db.classes.filter(k => k.rombel === r.id).length;
-        if (!await tanya(`Hapus rombel ${r.nama}?${n ? ` ${n} kelas mapelnya tetap ada beserta nilainya, tetapi tidak lagi terhubung ke rombel.` : ''} Jadwal pelajaran rombel ini ikut terhapus.`)) return;
+        if (!await tanya(`Hapus kelas ${r.nama}?${n ? ` ${n} mata pelajarannya tetap ada beserta nilainya, tetapi tidak lagi terhubung ke kelas.` : ''} Jadwal pelajaran kelas ini ikut terhapus.`)) return;
         db.rombel = db.rombel.filter(x => x.id !== r.id); db.classes.forEach(k => { if (k.rombel === r.id) delete k.rombel }); db.jadwal = db.jadwal.filter(j => j.r !== r.id);
-        save(); P.rombel(); flash('Rombel dihapus.', 1)
+        save(); P.rombel(); flash('Kelas dihapus.', 1)
     });
 
     // ----- Tambah banyak mapel sekaligus -----
@@ -53,6 +53,6 @@ P.rombel = () => {
         const x = L.find(x => !x.nama || !x.g); if (x) return flash(x.nama ? `Pilih guru pengampu untuk ${x.nama}.` : 'Isi nama mapel lain yang dicentang.');
         const nk = Math.min(100, Math.max(1, +$('#fmk').value || 75));
         L.forEach(x => { db.classes.push({ id: uid('k'), nama: rm.nama, mapel: x.nama, guru: x.g, tahun: db.set.tahun, sem: db.set.sem, kkm: nk, rombel: rm.id, members: [...rm.members] }); notify(x.g, `Anda mengampu ${x.nama} di ${rm.nama}`, 'kelas') });
-        save(); P.rombel(); flash(`${L.length} kelas mapel dibuat untuk ${rm.nama}.`, 1)
+        save(); P.rombel(); flash(`${L.length} mata pelajaran dibuat untuk ${rm.nama}.`, 1)
     }
 };

@@ -6,6 +6,25 @@ const tglP = t => new Date(t + 'T00:00').toLocaleDateString('id-ID', { weekday: 
 const hitungP = (L, s) => { const c = { H: 0, S: 0, I: 0, A: 0 }; L.forEach(p => { const v = s ? p.data[s] : null; if (v) c[v]++; else if (!s) Object.values(p.data).forEach(x => c[x]++) }); return c };
 const persenP = c => { const t = c.H + c.S + c.I + c.A; return t ? Math.round(c.H / t * 100) : null };
 const kartuP = c => { const p = persenP(c); return [{ n: p == null ? '-' : p + '%', label: 'Kehadiran' }, { n: c.H, label: 'Hadir' }, { n: c.S, label: 'Sakit' }, { n: c.I, label: 'Izin' }, { n: c.A, label: 'Alpa (tanpa keterangan)' }] };
+// ----- Siswa & orang tua: kartu identitas, pilihan tahun akademik, rekap per mapel (buka-tutup), dan panel detail pertemuan -----
+const STP = { H: ['HADIR', 'dps h'], S: ['SAKIT', 'dps s'], I: ['IZIN', 'dps s'], A: ['ALPA', 'dps a'] };
+const presensiSiswa = sid => {
+    const S = sessionStorage, x = db.users.find(y => y.id === sid) || {}, ini = `${db.set.tahun}|${db.set.sem}`,
+        sem = [...new Set([ini, ...db.classes.filter(k => k.members.includes(sid)).map(k => `${k.tahun || db.set.tahun}|${k.sem || db.set.sem}`)])].sort().reverse();
+    let sv = S.getItem('psm'); if (!sem.includes(sv)) sv = ini; const [T, SM] = sv.split('|'), e = $('#psm');
+    e.replaceChildren(...sem.map(v => new Option(`${v.split('|')[0]} Semester ${v.split('|')[1]}`, v, false, v === sv))); e.onchange = () => { S.setItem('psm', e.value); P.presensi() };
+    isi($('.psv'), { nama: x.n || nm(sid), nis: x.nis || '-' });
+    const K = db.classes.filter(k => k.members.includes(sid) && (k.tahun || db.set.tahun) === T && (k.sem || db.set.sem) === SM).sort((a, b) => a.mapel.localeCompare(b.mapel)),
+        data = k => { const L = db.presensi.filter(p => p.k === k.id), c = hitungP(L, sid), pc = persenP(c); return { L, c, id: k.id, judul: k.mapel.toUpperCase(), sub: `${k.nama} · ${nm(k.guru)}`, persen: pc == null ? '-' : pc + '%', rendah: pc != null && pc < 80, hadir: c.H, total: c.H + c.S + c.I + c.A, sia: `${c.S} / ${c.I} / ${c.A}` } };
+    daftar('#pml', 't-pm', K.map(data));
+    // Detail pertemuan: terbaru di atas; ketuk satu pertemuan untuk melihat keterangannya
+    $$('[data-dp]').forEach(b => b.onclick = () => {
+        const k = K.find(y => y.id === b.dataset.dp), x = data(k), D = x.L.filter(p => p.data[sid]).sort((a, c) => c.tgl.localeCompare(a.tgl)), o = document.createElement('div'); o.className = 'qo shw';
+        o.append(pola('t-dpt', { ...x, jumlah: `Menampilkan ${D.length} dari ${x.L.length} total pertemuan`, isi: D.length ? D.map(p => pola('t-dpi', { topik: (p.topik || 'Pertemuan') + ' · ' + k.mapel, tanggal: new Date(p.tgl + 'T00:00').toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }), status: STP[p.data[sid]][0], kls: STP[p.data[sid]][1], ket: (p.ket || {})[sid] || 'Tidak ada keterangan.' })) : 'Belum ada pertemuan yang tercatat.' }));
+        document.body.append(o); const tutup = () => { lepas(); o.remove() }, lepas = trap(o, tutup);
+        o.onclick = ev => { if (ev.target === o || ev.target.closest('[data-v]')) tutup() }; $('[data-v]', o).focus()
+    })
+};
 P.presensi = () => {
     const u = me(), g = u.r === 'guru'; let sid = u.id, l = myK();
     // orang tua: pilih anak (bila lebih dari satu), lalu kelas anak itu
@@ -14,17 +33,10 @@ P.presensi = () => {
         e.replaceChildren(...A.map(a => new Option(nm(a), a, false, a === sid))); e.hidden = A.length < 2; e.onchange = () => { sessionStorage.setItem('pa', e.value); P.presensi() };
         l = l.filter(k => k.members.includes(sid))
     }
-    isi($('#c'), { ket: g ? 'Catat kehadiran siswa tiap pertemuan. Rekapnya masuk ke rapor semester.' : u.r === 'ortu' ? `Kehadiran ${nm(sid)} di tiap mata pelajaran semester ini.` : 'Kehadiran Anda di tiap mata pelajaran semester ini.' });
+    isi($('#c'), { ket: g ? 'Catat kehadiran siswa tiap pertemuan. Rekapnya masuk ke rapor semester.' : u.r === 'ortu' ? `Kehadiran ${nm(sid)} di tiap mata pelajaran.` : 'Kehadiran Anda di tiap mata pelajaran. Buka mata pelajaran untuk melihat detail pertemuannya.' });
+    if (!g) return presensiSiswa(sid);
     const s = selK(l), k = db.classes.find(x => x.id === s.c); if (!k) return;
     const L = db.presensi.filter(p => p.k === k.id).sort((a, b) => b.tgl.localeCompare(a.tgl));
-
-    if (!g) {
-        // ringkasan semua mapel semester ini, lalu riwayat di kelas terpilih
-        const semua = db.presensi.filter(p => l.some(x => x.id === p.k));
-        daftar('#sum', 't-sum', kartuP(hitungP(semua, sid)));
-        daftar('#ps', 't-ps', L.filter(p => p.data[sid]).map(p => ({ tanggal: tglP(p.tgl), topik: p.topik || '-', status: tag(PS[p.data[sid]][0], PS[p.data[sid]][1]), ket: (p.ket || {})[sid] || '-' })));
-        return
-    }
 
     // ----- Guru -----
     if (P.presensi.k !== k.id) { P.presensi.k = k.id; P.presensi.tgl = null }// ganti kelas = mulai dari hari ini
