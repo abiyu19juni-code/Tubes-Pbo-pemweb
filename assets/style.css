@@ -4948,3 +4948,140 @@ body.memuat .app {
     padding-left: 10px;
     padding-right: 10px
 }
+
+/* ================= Fitur SMA: rombel, jadwal, kuis, presensi, rapor ================= */
+.ak2 { white-space: nowrap }
+.cks input[id=cr] { flex-basis: 100%; margin-bottom: 4px }
+.cks label[hidden] { display: none }
+.cb { display: flex; gap: 8px; align-items: center }
+.grow { flex: 1; min-width: 220px }
+.grow input { width: 100% }
+
+/* Jadwal: satu kartu per hari */
+.jdw { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin: 12px 0 }
+.jh { background: var(--sf); border: 1px solid var(--b); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px }
+.jh.td { border-color: var(--ac); box-shadow: inset 0 3px 0 var(--ac) }
+.jh h3 { margin: 0; font-size: 15px; display: flex; gap: 8px; align-items: center }
+.jh p { margin: 0 }
+.js { display: grid; grid-template-columns: 92px 1fr; gap: 2px 10px; align-items: start; padding: 8px 0; border-top: 1px solid var(--b) }
+.js:first-child { border-top: 0 }
+.js b { font-variant-numeric: tabular-nums; font-size: 13px }
+.js small { display: block; color: var(--m); margin-top: 2px }
+.js.now { background: var(--hv); border-radius: 8px; padding: 8px 6px }
+.jsa { grid-column: 1/-1; display: flex; gap: 6px }
+.jsa button { height: 26px; padding: 0 10px; font-size: 12px }
+
+/* Kuis: form soal guru */
+.kzf { width: min(760px, 96vw) }
+.kzw { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: end }
+.kzw label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--m) }
+.kzw input[type=number] { width: 100px }
+.sls { counter-reset: soal; display: flex; flex-direction: column; gap: 10px }
+.soal { border: 1px solid var(--b); border-radius: 10px; padding: 10px 12px; margin: 0; display: flex; flex-direction: column; gap: 8px; background: var(--sf) }
+.sls .soal { counter-increment: soal }
+.sls .soal legend::before { content: "Soal " counter(soal) " "; font-weight: 600 }
+.sls .soal legend { display: flex; gap: 8px; align-items: center; padding: 0 4px; font-size: 13px }
+.sls .soal legend button { height: 24px; padding: 0 8px; font-size: 12px }
+.soal textarea { min-height: 56px; width: 100% }
+.opsi { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px }
+.opsi label { display: flex; align-items: center; gap: 8px }
+.opsi label input:not([type=radio]) { flex: 1; min-width: 0 }
+.opsi input[type=radio] { width: 16px; height: 16px; flex: none; accent-color: var(--ok) }
+.kzb { display: flex; gap: 8px }
+
+/* Kuis: siswa mengerjakan */
+.kzh { display: flex; justify-content: space-between; align-items: center; gap: 16px; position: sticky; top: 64px; z-index: 5 }
+.kzh h1 { margin: 2px 0 }
+.kzh small { color: var(--m) }
+.kzt { text-align: center; padding: 8px 16px; border-radius: 10px; background: var(--hv); min-width: 110px }
+.kzt b { display: block; font-size: 26px; font-variant-numeric: tabular-nums }
+.kzt.mepet { background: var(--badb); color: var(--bad) }
+.qk { margin: 12px 0 }
+.qk legend { font-weight: 600; padding: 0 4px; line-height: 1.5 }
+.qk .opsi { grid-template-columns: 1fr }
+.op { border: 1px solid var(--b); border-radius: 8px; padding: 10px 12px; cursor: pointer; transition: background .15s, border-color .15s }
+.op:hover { background: var(--hv) }
+.op:has(input:checked) { border-color: var(--ac); background: var(--hv); font-weight: 600 }
+.op input { accent-color: var(--ac) }
+.kzk { display: flex; gap: 12px; align-items: center; margin: 16px 0 }
+
+/* Kuis: hasil */
+.kzs { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; max-width: 420px }
+.kzs b { font-size: 40px; line-height: 1 }
+.kzs small { color: var(--m) }
+.an2 { display: grid; grid-template-columns: 1fr 240px; gap: 12px; align-items: center }
+.rv { margin: 8px 0; border-left: 4px solid var(--bad) }
+.rv.ok { border-left-color: var(--ok) }
+.rv small { color: var(--m) }
+
+/* Presensi: pilihan Hadir/Sakit/Izin/Alpa sebagai tombol segmen */
+.prs { display: inline-flex; border: 1px solid var(--b); border-radius: 8px; overflow: hidden }
+.prs label { position: relative; cursor: pointer }
+.prs input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer }
+.prs span { display: block; padding: 5px 10px; font-size: 12.5px; border-left: 1px solid var(--b); color: var(--m) }
+.prs label:first-child span { border-left: 0 }
+.prs input:focus-visible+span { outline: 2px solid var(--ac); outline-offset: -2px }
+.prs .h input:checked+span { background: var(--okb); color: var(--ok); font-weight: 600 }
+.prs .s input:checked+span, .prs .i input:checked+span { background: var(--wrb); color: var(--wr); font-weight: 600 }
+.prs .a input:checked+span { background: var(--badb); color: var(--bad); font-weight: 600 }
+.pfm { display: flex; flex-direction: column; gap: 10px }
+.pfm h3 { margin: 0 }
+
+@media (max-width: 640px) {
+    .opsi { grid-template-columns: 1fr }
+    .an2 { grid-template-columns: 1fr }
+    .kzh { top: 56px }
+    .kzt b { font-size: 20px }
+}
+/* label di form modal yang berisi kotak centang tetap sebaris; label waktu kuis rata kiri */
+.modal>label.cb { display: flex; grid: none }
+.kzw label { align-items: stretch; text-align: left; color: var(--t); font-weight: 500; font-size: 12.5px }
+.box.pfm { text-align: left; align-items: stretch; padding: 16px }
+.box.pfm .wrap { width: 100% }
+.box.pfm>div:last-child { display: flex; gap: 8px }
+
+/* Rapor */
+.rap { display: flex; flex-direction: column; gap: 14px; padding: 20px }
+.raph { display: flex; justify-content: space-between; align-items: center; gap: 16px; border-bottom: 1px solid var(--b); padding-bottom: 12px }
+.raph h2 { margin: 2px 0 0 }
+.raph small, .rapn small { color: var(--m) }
+.rapn { text-align: right }
+.rapn b { display: block; font-size: 34px; line-height: 1 }
+.rapi { grid-template-columns: max-content 1fr max-content 1fr; gap: 4px 16px }
+.rapb h3 { margin: 0 0 6px }
+.rapc { white-space: pre-line; margin: 0 }
+#cf { display: flex; flex-direction: column; gap: 8px }
+#cf textarea { min-height: 90px }
+@media (max-width: 640px) { .rapi { grid-template-columns: max-content 1fr } }
+@media print {
+    .noprint, .flt, #rk0, .pw { display: none !important }
+    .rap { border: 0; box-shadow: none; padding: 0 }
+    body:not(.auth) { background: #fff }
+}
+.pwc { display: flex; flex-direction: column; gap: 10px }
+.pwc h3 { margin: 0 }
+.pwc .fl { display: grid; gap: 5px; font-size: 12.5px; font-weight: 500 }
+.pwc button { align-self: flex-start }
+
+/* Komentar privat tugas */
+.kom { width: min(520px, 96vw); display: flex; flex-direction: column; gap: 10px }
+.kom h2 { margin: 0 }
+.kml { display: flex; flex-direction: column; gap: 8px; max-height: 46vh; overflow-y: auto }
+.kml:empty { display: none }
+.kmm { align-self: flex-start; max-width: 85%; background: var(--hv); border: 1px solid var(--b); border-radius: 12px 12px 12px 4px; padding: 8px 12px; display: flex; flex-direction: column; gap: 2px }
+.kmm.aku { align-self: flex-end; border-radius: 12px 12px 4px 12px; border-color: var(--ac) }
+.kmm b { font-size: 12px }
+.kmm span { white-space: pre-line }
+.kmm small { color: var(--m); font-size: 11px }
+.kom .rf { display: flex; gap: 8px }
+.kom .rf input { flex: 1 }
+.kom>div:last-child { display: flex; justify-content: flex-end }
+/* Penilaian: kolom jawaban (berkas, tautan, teks) */
+.jwb { max-width: 320px }
+.jwb a { display: block; overflow-wrap: anywhere }
+.jwb p { margin: 4px 0 0; white-space: pre-line; max-height: 7.5em; overflow: auto; font-size: 13px }
+.jdc h3 { font-size: 13px; margin: 12px 0 6px }
+
+/* kartu angka ringkas yang banyak (Kelola Data, Presensi): lebih rapat */
+#jml, #sum { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px }
+#jml .card.st, #sum .card.st { padding: 12px 14px }

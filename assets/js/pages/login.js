@@ -7,6 +7,16 @@ P.login = () => {
     const say = (t, ok) => { const e = $('#mt'); e.hidden = !t; e.textContent = t || ''; e.className = ok ? 'ok' : 'bad' }, clr = () => { say('');[u, p].forEach(x => x.removeAttribute('aria-invalid')) };
     if (mm) say(mm, 1); else if (MENU[nx]) say(`Silakan masuk untuk membuka halaman ${MENU[nx][0]}.`, 1);
     u.value = p.value = '';// kosong: user bebas mengetik akun buatan admin
+    // petunjuk akun awal hanya selama password admin bawaan belum diganti
+    $('#awal').hidden = !db.users.some(x => x.r === 'admin' && x.u === 'admin' && x.p === 'admin123');
+    // Lupa password: permintaan dicatat dan tampil di halaman Data Pengguna milik admin.
+    // Pesan sama untuk username ada/tidak ada agar daftar username tidak bisa ditebak dari sini.
+    $('#lp').onclick = e => {
+        e.preventDefault(); const un = u.value.trim(); clr();
+        if (!un) { u.setAttribute('aria-invalid', 'true'); u.focus(); return say('Isi username Anda dulu, lalu klik Lupa password.') }
+        const x = db.users.find(y => y.u.toLowerCase() === un.toLowerCase() && y.r !== 'admin'); if (x) { x.minta = new Date().toISOString(); save() }
+        say(`Permintaan reset password untuk "${un}" sudah dikirim ke admin sekolah. Admin akan memberikan password baru kepada Anda.`, 1)
+    };
     eye.innerHTML = ic('mata'); eye.onclick = () => { const s = p.type === 'password', t = s ? 'Sembunyikan password' : 'Tampilkan password'; p.type = s ? 'text' : 'password'; eye.innerHTML = ic(s ? 'mataTutup' : 'mata'); eye.setAttribute('aria-label', t); eye.title = t; p.focus() };
     p.onkeydown = p.onkeyup = e => { $('#caps').hidden = !(e.getModifierState && e.getModifierState('CapsLock')) }; u.oninput = p.oninput = clr;
     f.onsubmit = async e => {

@@ -10,7 +10,9 @@ P.laporan = () => {
         const s = selK(), k = db.classes.find(x => x.id === s.c), ts = db.tugas.filter(t => t.k === s.c && inP(t)), ms = db.materi.filter(m => m.k === s.c);
         lsw.hidden = true; $('#lswk').hidden = true;
         const ss = k ? k.members.filter(m => u.r !== 'ortu' || u.anak.includes(m)) : []; nama = k ? k.nama + '-' + k.mapel : 'kelas'; head = ['Siswa', ...ts.map(t => t.judul), 'Rata-rata', 'Progres materi'];
-        rows = ss.map(m => { const nl = ts.map(t => { const x = db.kumpul.find(p => p.t === t.id && p.s === m); return x && x.nilai != null ? x.nilai : null }); return [nm(m), ...nl.map(n => n ?? '-'), avg(nl.filter(n => n != null)), pct(ms, m)] })
+        // nilai tiap tugas ditampilkan apa adanya; rata-rata memakai skala 0-100 (tugas bisa bermaks 50, dst.) lalu dibandingkan dengan KKM
+        head.splice(-2, 1, 'Rata-rata (skala 100)', 'Tuntas KKM ' + kkm(k));
+        rows = ss.map(m => { const X = ts.map(t => db.kumpul.find(p => p.t === t.id && p.s === m)).map(x => x && x.nilai != null ? x : null), r = avg(X.filter(Boolean).map(n100)); return [nm(m), ...X.map(x => x ? x.nilai : '-'), r, r === '-' ? '-' : +r >= kkm(k) ? 'ya' : 'belum', pct(ms, m)] })
     }
     else {
         // per siswa: pemilih siswa tampil, pemilih kelas disembunyikan
@@ -19,7 +21,7 @@ P.laporan = () => {
         lsw.replaceChildren(...sw.map(i => new Option(nm(i), i, false, i === sid))); lsw.hidden = !sw.length; $('#lswk').hidden = sw.length > 0; nama = nm(sid);
         head = ['Kelas & mapel', 'Tugas', 'Tenggat', 'Status', 'Nilai', 'Umpan balik'];
         rows = ks.flatMap(k => db.tugas.filter(t => t.k === k.id && inP(t)).map(t => { const x = db.kumpul.find(p => p.t === t.id && p.s === sid); return [k.nama + ' · ' + k.mapel, t.judul, d(t.tenggat), x ? x.st + (x.st === 'sudah dinilai' && telat(x) ? ' (terlambat)' : '') : new Date(t.tenggat) < new Date() ? 'terlewat' : 'belum dikumpulkan', x && x.nilai != null ? x.nilai : '-', x && x.fb || '-'] }));
-        if (sid) rows.push(...ks.map(k => { const v = db.tugas.filter(t => t.k === k.id && inP(t)).map(t => db.kumpul.find(p => p.t === t.id && p.s === sid)).filter(x => x && x.nilai != null).map(x => x.nilai); return ['Ringkasan ' + k.mapel, 'Rata-rata ' + avg(v), '', 'Progres materi ' + pct(db.materi.filter(m => m.k === k.id), sid), '', ''] }))
+        if (sid) rows.push(...ks.map(k => { const v = db.tugas.filter(t => t.k === k.id && inP(t)).map(t => db.kumpul.find(p => p.t === t.id && p.s === sid)).filter(x => x && x.nilai != null).map(n100); return ['Ringkasan ' + k.mapel, 'Rata-rata ' + avg(v) + ' (skala 100, KKM ' + kkm(k) + ')', '', 'Progres materi ' + pct(db.materi.filter(m => m.k === k.id), sid), '', ''] }))
     }
     // Kepala tabel -> pola #t-th; tiap baris -> pola #t-tr yang berisi sel-sel dari pola #t-td
     daftar('#lh', 't-th', head.map(t => ({ t }))); daftar('#rows', 't-tr', rows.map(r => ({ sel: r.map(v => pola('t-td', { t: v })) }))); $('#lkos').colSpan = head.length;

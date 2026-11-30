@@ -24,12 +24,17 @@
             <nav>
                 <a href="dashboard.html"><i data-ic="dashboard"></i><span>Beranda</span></a>
                 <a href="kelas.html"><i data-ic="kelas"></i><span>Kelas</span></a>
+                <a href="rombel.html"><i data-ic="rombel"></i><span>Rombel &amp; Wali Kelas</span></a>
+                <a href="jadwal.html"><i data-ic="jadwal"></i><span>Jadwal Pelajaran</span></a>
                 <a href="materi.html"><i data-ic="materi"></i><span>Materi</span></a>
                 <a href="forum.html"><i data-ic="forum"></i><span>Pengumuman &amp; Forum</span></a>
                 <a href="pengumuman.html"><i data-ic="pengumuman"></i><span>Pengumuman Sekolah</span></a>
                 <a href="tugas.html"><i data-ic="tugas"></i><span>Tugas</span></a>
+                <a href="kuis.html"><i data-ic="kuis"></i><span>Kuis &amp; Ulangan</span></a>
+                <a href="presensi.html"><i data-ic="presensi"></i><span>Presensi</span></a>
                 <a href="penilaian.html"><i data-ic="penilaian"></i><span>Penilaian</span></a>
                 <a href="riwayat.html"><i data-ic="riwayat"></i><span>Riwayat &amp; Nilai</span></a>
+                <a href="rapor.html"><i data-ic="rapor"></i><span>Rapor Semester</span></a>
                 <a href="laporan.html"><i data-ic="laporan"></i><span>Laporan</span></a>
                 <a href="pengguna.html"><i data-ic="pengguna"></i><span>Data Pengguna</span></a>
                 <a href="data.html"><i data-ic="data"></i><span>Kelola Data</span></a>
@@ -72,6 +77,16 @@
                     <!-- Jumlah tiap jenis data -->
                     <div class="cards" id="jml"></div>
 
+                    <form class="card" id="sf">
+                        <h3>Tahun ajaran &amp; semester aktif</h3>
+                        <p class="mut">Guru, siswa, dan orang tua hanya melihat kelas semester aktif. Saat semester berganti, ubah di sini lalu buat kelas mapel semester baru lewat menu Rombel &amp; Wali Kelas.</p>
+                        <div class="flt">
+                            <label>Tahun ajaran <input id="st" pattern="\d{4}/\d{4}" title="Format: 2026/2027" required style="width:120px"></label>
+                            <label>Semester <select id="ss"><option>Ganjil</option><option>Genap</option></select></label>
+                            <button>Simpan</button>
+                        </div>
+                        <small class="mut" id="sk"></small>
+                    </form>
                     <div class="g2">
                         <div class="card">
                             <h3>Reset</h3>
@@ -98,7 +113,7 @@
 
     <!-- ===== Pola (template) khusus halaman ini: digandakan oleh JavaScript untuk tiap data ===== -->
     <template id="t-jml">
-        <div class="card"><b data-teks="n"></b><span data-teks="label"></span></div>
+        <div class="card st"><b data-teks="n"></b><span data-teks="label"></span></div>
     </template>
 
     <!-- ===== Pola bersama (ada di semua halaman) ===== -->

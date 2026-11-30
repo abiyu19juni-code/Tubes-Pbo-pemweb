@@ -4,12 +4,14 @@ P.profil = () => {
         mine = db.kumpul.filter(k => k.s === u.id), nl = mine.filter(k => k.nilai != null), pos = db.forum.filter(p => p.dari === u.id).length + db.forum.reduce((a, p) => a + (p.balas || []).filter(b => b.dari === u.id).length, 0),
         lalu = t => { if (!t) return ''; const h = Math.floor((Date.now() - new Date(t)) / 864e5); return h < 1 ? 'hari ini' : h + ' hari lalu' },
         // angka ringkas per peran
-        st = u.r === 'siswa' ? [['Kelas', l.length], ['Tugas dikumpulkan', mine.length], ['Postingan forum', pos], ['Rata-rata nilai', nl.length ? Math.round(nl.reduce((a, b) => a + b.nilai, 0) / nl.length) : '-']]
+        st = u.r === 'siswa' ? [['Kelas', l.length], ['Tugas dikumpulkan', mine.length], ['Postingan forum', pos], ['Rata-rata nilai', rata(nl.map(n100)) ?? '-']]
             : u.r === 'guru' ? [['Kelas diampu', l.length], ['Tugas dibuat', db.tugas.filter(t => l.some(k => k.id === t.k)).length], ['Postingan forum', pos]]
                 : u.r === 'ortu' ? [['Anak terhubung', (x.anak || []).length], ['Kelas anak', l.length]] : [['Pengguna', db.users.length], ['Kelas', db.classes.length]];
-    // Teks tunggal di halaman (nama, peran, aktivitas login); data pribadi lain masih "-" di HTML karena belum ada isiannya
+    // Teks tunggal di halaman (nama, peran, data pribadi dari admin, aktivitas login); data kosong ditampilkan "-"
+    const pr = { nis: x.nis, email: x.email, jk: x.jk, ttl: x.ttl, hp: x.hp, alamat: x.alamat };
     isi($('#c'), {
-        id: u.id, inisial: x.n.split(' ').slice(0, 2).map(w => w[0]).join(''), nama: x.n, username: x.u, peran, terakhir: d(x.last), labelId: u.r === 'siswa' ? 'NIS' : u.r === 'guru' ? 'NIP' : 'Nomor identitas',
+        ...Object.fromEntries(Object.entries(pr).map(([k, v]) => [k, v || '-'])), kurang: Object.values(pr).some(v => !v),
+        id: u.id, inisial: x.n.split(' ').slice(0, 2).map(w => w[0]).join(''), nama: x.n, username: x.u, peran, terakhir: d(x.last), labelId: u.r === 'siswa' ? 'NIS / NISN' : u.r === 'guru' ? 'NIP' : 'Nomor identitas',
         judulKelas: u.r === 'guru' ? 'Kelas yang diampu' : u.r === 'ortu' ? 'Kelas anak' : u.r === 'admin' ? 'Kelas terdaftar' : 'Kelas yang diambil', jumlahKelas: l.length + ' kelas',
         pertama: d(x.first || x.last), pertamaLalu: lalu(x.first || x.last), terakhirLalu: lalu(x.last), jumlahLogin: (x.nl || (x.last ? 1 : 0)) + ' kali'
     });
@@ -22,6 +24,15 @@ P.profil = () => {
         const f = e.target.files[0]; if (!f) return;
         if (!/^image\/(png|jpeg|webp)$/.test(f.type) || f.size > 2 * 1048576) return flash('Foto harus berupa gambar jpg, png, atau webp dengan ukuran maksimal 2 MB.');
         try { await fput('av:' + u.id, f); segar(); flash('Foto profil diperbarui.', 1) } catch (er) { flash('Foto gagal disimpan. Coba lagi.') }
+    };
+    // Ganti password sendiri: wajib tahu password sekarang
+    $('#gp').onsubmit = e => {
+        e.preventDefault(); const [a, b, c] = ['#p0', '#p1', '#p2'].map(s => $(s).value);
+        if (a !== x.p) { $('#p0').focus(); return flash('Password sekarang tidak cocok.') }
+        if (b.length < 6) return flash('Password baru minimal 6 karakter.');
+        if (b === a) return flash('Password baru harus berbeda dari password sekarang.');
+        if (b !== c) { $('#p2').focus(); return flash('Ulangi password baru dengan isi yang sama.') }
+        x.p = b; delete x.minta; save(); $('#gp').reset(); flash('Password diganti. Gunakan password baru saat masuk berikutnya.', 1)
     };
     $('#pfx').onclick = async () => { if (!await tanya('Hapus foto profil? Inisial nama akan ditampilkan kembali.')) return; await fdel('av:' + u.id); segar(); flash('Foto profil dihapus.', 1) };
 };

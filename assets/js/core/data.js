@@ -5,7 +5,16 @@ const K = 'lms_db_v2', PAGE = document.body.dataset.page;
 addEventListener('error', () => document.body.classList.remove('memuat'));
 localStorage.removeItem('lms_db_v1');// data dummy versi lama
 // Data awal kosong: hanya akun admin. Akun guru, siswa, orang tua, kelas, dan lainnya dibuat sendiri lewat website.
-const empty = () => ({ users: [{ id: 'a1', u: 'admin', p: 'admin123', n: 'Admin Sekolah', r: 'admin' }], classes: [], materi: [], tugas: [], kumpul: [], forum: [], notif: [], pengumuman: [] });
+// Tahun ajaran & semester berjalan menurut kalender sekolah Indonesia: Juli-Desember = Ganjil, Januari-Juni = Genap
+const semIni = () => { const n = new Date(), y = n.getFullYear(), g = n.getMonth() >= 6; return { tahun: g ? `${y}/${y + 1}` : `${y - 1}/${y}`, sem: g ? 'Ganjil' : 'Genap' } };
+const empty = () => ({
+    users: [{ id: 'a1', u: 'admin', p: 'admin123', n: 'Admin Sekolah', r: 'admin' }], classes: [], materi: [], tugas: [], kumpul: [], forum: [], notif: [], pengumuman: [],
+    // rombel = rombongan belajar (mis. XI IPA 1) dengan wali kelas; kelas mapel yang terhubung ke rombel otomatis berisi siswa rombel itu
+    rombel: [], kuis: [], kuisJ: [], presensi: [], jadwal: [], catatan: [], set: semIni()
+});
+// Format berkas yang diterima di seluruh website (materi, lampiran soal, jawaban siswa)
+const FMT = { re: /\.(pdf|docx?|pptx?|xlsx?|jpe?g|png)$/i, teks: 'pdf, doc, docx, ppt, pptx, xls, xlsx, jpg, png; maks 10 MB', acc: '.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png' };
+const okF = f => FMT.re.test(f.name) && f.size <= 10 * 1048576;
 const IDB = () => new Promise((r, j) => { const q = indexedDB.open('lms_files', 1); q.onupgradeneeded = () => q.result.createObjectStore('f'); q.onsuccess = () => r(q.result); q.onerror = j });
 const fput = (k, v) => IDB().then(d => new Promise((r, j) => { const t = d.transaction('f', 'readwrite'); t.objectStore('f').put(v, k); t.oncomplete = r; t.onerror = j }));
 const fget = k => IDB().then(d => new Promise((r, j) => { const q = d.transaction('f').objectStore('f').get(k); q.onsuccess = () => r(q.result); q.onerror = j }));
@@ -13,7 +22,9 @@ const fdel = k => IDB().then(d => { d.transaction('f', 'readwrite').objectStore(
 const openF = async (id, name) => { try { const b = await fget(id); if (!b) return flash('Berkas ini tidak tersimpan di browser ini (misalnya data hasil impor JSON). Unggah ulang agar bisa dibuka.'); const u = URL.createObjectURL(b); if (/\.pdf$/i.test(name)) window.open(u, '_blank'); else { const a = document.createElement('a'); a.href = u; a.download = name; a.click() } } catch (e) { flash('Berkas tidak dapat dibuka.') } };
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
 const db = JSON.parse(localStorage.getItem(K) || 'null') || empty();
-db.pengumuman ||= [];// data yang tersimpan sebelum fitur Pengumuman Sekolah belum punya daftar ini
+{ const E = empty(); for (const k in E) db[k] ??= E[k] }// data lama belum punya daftar fitur baru (pengumuman, rombel, kuis, presensi, dst.)
+// Kelas mapel milik semester aktif. Kelas lama tanpa tahun/semester dianggap aktif.
+const aktif = k => (k.tahun || db.set.tahun) === db.set.tahun && (k.sem || db.set.sem) === db.set.sem;
 const save = () => localStorage.setItem(K, JSON.stringify(db));
 const me = () => JSON.parse(sessionStorage.getItem('me') || 'null');
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);

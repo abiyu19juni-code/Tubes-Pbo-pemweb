@@ -24,12 +24,17 @@
             <nav>
                 <a href="dashboard.html"><i data-ic="dashboard"></i><span>Beranda</span></a>
                 <a href="kelas.html"><i data-ic="kelas"></i><span>Kelas</span></a>
+                <a href="rombel.html"><i data-ic="rombel"></i><span>Rombel &amp; Wali Kelas</span></a>
+                <a href="jadwal.html"><i data-ic="jadwal"></i><span>Jadwal Pelajaran</span></a>
                 <a href="materi.html"><i data-ic="materi"></i><span>Materi</span></a>
                 <a href="forum.html"><i data-ic="forum"></i><span>Pengumuman &amp; Forum</span></a>
                 <a href="pengumuman.html"><i data-ic="pengumuman"></i><span>Pengumuman Sekolah</span></a>
                 <a href="tugas.html"><i data-ic="tugas"></i><span>Tugas</span></a>
+                <a href="kuis.html"><i data-ic="kuis"></i><span>Kuis &amp; Ulangan</span></a>
+                <a href="presensi.html"><i data-ic="presensi"></i><span>Presensi</span></a>
                 <a href="penilaian.html"><i data-ic="penilaian"></i><span>Penilaian</span></a>
                 <a href="riwayat.html"><i data-ic="riwayat"></i><span>Riwayat &amp; Nilai</span></a>
+                <a href="rapor.html"><i data-ic="rapor"></i><span>Rapor Semester</span></a>
                 <a href="laporan.html"><i data-ic="laporan"></i><span>Laporan</span></a>
                 <a href="pengguna.html"><i data-ic="pengguna"></i><span>Data Pengguna</span></a>
                 <a href="data.html"><i data-ic="data"></i><span>Kelola Data</span></a>
@@ -67,15 +72,20 @@
                     <h1>Penilaian Tugas</h1>
 
                     <!-- Pemilih tugas yang akan dinilai -->
-                    <select id="ts" aria-label="Pilih tugas"></select>
-                    <p data-kosong="ts" hidden>Belum ada tugas. Tugas dari guru akan muncul di sini.</p>
+                    <div class="flt">
+                        <select id="ts" aria-label="Pilih tugas"></select>
+                        <button id="sa" data-berisi="ts">Simpan semua nilai</button>
+                        <button class="s" id="ua" data-berisi="ts"><i data-ic="unduh"></i> Unduh semua berkas</button>
+                    </div>
+                    <p data-kosong="ts" hidden>Belum ada tugas. Buat tugas di menu Tugas, lalu jawaban siswa bisa dinilai di sini.</p>
+                    <p class="mut" id="rk"></p>
 
                     <div class="wrap">
                         <table>
                             <thead>
                                 <tr>
                                     <th>Siswa</th>
-                                    <th>Berkas</th>
+                                    <th>Jawaban</th>
                                     <th>Waktu kumpul</th>
                                     <th>Status</th>
                                     <th>Nilai (0-<span id="mx">100</span>)</th>
@@ -89,6 +99,10 @@
                             </tbody>
                         </table>
                     </div>
+                    <div class="card" id="blmc" hidden>
+                        <h3 id="blmj"></h3>
+                        <div class="mb" id="blm"></div>
+                    </div>
                 </div>
             </main>
         </div>
@@ -98,13 +112,33 @@
     <template id="t-nilai">
         <tr>
             <td data-teks="siswa"></td>
-            <td><a href="#" data-attr="data-o:id; data-fn:file" data-teks="file"></a></td>
+            <td class="jwb">
+                <a href="#" data-jika="file" data-attr="data-o:id; data-fn:file" data-teks="file"></a>
+                <a data-jika="link" data-attr="href:link" target="_blank" rel="noopener" data-teks="link"></a>
+                <p data-jika="teks" data-teks="teks"></p>
+            </td>
             <td data-teks="waktu"></td>
             <td data-html="status"></td>
-            <td><input type="number" min="0" data-attr="max:max; value:nilai; data-n:id; aria-label:labelNilai" style="width:80px"></td>
+            <td><input type="number" min="0" data-attr="max:max; value:nilai; data-n:id; aria-label:labelNilai" style="width:80px"><span data-html="kkm" style="display:block;margin-top:4px"></span></td>
             <td><textarea data-attr="data-f:id; aria-label:labelFb" data-teks="fb"></textarea></td>
-            <td><button data-attr="data-s:id">Simpan nilai</button></td>
+            <td><button data-attr="data-s:id">Simpan nilai</button> <button class="s" data-attr="data-km:id" data-teks="nKom"></button></td>
         </tr>
+    </template>
+
+    <template id="t-blm"><span class="chip" data-teks="nama"></span></template>
+    <!-- komentar privat satu jawaban (siswa <-> guru), dibuka oleh komentar() di core/ui.js -->
+    <template id="t-kom">
+        <div class="qb dlg kom" role="dialog" aria-modal="true" aria-labelledby="kmj">
+            <h2 id="kmj" data-teks="judul"></h2>
+            <small class="mut" data-teks="ket"></small>
+            <div class="kml" id="kml"></div>
+            <p class="mut" data-kosong="kml" hidden>Belum ada komentar. Hanya Anda dan lawan bicara di atas yang bisa membaca percakapan ini.</p>
+            <form class="rf" id="kmf"><input id="kmi" placeholder="Tulis komentar..." aria-label="Tulis komentar" maxlength="1000" required><button>Kirim</button></form>
+            <div><button type="button" class="s" data-v="">Tutup</button></div>
+        </div>
+    </template>
+    <template id="t-kmsg">
+        <div class="kmm" data-kelas="aku:aku"><b data-teks="nama"></b><span data-teks="isi"></span><small data-teks="waktu"></small></div>
     </template>
 
     <!-- ===== Pola bersama (ada di semua halaman) ===== -->
