@@ -96,9 +96,10 @@
                             <dt>Kelas</dt><dd data-teks="rombel"></dd>
                             <dt>Wali kelas</dt><dd data-teks="wali"></dd>
                         </dl>
-                        <div class="wrap" style="margin:0">
+                        <small class="mut rap-geser noprint" hidden>Geser tabel ke samping untuk melihat rincian nilai.</small>
+                        <div class="wrap rap-tabel" role="region" aria-label="Nilai per mata pelajaran">
                             <table>
-                                <thead><tr><th>No</th><th>Mata pelajaran</th><th>KKM</th><th>Tugas</th><th>Kuis</th><th>Nilai akhir</th><th>Predikat</th><th>Keterangan</th></tr></thead>
+                                <thead><tr><th>No</th><th class="rap-mapel">Mata pelajaran</th><th>Nilai akhir</th><th>Predikat</th><th>KKM</th><th>Tugas</th><th>Kuis</th><th>Keterangan</th></tr></thead>
                                 <tbody id="rows"></tbody>
                                 <tbody data-kosong="rows" hidden><tr><td colspan="8">Belum terdaftar di mata pelajaran apa pun pada semester ini.</td></tr></tbody>
                             </table>
@@ -128,12 +129,12 @@
     <template id="t-rapor">
         <tr>
             <td data-teks="no"></td>
-            <td><b data-teks="mapel"></b><br><small class="mut" data-teks="guru"></small></td>
+            <td class="rap-mapel"><b data-teks="mapel"></b><br><small class="mut" data-teks="guru"></small></td>
+            <td><b data-teks="akhir"></b></td>
+            <td data-html="predikat"></td>
             <td data-teks="kkm"></td>
             <td data-teks="tugas"></td>
             <td data-teks="kuis"></td>
-            <td><b data-teks="akhir"></b></td>
-            <td data-html="predikat"></td>
             <td><span data-html="tuntas"></span><small class="mut" data-jika="bolong" data-teks="bolong" style="display:block"></small></td>
         </tr>
     </template>
