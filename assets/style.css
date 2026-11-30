@@ -4937,8 +4937,7 @@ body.memuat .app {
 }
 
 /* Tabel kelola kelas: nama kelas dan tahun ajaran tidak dipecah per kata (mis. "XI IPA 1" jadi 3 baris) */
-.kt td:nth-child(1),
-.kt td:nth-child(4) {
+.kt td.nw {
     white-space: nowrap
 }
 
@@ -5168,3 +5167,8 @@ body.kzbuka { overflow: hidden }
 .pmk { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px }
 .pml>.pmc, .pmk>.pmc { margin-bottom: 0 }
 .pmk { flex: 1 1 0 }
+
+/* kolom centang (hapus banyak sekaligus) */
+.kt .cb0 { width: 34px; padding-right: 0 }
+.kt .cb0 input { width: 16px; height: 16px; accent-color: var(--br); cursor: pointer }
+.kt tr:has(.cb0 input:checked)>td { background: var(--hv) }
