@@ -3,6 +3,13 @@
 P.tugas = () => {
     tutupModal(); const u = me(), g = u.r === 'guru', S = sessionStorage, now = new Date(), l = myK();
     // Guru memilih satu mata pelajaran (untuk membuat tugas/kuis); siswa boleh melihat semua sekaligus
+    const url = new URL(location.href), item = g ? null : new URLSearchParams(url.hash.slice(1)).get('item');
+    const target = item && [...db.tugas, ...db.kuis].find(t => t.id === item && l.some(k => k.id === t.k));
+    if (item) {
+        url.hash = '';
+        history.replaceState(history.state, '', url);
+        if (target) { S.setItem('tk', target.k); S.removeItem('tf'); S.removeItem('ts2') }
+    }
     let s; if (g) s = selK(); else {
         let v = S.getItem('tk') ?? ''; if (v && !l.some(k => k.id === v)) v = ''; const e = $('#ks');
         e.replaceChildren(new Option('Semua mata pelajaran', ''), ...l.map(k => new Option(k.mapel + ' · ' + k.nama, k.id, false, k.id === v))); e.value = v; e.hidden = !l.length;
@@ -17,7 +24,7 @@ P.tugas = () => {
     // ----- tugas -----
     const T = (!jenis('tugas') ? [] : db.tugas.filter(t => ks.includes(t.k))).map(t => {
         const x = db.kumpul.find(k => k.t === t.id && k.s === u.id), nl = x && x.st === 'sudah dinilai', nk = x && (x.kom || []).length;
-        return { tpl: 't-tugas', urut: t.tenggat, selesai: !!x, id: t.id, judul: t.judul, desk: t.desk, file: t.file, mapel: semua ? mp(kls(t.k).mapel) : '', tenggat: d(t.tenggat), status: g ? `${db.kumpul.filter(k => k.t === t.id).length}/${kls(t.k).members.length} siswa` : stT(t, x), guru: g, dinilai: !g && nl, bisaKumpul: !g && !nl, labelKumpul: x ? 'Kumpulkan ulang' : 'Kumpulkan', bisaKom: !g && !!x, kid: x && x.id, labelKom: 'Komentar' + (nk ? ` (${nk})` : '') }
+        return { tpl: 't-tugas', urut: t.tenggat, selesai: !!x, id: t.id, judul: t.judul, desk: t.desk, file: t.file, mapel: semua ? mp(kls(t.k).mapel) : '', tenggat: d(t.tenggat), status: g ? `${db.kumpul.filter(k => k.t === t.id).length}/${kls(t.k).members.length} siswa` : stT(t, x), waktuKumpul: !g && x?.waktu ? 'Dikumpulkan ' + d(x.waktu) : '', guru: g, bisaKumpul: !g && !nl, labelKumpul: x ? 'Kumpulkan ulang' : 'Kumpulkan', bisaKom: !g && !!x, kid: x && x.id, labelKom: 'Komentar' + (nk ? ` (${nk})` : '') }
     });
     // ----- kuis -----
     const Q = (!jenis('kuis') ? [] : db.kuis.filter(q => ks.includes(q.k))).map(q => {
@@ -27,6 +34,7 @@ P.tugas = () => {
     // siswa: yang perlu dikerjakan di atas (tenggat terdekat dulu), lalu yang sudah selesai
     const R = [...M, ...T, ...Q].filter(r => g || !fst.value || (fst.value === 'selesai') === r.selesai).sort((a, b) => (g ? 0 : a.selesai - b.selesai) || a.urut.localeCompare(b.urut));
     $('#rows').replaceChildren(...R.map(r => pola(r.tpl, r))); $$('[data-kosong="rows"]').forEach(e => e.hidden = R.length > 0);
+    if (target) requestAnimationFrame(() => $$('#rows [data-item]').find(row => row.dataset.item === target.id)?.focus());
     $$('[data-kq]').forEach(b => b.onclick = () => kerjakanKuis(b.dataset.kq, P.tugas));
     $$('[data-kh]').forEach(b => b.onclick = () => hasilKuis(b.dataset.kh, P.tugas));
     // guru: kuis dikelola di halaman Kuis (form soal & rekap hasil); aksinya dibawa lewat sessionStorage
@@ -70,7 +78,7 @@ P.tugas = () => {
         uf.reset(); $('#dz span').textContent = lama && lama.file ? 'Berkas sebelumnya: ' + lama.file : ''; $('#jt').value = lama ? lama.teks || '' : ''; $('#jl').value = lama ? lama.link || '' : '';
         $('#ufj').textContent = (lama ? 'Kumpulkan ulang: ' : 'Kumpulkan: ') + t.judul; uf.hidden = false; dzBind($('#dz')); uf.scrollIntoView({ block: 'nearest' }); $('#jt').focus();
         $('#ufx').onclick = () => uf.hidden = true;
-        uf.onsubmit = e => {
+        uf.onsubmit = async e => {
             e.preventDefault(); const f = $('#fl').files[0], teks = $('#jt').value.trim(), link = $('#jl').value.trim();
             if (f && !okF(f)) return flash('Format atau ukuran berkas tidak valid (' + FMT.teks + ').');
             if (link && !/^https?:\/\//i.test(link)) return flash('Tautan harus diawali http:// atau https://.');
@@ -78,8 +86,16 @@ P.tugas = () => {
             if (!f && !teks && !link && !(lama && lama.file)) return flash('Isi minimal salah satu: berkas, jawaban tertulis, atau tautan.');
             if (lama && lama.st === 'sudah dinilai') return flash('Tugas ini sudah dinilai guru, jadi tidak bisa dikumpulkan ulang.');
             const now = new Date(), o = { t: t.id, s: u.id, file: f ? f.name : lama && lama.file || '', teks, link, waktu: now.toISOString(), st: now > new Date(t.tenggat) ? 'terlambat' : 'terkumpul', nilai: null, fb: '' };
-            let pid; if (!lama) { pid = uid('p'); db.kumpul.push({ id: pid, ...o }) } else { pid = lama.id; Object.assign(lama, o) } if (f) fput(pid, f);
-            save(); P.tugas(); flash(o.st === 'terlambat' ? 'Jawaban terkumpul, tetapi tercatat terlambat.' : 'Jawaban berhasil dikumpulkan.', 1)
+            const pid = lama?.id || uid('p'), kirim = $('button[type="submit"]', uf);
+            if (kirim.disabled) return;
+            kirim.disabled = true;
+            try { if (f) await fput(pid, f) }
+            catch { return flash('Berkas jawaban gagal disimpan. Coba unggah lagi.') }
+            finally { kirim.disabled = false }
+            if (lama) Object.assign(lama, o); else db.kumpul.push({ id: pid, ...o });
+            save(); P.tugas();
+            $$('#rows [data-item]').find(row => row.dataset.item === t.id)?.focus();
+            flash(o.st === 'terlambat' ? `Jawaban “${t.judul}” terkumpul setelah tenggat.` : `Jawaban “${t.judul}” berhasil dikumpulkan.`, 1)
         }
     })
 };
