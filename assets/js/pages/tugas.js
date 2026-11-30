@@ -3,12 +3,12 @@
 P.tugas = () => {
     tutupModal(); const u = me(), g = u.r === 'guru', S = sessionStorage, now = new Date(), l = myK();
     // Guru memilih satu mata pelajaran (untuk membuat tugas/kuis); siswa boleh melihat semua sekaligus
-    const url = new URL(location.href), item = g ? null : new URLSearchParams(url.hash.slice(1)).get('item');
+    const url = new URL(location.href), item = new URLSearchParams(url.hash.slice(1)).get('item');
     const target = item && [...db.tugas, ...db.kuis].find(t => t.id === item && l.some(k => k.id === t.k));
     if (item) {
         url.hash = '';
         history.replaceState(history.state, '', url);
-        if (target) { S.setItem('tk', target.k); S.removeItem('tf'); S.removeItem('ts2') }
+        if (target) { S.setItem(g ? 'k' : 'tk', target.k); S.removeItem('tf'); if (!g) S.removeItem('ts2') }
     }
     let s; if (g) s = selK(); else {
         let v = S.getItem('tk') ?? ''; if (v && !l.some(k => k.id === v)) v = ''; const e = $('#ks');
