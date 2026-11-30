@@ -24,17 +24,26 @@ P.dashboard = () => {
         // batang komposisi + legenda dari daftar [label, jumlah, warna] -> pola #t-stk dan #t-lg
         komp = (id, L) => { daftar(`#${id}-stk`, 't-stk', L.filter(x => x[1]).map(([j, n, w]) => ({ gaya: `flex:${n};background:${w}`, tip: `${j}: ${n}` }))); daftar(`#${id}-lg`, 't-lg', L.map(([label, n, w]) => ({ label, n, warna: 'background:' + w }))) },
         tgl = t => lewat(t) ? tag('Terlewat ' + d(t.tenggat), 'terlambat') : tag(d(t.tenggat), 'terlambat-soft'),
-        // Kalender tenggat: n = 7 atau 30 hari ke depan (pilihan disimpan di localStorage.cal); tanggal 1 menampilkan nama bulan -> pola #t-kal
+        // Kalender tugas dan kuis: tanggal penutupan kuis menjadi tenggatnya
         calH = n => {
-            const wk = [...Array(n)].map((_, i) => { const x = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i); return { x, ts: TG.filter(t => new Date(t.tenggat).toDateString() === x.toDateString()) } }), all = wk.flatMap(w => w.ts).sort((a, b) => a.tenggat.localeCompare(b.tenggat));
+            const daftarKalender = [
+                ...TG.map(t => ({ ...t, jenis: 'Tugas' })),
+                ...db.kuis.filter(q => lid.includes(q.k)).map(q => ({ id: q.id, k: q.k, judul: q.judul, tenggat: q.tutup, jenis: 'Kuis' }))
+            ].map(t => ({ ...t, tanggal: new Date(t.tenggat) })).sort((a, b) => a.tanggal - b.tanggal);
+            const wk = Array.from({ length: n }, (_, i) => {
+                const x = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+                return { x, ts: daftarKalender.filter(t => t.tanggal.toDateString() === x.toDateString()) }
+            });
+            const all = wk.flatMap(w => w.ts);
+            const baris = t => pola('t-kal-tg', { judul: t.judul, jenis: t.jenis, mapel: mp(kls(t.k).mapel), tenggat: (t.jenis === 'Kuis' ? 'Ditutup ' : 'Tenggat ') + d(t.tenggat), link: 'tugas.html#item=' + encodeURIComponent(t.id) });
             return pola('t-kal', {
-                judul: n === 7 ? 'Minggu ini' : '30 hari ke depan', tujuh: n === 7, tigaPuluh: n === 30, p7: String(n === 7), p30: String(n === 30),
+                judul: 'Tenggat tugas & kuis', tujuh: n === 7, tigaPuluh: n === 30, p7: String(n === 7), p30: String(n === 30),
                 rentang: `${fd(wk[0].x, { day: 'numeric', month: 'short' })} – ${fd(wk[n - 1].x, { day: 'numeric', month: 'short', year: 'numeric' })}`,
-                hari: wk.map((w, i) => pola('t-kal-hari', { kls: `${i ? '' : 'td'}${w.x.getDay() ? '' : ' mg'}`, tip: `${fd(w.x, { weekday: 'long', day: 'numeric', month: 'long' })}: ${w.ts.length ? w.ts.length + ' tenggat tugas' : 'tidak ada tenggat'}`, nama: i && w.x.getDate() === 1 ? fd(w.x, { month: 'short' }) : fd(w.x, { weekday: 'short' }), tgl: w.x.getDate(), n: w.ts.length })),
-                adaTenggat: all.length > 0, tenggat: all.slice(0, 4).map(t => pola('t-kal-tg', { judul: t.judul, mapel: mp(kls(t.k).mapel), tenggat: d(t.tenggat) })), lebih: all.length > 4 ? `+${all.length - 4} tenggat lainnya` : '', kosong: `Tidak ada tenggat tugas dalam ${n} hari ke depan`
+                hari: wk.map((w, i) => pola('t-kal-hari', { kls: `${i ? '' : 'td'}${w.x.getDay() ? '' : ' mg'}`, tip: `${fd(w.x, { weekday: 'long', day: 'numeric', month: 'long' })}: ${w.ts.length ? w.ts.length + ' tenggat' : 'tidak ada tenggat'}`, nama: i && w.x.getDate() === 1 ? fd(w.x, { month: 'short' }) : fd(w.x, { weekday: 'short' }), tgl: w.x.getDate(), n: w.ts.length })),
+                adaTenggat: all.length > 0, tenggat: all.slice(0, 4).map(baris), tambahan: all.slice(4).map(baris), lebih: all.length > 4 ? `Lihat ${all.length - 4} tenggat lainnya` : '', kosong: `Tidak ada tenggat tugas atau kuis dalam ${n} hari ke depan.`
             })
         },
-        kal = () => { const w = $('.slot-kal'); w.replaceChildren(calH(localStorage.getItem('cal') === '30' ? 30 : 7)); w.onclick = e => { const b = e.target.closest('[data-cn]'); if (!b) return; localStorage.setItem('cal', b.dataset.cn); w.replaceChildren(calH(+b.dataset.cn)) } },
+        kal = () => { const w = $('.slot-kal'); w.replaceChildren(calH(localStorage.getItem('cal') === '30' ? 30 : 7)); w.onclick = e => { const b = e.target.closest('[data-cn]'); if (!b) return; localStorage.setItem('cal', b.dataset.cn); w.replaceChildren(calH(+b.dataset.cn)); $(`[data-cn="${b.dataset.cn}"]`, w).focus() } },
         // Kartu pengumuman terbaru: 3 terakhir, gabungan pengumuman sekolah dari admin (umum(), tanpa kelas) dan postingan kelas pengguna -> pola #t-ann
         ann = () => { const pn = [...umum(), ...db.forum.filter(p => lid.includes(p.k))].sort((a, b) => b.t.localeCompare(a.t)).slice(0, 3); $('.slot-ann').replaceChildren(pola('t-ann', { semua: 'forum.html', kosong: !pn.length, daftar: pn.map(p => pola('t-ann-item', { judul: p.judul, dari: nm(p.dari), mapel: p.k ? mp(kls(p.k).mapel) : tag('Sekolah'), waktu: d(p.t), isi: p.isi })) })) };
 

@@ -321,7 +321,10 @@
             <div class="cal" data-kelas="mo:tigaPuluh" data-html="hari"></div>
             <div class="ct" data-jika="adaTenggat">
                 <div style="display:contents" data-html="tenggat"></div>
-                <small class="mut" data-jika="lebih" data-teks="lebih"></small>
+                <details data-jika="lebih">
+                    <summary data-teks="lebih"></summary>
+                    <div class="ct-lain" data-html="tambahan"></div>
+                </details>
             </div>
             <small class="cf" data-jika="!adaTenggat" data-teks="kosong"></small>
         </div>
@@ -330,7 +333,7 @@
         <div data-attr="class:kls; title:tip"><small data-teks="nama"></small><b data-teks="tgl"></b><u data-jika="n" data-teks="n"></u><s data-jika="!n"></s></div>
     </template>
     <template id="t-kal-tg">
-        <div><b data-teks="judul"></b><small><span data-html="mapel"></span> &middot; <span data-teks="tenggat"></span></small></div>
+        <div><b><a data-attr="href:link" data-teks="judul"></a></b><small><span class="tag" data-teks="jenis"></span> <span data-html="mapel"></span> &middot; <span data-teks="tenggat"></span></small></div>
     </template>
     <!-- kartu pengumuman terbaru (siswa, guru, orang tua): pengumuman sekolah dari admin + postingan kelas -->
     <template id="t-ann">
