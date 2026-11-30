@@ -23,8 +23,8 @@ P.tugas = () => {
     const M = (g && jenis('materi') ? db.materi.filter(m => ks.includes(m.k)) : []).map(m => ({ tpl: 't-mt', urut: '', id: m.id, judul: m.judul, src: m.src, tautan: m.jenis === 'tautan', info: m.jenis === 'tautan' ? 'Tautan video' : 'Berkas · ' + m.src, status: `${m.done.length}/${kls(m.k).members.length} siswa selesai` }));
     // ----- tugas -----
     const T = (!jenis('tugas') ? [] : db.tugas.filter(t => ks.includes(t.k))).map(t => {
-        const x = db.kumpul.find(k => k.t === t.id && k.s === u.id), nl = x && x.st === 'sudah dinilai', nk = x && (x.kom || []).length;
-        return { tpl: 't-tugas', urut: t.tenggat, selesai: !!x, id: t.id, judul: t.judul, desk: t.desk, file: t.file, mapel: semua ? mp(kls(t.k).mapel) : '', tenggat: d(t.tenggat), status: g ? `${db.kumpul.filter(k => k.t === t.id).length}/${kls(t.k).members.length} siswa` : stT(t, x), waktuKumpul: !g && x?.waktu ? 'Dikumpulkan ' + d(x.waktu) : '', guru: g, bisaKumpul: !g && !nl, labelKumpul: x ? 'Kumpulkan ulang' : 'Kumpulkan', bisaKom: !g && !!x, kid: x && x.id, labelKom: 'Komentar' + (nk ? ` (${nk})` : '') }
+        const x = db.kumpul.find(k => k.t === t.id && k.s === u.id), nk = x && (x.kom || []).length;
+        return { tpl: 't-tugas', urut: t.tenggat, selesai: !!x, id: t.id, judul: t.judul, desk: t.desk, file: t.file, mapel: semua ? mp(kls(t.k).mapel) : '', tenggat: d(t.tenggat), status: g ? `${db.kumpul.filter(k => k.t === t.id).length}/${kls(t.k).members.length} siswa` : stT(t, x), waktuKumpul: !g && x?.waktu ? 'Dikumpulkan ' + d(x.waktu) : '', guru: g, bisaKumpul: !g && !alasanKunciJawaban(t, x, now.getTime()), batasUlang: !g && x ? t.tenggat : null, labelKumpul: x ? 'Kumpulkan ulang' : 'Kumpulkan', bisaKom: !g && !!x, kid: x && x.id, labelKom: 'Komentar' + (nk ? ` (${nk})` : '') }
     });
     // ----- kuis -----
     const Q = (!jenis('kuis') ? [] : db.kuis.filter(q => ks.includes(q.k))).map(q => {
@@ -34,6 +34,7 @@ P.tugas = () => {
     // siswa: yang perlu dikerjakan di atas (tenggat terdekat dulu), lalu yang sudah selesai
     const R = [...M, ...T, ...Q].filter(r => g || !fst.value || (fst.value === 'selesai') === r.selesai).sort((a, b) => (g ? 0 : a.selesai - b.selesai) || a.urut.localeCompare(b.urut));
     $('#rows').replaceChildren(...R.map(r => pola(r.tpl, r))); $$('[data-kosong="rows"]').forEach(e => e.hidden = R.length > 0);
+    if (!g) pantauTenggatUlang($('#rows'));
     if (target) requestAnimationFrame(() => $$('#rows [data-item]').find(row => row.dataset.item === target.id)?.focus());
     $$('[data-kq]').forEach(b => b.onclick = () => kerjakanKuis(b.dataset.kq, P.tugas));
     $$('[data-kh]').forEach(b => b.onclick = () => hasilKuis(b.dataset.kh, P.tugas));
@@ -81,17 +82,21 @@ P.tugas = () => {
     // Siswa: tombol Kumpulkan menampilkan form unggah jawaban (#uf) untuk tugas itu
     $$('[data-u]').forEach(b => b.onclick = () => {
         const t = db.tugas.find(x => x.id === b.dataset.u), uf = $('#uf'), lama = db.kumpul.find(k => k.t === t.id && k.s === u.id);
+        const alasan = alasanKunciJawaban(t, lama);
+        if (alasan) return flash(alasan);
         uf.reset(); $('#dz span').textContent = lama && lama.file ? 'Berkas sebelumnya: ' + lama.file : ''; $('#jt').value = lama ? lama.teks || '' : ''; $('#jl').value = lama ? lama.link || '' : '';
         $('#ufj').textContent = (lama ? 'Kumpulkan ulang: ' : 'Kumpulkan: ') + t.judul; uf.hidden = false; dzBind($('#dz')); uf.scrollIntoView({ block: 'nearest' }); $('#jt').focus();
         $('#ufx').onclick = () => uf.hidden = true;
         uf.onsubmit = async e => {
-            e.preventDefault(); const f = $('#fl').files[0], teks = $('#jt').value.trim(), link = $('#jl').value.trim();
+            e.preventDefault();
+            const now = new Date(), alasan = alasanKunciJawaban(t, lama, now.getTime());
+            if (alasan) return flash(alasan);
+            const f = $('#fl').files[0], teks = $('#jt').value.trim(), link = $('#jl').value.trim();
             if (f && !okF(f)) return flash('Format atau ukuran berkas tidak valid (' + FMT.teks + ').');
             if (link && !/^https?:\/\//i.test(link)) return flash('Tautan harus diawali http:// atau https://.');
             // berkas lama dipertahankan bila mengumpulkan ulang tanpa memilih berkas baru
             if (!f && !teks && !link && !(lama && lama.file)) return flash('Isi minimal salah satu: berkas, jawaban tertulis, atau tautan.');
-            if (lama && lama.st === 'sudah dinilai') return flash('Tugas ini sudah dinilai guru, jadi tidak bisa dikumpulkan ulang.');
-            const now = new Date(), o = { t: t.id, s: u.id, file: f ? f.name : lama && lama.file || '', teks, link, waktu: now.toISOString(), st: now > new Date(t.tenggat) ? 'terlambat' : 'terkumpul', nilai: null, fb: '' };
+            const o = { t: t.id, s: u.id, file: f ? f.name : lama && lama.file || '', teks, link, waktu: now.toISOString(), st: now > new Date(t.tenggat) ? 'terlambat' : 'terkumpul', nilai: null, fb: '' };
             const pid = lama?.id || uid('p'), kirim = $('button[type="submit"]', uf);
             if (kirim.disabled) return;
             kirim.disabled = true;

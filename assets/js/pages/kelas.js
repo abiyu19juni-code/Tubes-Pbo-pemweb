@@ -26,8 +26,8 @@ const ruang = k => {
     // Materi kelas -> pola #t-rmateri
     daftar('#rm', 't-rmateri', ms.map(m => { const ok = m.done.includes(u.id), tl = m.jenis === 'tautan'; return { id: m.id, ok, ikon: ok ? 'cek' : tl ? 'tautan' : 'materi', judul: m.judul, ket: tl ? 'Tautan video' : 'Berkas · ' + m.src, tautan: tl, src: m.src, kunci: !ok && !(m.lihat || []).includes(u.id), tip: ok ? 'Batalkan tanda selesai' : (m.lihat || []).includes(u.id) ? 'Tandai materi ini selesai' : 'Buka materinya dulu, baru bisa ditandai selesai', label: ok ? 'Selesai' : 'Tandai selesai' } }));
     // Tugas kelas -> pola #t-rtugas
-    daftar('#rt', 't-rtugas', ts.map(t => { const x = jw(t), nl = x && x.st === 'sudah dinilai'; return { id: t.id, sudah: !!x, ikon: x ? 'cek' : 'tugas', judul: t.judul, info: `Tenggat ${d(t.tenggat)}${nl ? ` · Nilai ${x.nilai}/${t.max}` : ''}`, desk: t.desk, file: t.file, status: stT(t, x), bisaKumpul: !nl, label: x ? 'Kumpulkan ulang' : 'Kumpulkan' } }));
-    $$('[data-go]').forEach(a => a.onclick = () => sessionStorage.setItem('k', k.id));
+    daftar('#rt', 't-rtugas', ts.map(t => { const x = jw(t), nl = x && x.st === 'sudah dinilai'; return { id: t.id, sudah: !!x, ikon: x ? 'cek' : 'tugas', judul: t.judul, info: `Tenggat ${d(t.tenggat)}${nl ? ` · Nilai ${x.nilai}/${t.max}` : ''}`, desk: t.desk, file: t.file, status: stT(t, x), bisaKumpul: !alasanKunciJawaban(t, x), batasUlang: x ? t.tenggat : null, link: 'tugas.html#item=' + encodeURIComponent(t.id), label: x ? 'Kumpulkan ulang' : 'Kumpulkan' } }));
+    pantauTenggatUlang($('#rt'));
     $$('[data-o]').forEach(a => a.onclick = e => { e.preventDefault(); openF(a.dataset.o, a.dataset.fn) });
     $$('[data-lihat]').forEach(a => a.addEventListener('click', () => lihatM(a.dataset.lihat, () => ruang(k))));
     $$('[data-t]').forEach(b => b.onclick = () => { const m = db.materi.find(x => x.id === b.dataset.t); m.done = m.done.includes(u.id) ? m.done.filter(x => x !== u.id) : [...m.done, u.id]; save(); ruang(k) })
