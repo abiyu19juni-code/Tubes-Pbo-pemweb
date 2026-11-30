@@ -5172,3 +5172,5 @@ body.kzbuka { overflow: hidden }
 .kt .cb0 { width: 34px; padding-right: 0 }
 .kt .cb0 input { width: 16px; height: 16px; accent-color: var(--br); cursor: pointer }
 .kt tr:has(.cb0 input:checked)>td { background: var(--hv) }
+/* kolom centang tersembunyi sampai mode "Pilih untuk dihapus" aktif */
+.kt:not(.pilih) .cb0 { display: none }
