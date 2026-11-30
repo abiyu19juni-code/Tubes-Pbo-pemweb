@@ -98,13 +98,15 @@ P.kelas = () => {
     const ISI = 'Materi, tugas, kuis, presensi, jadwal, jawaban dan nilai siswa, serta postingannya ikut terhapus. Tindakan ini tidak bisa dibatalkan.';
     $$('[data-d]').forEach(b => b.onclick = async () => { const k = db.classes.find(x => x.id === b.dataset.d); if (!await tanya(`Hapus mata pelajaran ${k.mapel} ${k.nama}? ${ISI}`)) return; hapusMapel(k.id); save(); P.kelas(); flash('Mata pelajaran dihapus.', 1) });
     // Hapus banyak sekaligus: centang baris (atau "pilih semua" di kepala tabel untuk semua yang sedang tampil)
-    const pk = () => $$('[data-pk]'), dipilih = () => pk().filter(c => c.checked), hb = $('#hb'), pa = $('#pa');
-    const segarPilih = () => { const n = dipilih().length; hb.hidden = !n; hb.textContent = `Hapus terpilih (${n})`; pa.checked = n > 0 && n === pk().length; pa.indeterminate = n > 0 && n < pk().length };
+    // Kolom centang hanya muncul setelah admin menekan "Pilih untuk dihapus", agar tidak ada yang tercentang tanpa sengaja
+    const pk = () => $$('[data-pk]'), dipilih = () => pk().filter(c => c.checked), hb = $('#hb'), pa = $('#pa'), mp = $('#mp'), tb = $('.kt');
+    const segarPilih = () => { const n = dipilih().length, on = !!P.kelas.pilih; tb.classList.toggle('pilih', on); mp.textContent = on ? 'Batal' : 'Pilih untuk dihapus'; hb.hidden = !on || !n; hb.textContent = `Hapus terpilih (${n})`; pa.checked = n > 0 && n === pk().length; pa.indeterminate = n > 0 && n < pk().length };
+    mp.onclick = () => { P.kelas.pilih = !P.kelas.pilih; pk().forEach(c => c.checked = false); segarPilih(); if (P.kelas.pilih && pk()[0]) pk()[0].focus() };
     pk().forEach(c => c.onchange = segarPilih); pa.onchange = () => { pk().forEach(c => c.checked = pa.checked); segarPilih() }; segarPilih();
     hb.onclick = async () => {
         const D = dipilih().map(c => db.classes.find(x => x.id === c.dataset.pk)), daftarNama = D.slice(0, 5).map(k => `${k.mapel} ${k.nama}`).join(', ') + (D.length > 5 ? `, dan ${D.length - 5} lainnya` : '');
         if (!await tanya(`Hapus ${D.length} mata pelajaran? ${daftarNama}. ${ISI}`)) return;
-        D.forEach(k => hapusMapel(k.id)); save(); P.kelas(); flash(`${D.length} mata pelajaran dihapus.`, 1)
+        D.forEach(k => hapusMapel(k.id)); P.kelas.pilih = false; save(); P.kelas(); flash(`${D.length} mata pelajaran dihapus.`, 1)
     };
     $$('[data-a]').forEach(s => s.onchange = () => { if (!s.value) return; const k = db.classes.find(x => x.id === s.dataset.a); k.members.push(s.value); save(); P.kelas(); flash('Siswa didaftarkan.', 1) });
     $$('[data-m]').forEach(b => b.onclick = async () => { if (!await tanya(`Keluarkan ${nm(b.dataset.m)} dari kelas ini?`)) return; const k = db.classes.find(x => x.id === b.dataset.k); k.members = k.members.filter(m => m !== b.dataset.m); save(); P.kelas(); flash('Siswa dikeluarkan dari kelas.', 1) });
