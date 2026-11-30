@@ -91,8 +91,11 @@
                             <select id="fsm" aria-label="Saring semester"></select>
                             <input id="fq" type="search" placeholder="Cari mata pelajaran..." aria-label="Cari mata pelajaran" style="flex:1;min-width:180px">
                             <small class="mut" id="fjm"></small>
-                            <button class="s" id="mp">Pilih untuk dihapus</button>
-                            <button class="d" id="hb" hidden>Hapus terpilih</button>
+                            <!-- satu jalur hapus: tombol ini memunculkan kolom centang, lalu "Hapus (n)" dan "Batal" -->
+                            <span class="hps">
+                                <button class="d" id="hb" hidden>Hapus</button>
+                                <button class="s" id="mp">Hapus mata pelajaran</button>
+                            </span>
                         </div>
                         <form id="f" class="box modal" role="dialog" aria-modal="true" aria-label="Mata pelajaran" data-role="admin">
                             <input type="hidden" id="id">
@@ -278,7 +281,7 @@
             <td><div class="mb" data-html="anggota"></div></td>
             <td>
                 <a class="hb" data-jika="link" data-attr="href:link">Masuk</a>
-                <span data-jika="admin"><button data-attr="data-e:id">Ubah</button> <button class="d" data-attr="data-d:id">Hapus</button></span>
+                <span data-jika="admin"><button data-attr="data-e:id">Ubah</button></span>
                 <select data-jika="bisaDaftar"data-attr="data-a:id" data-html="calon" aria-label="Daftarkan siswa ke kelas ini"></select>
             </td>
         </tr>
