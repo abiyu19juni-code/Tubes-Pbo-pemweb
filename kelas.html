@@ -83,7 +83,15 @@
                     <section data-tampilan="kelola" data-role="guru admin" hidden>
                         <h1>Mata Pelajaran</h1>
                         <p class="mut" data-role="guru">Mata pelajaran yang Anda ampu semester ini. Mata pelajaran baru dibuat oleh admin sekolah lewat menu Kelas &amp; Wali Kelas.</p>
-                        <button data-buka="f" data-role="admin">+ Tambah mata pelajaran</button>
+                        <!-- Filter admin: kelas, guru, semester, dan cari nama mapel -->
+                        <div class="flt" data-role="admin">
+                            <button data-buka="f">+ Tambah mata pelajaran</button>
+                            <select id="fkl" aria-label="Saring kelas"></select>
+                            <select id="fgr" aria-label="Saring guru"></select>
+                            <select id="fsm" aria-label="Saring semester"></select>
+                            <input id="fq" type="search" placeholder="Cari mata pelajaran..." aria-label="Cari mata pelajaran" style="flex:1;min-width:180px">
+                            <small class="mut" id="fjm"></small>
+                        </div>
                         <form id="f" class="box modal" role="dialog" aria-modal="true" aria-label="Mata pelajaran" data-role="admin">
                             <input type="hidden" id="id">
                             <label class="fl"><span>Nama kelas <i aria-hidden="true">*</i></span><input id="nama" required></label>
@@ -121,7 +129,7 @@
                                 </thead>
                                 <tbody id="rows"></tbody>
                                 <tbody data-kosong="rows" hidden>
-                                    <tr><td colspan="6">Belum ada kelas. Buat kelas lewat tombol Buat kelas di atas.</td></tr>
+                                    <tr><td colspan="6">Tidak ada mata pelajaran yang cocok. Ubah filter di atas, atau tambah mata pelajaran baru.</td></tr>
                                 </tbody>
                             </table>
                         </div>

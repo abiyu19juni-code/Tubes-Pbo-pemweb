@@ -44,7 +44,20 @@ P.kelas = () => {
     const rb = $('#rb'); if (rb) rb.replaceChildren(new Option('Tanpa kelas (siswa diatur manual, mis. peminatan)', ''), ...db.rombel.filter(r => r.tahun === db.set.tahun).map(r => new Option(r.nama + ' · ' + r.members.length + ' siswa', r.id)));
     // kelas semester aktif dulu, lalu kelas semester lain (arsip). Guru hanya melihat dan masuk; membuat/mengubah/menghapus khusus admin.
     const adm = u.r === 'admin';
-    daftar('#rows', 't-kelas', [...l].sort((a, b) => aktif(b) - aktif(a)).map(k => ({
+    // Filter admin (pilihan disimpan selama sesi): kelas, guru, semester (bawaan: semester aktif), dan kata kunci mapel
+    let V = l;
+    if (adm) {
+        const S = sessionStorage, isiSel = (id, ops, key, awal = '') => { const e = $('#' + id); let v = S.getItem(key) ?? awal; if (!ops.some(o => o[0] === v)) v = ''; e.replaceChildren(...ops.map(([x, t]) => new Option(t, x, false, x === v))); e.value = v; e.onchange = () => { S.setItem(key, e.value); P.kelas() }; return v };
+        const sem = `${db.set.sem} ${db.set.tahun}`, semua = [...new Set(l.map(k => `${k.sem || db.set.sem} ${k.tahun}`))];
+        const fk = isiSel('fkl', [['', 'Semua kelas'], ...[...new Set(l.map(k => k.nama))].sort().map(n => [n, n])], 'fkl'),
+            fg = isiSel('fgr', [['', 'Semua guru'], ...db.users.filter(x => x.r === 'guru').sort((a, b) => a.n.localeCompare(b.n)).map(g => [g.id, g.n])], 'fgr'),
+            fs = isiSel('fsm', [['', 'Semua semester'], ...semua.sort().reverse().map(x => [x, 'Semester ' + x + (x === sem ? ' (aktif)' : '')])], 'fsm', sem),
+            q = $('#fq').value.trim().toLowerCase();
+        $('#fq').oninput = () => P.kelas();
+        V = l.filter(k => (!fk || k.nama === fk) && (!fg || k.guru === fg) && (!fs || `${k.sem || db.set.sem} ${k.tahun}` === fs) && (!q || k.mapel.toLowerCase().includes(q)));
+        $('#fjm').textContent = `${V.length} dari ${l.length} mata pelajaran`
+    }
+    daftar('#rows', 't-kelas', [...V].sort((a, b) => aktif(b) - aktif(a) || a.nama.localeCompare(b.nama) || a.mapel.localeCompare(b.mapel)).map(k => ({
         id: k.id, nama: k.nama, link: u.r === 'guru' ? 'kelas.html?k=' + encodeURIComponent(k.id) : null, mapel: k.mapel, guru: nm(k.guru), tahun: `${k.sem || db.set.sem} ${k.tahun}`, aktif: aktif(k), kkm: 'KKM ' + kkm(k), admin: adm,
         // kelas rombel: anggota mengikuti rombel, jadi cukup ditampilkan jumlahnya (bukan 36 chip nama)
         anggota: k.rombel && rbl(k.rombel) ? `${k.members.length} siswa · semua siswa kelas ${rbl(k.rombel).nama}` : !adm ? k.members.length + ' siswa' : k.members.length ? k.members.map(m => pola('t-chip', { id: m, kelas: k.id, nama: nm(m), admin: adm, labelKeluar: 'Keluarkan ' + nm(m) })) : '-',
