@@ -8,11 +8,18 @@ P.materi = () => {
     const tg = () => { const b = $('#jn').value === 'berkas'; $('#dz').hidden = !b; $('#urw').hidden = b };
     if (g) {
         dzBind($('#dz')); $('#jn').onchange = tg; $('#f').onreset = () => setTimeout(tg); tg();
-        $('#f').onsubmit = e => {
+        $('#f').onsubmit = async e => {
             e.preventDefault(); if (!s.c) return; const id = $('#id').value, old = id && db.materi.find(x => x.id === id), t = $('#jn').value, f = $('#fl').files[0]; let src;
-            if (t === 'berkas') { if (f) { if (!okF(f)) return flash('Format atau ukuran berkas tidak valid (' + FMT.teks + ').'); src = f.name } else if (old && old.jenis === 'berkas') src = old.src; else return flash('Pilih berkas materi terlebih dahulu.') }
+            if (t === 'berkas') { if (f) { const pesan = masalahBerkas(f); if (pesan) return flash(pesan); src = f.name } else if (old && old.jenis === 'berkas') src = old.src; else return flash('Pilih berkas materi terlebih dahulu.') }
             else { src = $('#ur').value.trim(); if (!/^https?:\/\//i.test(src)) return flash('Masukkan tautan yang diawali http:// atau https://.') }
-            const o = { judul: $('#j').value, jenis: t, src }, mid = old ? old.id : uid('m'); if (old) Object.assign(old, o); else db.materi.push({ id: mid, k: s.c, done: [], ...o }); if (f && t === 'berkas') fput(mid, f); save(); P.materi(); flash(old ? 'Materi diperbarui.' : 'Materi ditambahkan.', 1)
+            const o = { judul: $('#j').value, jenis: t, src }, mid = old ? old.id : uid('m'), simpan = $('button:not([type="button"])', e.currentTarget);
+            if (simpan.disabled) return;
+            simpan.disabled = true;
+            try { if (f && t === 'berkas') await fput(mid, f) }
+            catch { return flash('Berkas materi gagal disimpan. Coba unggah lagi.') }
+            finally { simpan.disabled = false }
+            if (old) Object.assign(old, o); else db.materi.push({ id: mid, k: s.c, done: [], ...o });
+            save(); P.materi(); flash(old ? 'Materi diperbarui.' : 'Materi ditambahkan.', 1)
         };
         $$('[data-e]').forEach(b => b.onclick = () => { const m = db.materi.find(x => x.id === b.dataset.e); bukaModal($('#f'), 1); $('#id').value = m.id; $('#j').value = m.judul; $('#jn').value = m.jenis; $('#ur').value = m.jenis === 'tautan' ? m.src : ''; $('#dz span').textContent = m.jenis === 'berkas' ? m.src : ''; tg() });
         $$('[data-d]').forEach(b => b.onclick = async () => { if (!await tanya('Hapus materi ini? Progres belajar siswa untuk materi ini ikut hilang.')) return; db.materi = db.materi.filter(x => x.id !== b.dataset.d); fdel(b.dataset.d); save(); P.materi(); flash('Materi dihapus.', 1) })

@@ -48,13 +48,19 @@ P.tugas = () => {
         $('#bm').onclick = () => { bukaModal(fm, 1); tg() };
         $$('[data-me]').forEach(b => b.onclick = () => { const m = db.materi.find(x => x.id === b.dataset.me); bukaModal(fm, 1); $('#mid').value = m.id; $('#mj').value = m.judul; $('#mjn').value = m.jenis; $('#mur').value = m.jenis === 'tautan' ? m.src : ''; $('#mdz span').textContent = m.jenis === 'berkas' ? m.src : ''; tg() });
         $$('[data-md]').forEach(b => b.onclick = async () => { if (!await tanya('Hapus materi ini? Progres belajar siswa untuk materi ini ikut hilang.')) return; db.materi = db.materi.filter(x => x.id !== b.dataset.md); fdel(b.dataset.md); save(); P.tugas(); flash('Materi dihapus.', 1) });
-        fm.onsubmit = e => {
+        fm.onsubmit = async e => {
             e.preventDefault(); if (!s.c) return; const id = $('#mid').value, old = id && db.materi.find(x => x.id === id), t = $('#mjn').value, f = $('#mfl').files[0]; let src;
-            if (t === 'berkas') { if (f) { if (!okF(f)) return flash('Format atau ukuran berkas tidak valid (' + FMT.teks + ').'); src = f.name } else if (old && old.jenis === 'berkas') src = old.src; else return flash('Pilih berkas materi terlebih dahulu.') }
+            if (t === 'berkas') { if (f) { const pesan = masalahBerkas(f); if (pesan) return flash(pesan); src = f.name } else if (old && old.jenis === 'berkas') src = old.src; else return flash('Pilih berkas materi terlebih dahulu.') }
             else { src = $('#mur').value.trim(); if (!/^https?:\/\//i.test(src)) return flash('Masukkan tautan yang diawali http:// atau https://.') }
             const o = { judul: $('#mj').value.trim(), jenis: t, src }, mid = old ? old.id : uid('m');
+            const simpan = $('button:not([type="button"])', fm);
+            if (simpan.disabled) return;
+            simpan.disabled = true;
+            try { if (f && t === 'berkas') await fput(mid, f) }
+            catch { return flash('Berkas materi gagal disimpan. Coba unggah lagi.') }
+            finally { simpan.disabled = false }
             if (old) Object.assign(old, o); else { db.materi.push({ id: mid, k: s.c, done: [], ...o }); kls(s.c).members.forEach(m => notify(m, 'Materi baru: ' + o.judul, 'materi', s.c)) }
-            if (f && t === 'berkas') fput(mid, f); save(); P.tugas(); flash(old ? 'Materi diperbarui.' : 'Materi ditambahkan dan siswa diberi notifikasi.', 1)
+            save(); P.tugas(); flash(old ? 'Materi diperbarui.' : 'Materi ditambahkan dan siswa diberi notifikasi.', 1)
         }
     }
     $$('[data-o]').forEach(a => a.onclick = e => { e.preventDefault(); openF(a.dataset.o, a.dataset.fn) });
