@@ -4935,3 +4935,16 @@ body.memuat .app {
     background: none;
     font-size: inherit
 }
+
+/* Tabel kelola kelas: nama kelas dan tahun ajaran tidak dipecah per kata (mis. "XI IPA 1" jadi 3 baris) */
+.kt td:nth-child(1),
+.kt td:nth-child(4) {
+    white-space: nowrap
+}
+
+/* 6 kolom dengan tombol & chip: jarak sel dirapatkan agar muat tanpa geser ke samping di layar laptop */
+.kt th,
+.kt td {
+    padding-left: 10px;
+    padding-right: 10px
+}

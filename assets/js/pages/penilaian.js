@@ -5,7 +5,7 @@ P.penilaian = () => {
     // Pemilih tugas dan batas nilai di kepala tabel
     sel.replaceChildren(...ts.map(x => new Option(x.judul, x.id, false, x.id === tid))); sel.hidden = !ts.length; $$('[data-kosong="ts"]').forEach(e => e.hidden = ts.length > 0); $('#mx').textContent = t ? t.max : 100;
     // Data tiap jawaban -> pola #t-nilai
-    daftar('#rows', 't-nilai', ks.map(k => ({ id: k.id, siswa: nm(k.s), file: k.file, waktu: d(k.waktu), status: stat(k.st), max: t.max, nilai: k.nilai, fb: k.fb, labelNilai: 'Nilai untuk ' + nm(k.s), labelFb: 'Umpan balik untuk ' + nm(k.s) })));
+    daftar('#rows', 't-nilai', ks.map(k => ({ id: k.id, siswa: nm(k.s), file: k.file, waktu: d(k.waktu), status: statK(k), max: t.max, nilai: k.nilai, fb: k.fb, labelNilai: 'Nilai untuk ' + nm(k.s), labelFb: 'Umpan balik untuk ' + nm(k.s) })));
     sel.onchange = e => { sessionStorage.setItem('t', e.target.value); P.penilaian() };
     $$('[data-o]').forEach(a => a.onclick = e => { e.preventDefault(); openF(a.dataset.o, a.dataset.fn) });
     // kolom nilai tidak bisa diisi di luar 0..nilai maksimal tugas: angka yang lewat langsung dikembalikan ke batasnya

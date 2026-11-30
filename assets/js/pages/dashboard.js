@@ -63,7 +63,7 @@ P.dashboard = () => {
 
         // Orang tua: satu kartu per anak, lalu nilai terbaru dan tugas yang belum dikumpulkan
         ortu() {
-            const A = (u.anak || []).map(a => { const ks = db.classes.filter(k => k.members.includes(a)), kid = ks.map(k => k.id), ms = db.materi.filter(m => kid.includes(m.k)), ts = db.tugas.filter(t => kid.includes(t.k)), sb = db.kumpul.filter(x => x.s === a && ts.some(t => t.id === x.t)); return { a, ks, ms, ts, sb, md: ms.filter(m => m.done.includes(a)).length, nl: sb.filter(x => x.nilai != null), lt: sb.filter(x => x.st === 'terlambat').length, blm: ts.filter(t => !sb.some(x => x.t === t.id)) } }),
+            const A = (u.anak || []).map(a => { const ks = db.classes.filter(k => k.members.includes(a)), kid = ks.map(k => k.id), ms = db.materi.filter(m => kid.includes(m.k)), ts = db.tugas.filter(t => kid.includes(t.k)), sb = db.kumpul.filter(x => x.s === a && ts.some(t => t.id === x.t)); return { a, ks, ms, ts, sb, md: ms.filter(m => m.done.includes(a)).length, nl: sb.filter(x => x.nilai != null), lt: sb.filter(telat).length, blm: ts.filter(t => !sb.some(x => x.t === t.id)) } }),
                 blm = A.flatMap(x => x.blm.map(t => [t, x.a])).sort((p, q) => p[0].tenggat.localeCompare(q[0].tenggat)), tw = blm.filter(([t]) => lewat(t)).length,
                 nl = A.flatMap(x => x.nl.map(n => [n, x.a])).sort((p, q) => String(q[0].waktu).localeCompare(String(p[0].waktu))), tj = n => db.tugas.find(t => t.id === n.t);
             hero(!A.length ? 'Akun Anda belum terhubung ke siswa mana pun.' : blm.length ? `${blm.length} tugas anak Anda belum dikumpulkan${tw ? `, ${tw} di antaranya sudah melewati tenggat` : ''}.` : 'Semua tugas anak Anda sudah terkumpul.', { adaAnak: A.length > 0 });

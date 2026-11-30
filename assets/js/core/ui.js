@@ -78,6 +78,11 @@ const MH = m => { const k = String(m).toLowerCase(); if (MHM[k] != null) return 
 const mp = m => pola('t-mp', { teks: m, gaya: '--h:' + MH(m) });
 const tag = (teks, jenis) => pola('t-tag', { teks, kls: 'tag' + (jenis ? ' ' + jenis : '') });
 const stat = x => tag(x || 'belum dikumpulkan', x === 'sudah dinilai' ? 'dinilai' : x);
+// Terlambat dihitung dari waktu kumpul vs tenggat, bukan dari st, supaya tetap tercatat setelah jawaban dinilai
+const telat = x => { const t = db.tugas.find(y => y.id === x.t); return !!t && new Date(x.waktu) > new Date(t.tenggat) };
+const statK = x => x && x.st === 'sudah dinilai' && telat(x) ? [stat(x.st), ' ', tag('terlambat', 'terlambat')] : stat(x && x.st);
+// Status tugas t bagi satu siswa (x = jawabannya bila ada): tanpa jawaban dan tenggat sudah lewat = terlewat. Dipakai semua halaman agar sama.
+const stT = (t, x) => x ? statK(x) : new Date(t.tenggat) < new Date() ? tag('terlewat', 'terlambat') : stat();
 // Data kartu kelas untuk pola #t-kcard: tahun, mapel, kelas, guru, progres (siswa) atau ringkasan, dan tautan masuk
 const kcard = k => {
     const u = me(), ms = db.materi.filter(m => m.k === k.id), dn = ms.filter(m => m.done.includes(u.id)).length, sis = u.r === 'siswa', pr = sis && ms.length ? Math.round(dn / ms.length * 100) : null, g = nm(k.guru);

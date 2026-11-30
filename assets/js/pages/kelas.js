@@ -9,7 +9,7 @@ const ruangGuru = k => {
     isi($('#rg'), { ...rkData(k, ms), ringkas: `${k.members.length} siswa · ${ms.length} materi · ${ts.length} tugas`, nPend: pend.length, ketPend: pend.length ? 'jawaban perlu dinilai' : 'Semua jawaban sudah dinilai', adaPend: pend.length > 0, tugasPertama: pend[0] ? pend[0].t : null, adaSiswa: k.members.length > 0 });
     // Progres tiap siswa -> pola #t-gprogres
     daftar('#gp', 't-gprogres', k.members.map(s => {
-        const md = ms.filter(m => m.done.includes(s)).length, mine = sub.filter(x => x.s === s), nl = mine.filter(x => x.nilai != null), lt = mine.filter(x => x.st === 'terlambat').length;
+        const md = ms.filter(m => m.done.includes(s)).length, mine = sub.filter(x => x.s === s), nl = mine.filter(x => x.nilai != null), lt = mine.filter(telat).length;
         return { inisial: nm(s)[0], nama: nm(s), lebar: `width:${ms.length ? md / ms.length * 100 : 0}%`, materi: `${md}/${ms.length}`, tugas: `${mine.length}/${ts.length}`, telat: lt ? lt + ' terlambat' : '', rata: nl.length ? String(Math.round(nl.reduce((a, b) => a + b.nilai, 0) / nl.length)) : '' }
     }));
     // Jawaban yang menunggu nilai -> pola #t-antre
@@ -19,14 +19,14 @@ const ruangGuru = k => {
 };
 // Ruang kelas siswa: materi + semua tugas kelas (status, lampiran soal, tombol kumpulkan); tampilan kosong bila belum ada keduanya
 const ruang = k => {
-    const u = me(), ms = db.materi.filter(m => m.k === k.id), dn = ms.filter(m => m.done.includes(u.id)).length, pr = ms.length ? Math.round(dn / ms.length * 100) : 0, now = new Date(), g = nm(k.guru),
+    const u = me(), ms = db.materi.filter(m => m.k === k.id), dn = ms.filter(m => m.done.includes(u.id)).length, pr = ms.length ? Math.round(dn / ms.length * 100) : 0, g = nm(k.guru),
         ts = db.tugas.filter(t => t.k === k.id).sort((a, b) => a.tenggat.localeCompare(b.tenggat)), jw = t => db.kumpul.find(x => x.t === t.id && x.s === u.id);
     tampil('ruang');
     isi($('#rs'), { ...rkData(k, ms), inisial: g[0], guruInfo: g + ' · Guru pengampu', adaMateri: ms.length > 0, persen: pr + '%', progres: `${dn} dari ${ms.length} materi selesai`, lebar: `width:${pr}%`, adaIsi: ms.length + ts.length > 0 });
     // Materi kelas -> pola #t-rmateri
     daftar('#rm', 't-rmateri', ms.map(m => { const ok = m.done.includes(u.id), tl = m.jenis === 'tautan'; return { id: m.id, ok, ikon: ok ? 'cek' : tl ? 'tautan' : 'materi', judul: m.judul, ket: tl ? 'Tautan video' : 'Berkas · ' + m.src, tautan: tl, src: m.src, tip: ok ? 'Batalkan tanda selesai' : 'Tandai materi ini selesai', label: ok ? 'Selesai' : 'Tandai selesai' } }));
     // Tugas kelas -> pola #t-rtugas
-    daftar('#rt', 't-rtugas', ts.map(t => { const x = jw(t), nl = x && x.st === 'sudah dinilai'; return { id: t.id, sudah: !!x, ikon: x ? 'cek' : 'tugas', judul: t.judul, info: `Tenggat ${d(t.tenggat)}${nl ? ` · Nilai ${x.nilai}/${t.max}` : ''}`, desk: t.desk, file: t.file, status: x ? stat(x.st) : new Date(t.tenggat) < now ? tag('terlewat', 'terlambat') : stat(), bisaKumpul: !nl, label: x ? 'Kumpulkan ulang' : 'Kumpulkan' } }));
+    daftar('#rt', 't-rtugas', ts.map(t => { const x = jw(t), nl = x && x.st === 'sudah dinilai'; return { id: t.id, sudah: !!x, ikon: x ? 'cek' : 'tugas', judul: t.judul, info: `Tenggat ${d(t.tenggat)}${nl ? ` · Nilai ${x.nilai}/${t.max}` : ''}`, desk: t.desk, file: t.file, status: stT(t, x), bisaKumpul: !nl, label: x ? 'Kumpulkan ulang' : 'Kumpulkan' } }));
     $$('[data-go]').forEach(a => a.onclick = () => sessionStorage.setItem('k', k.id));
     $$('[data-o]').forEach(a => a.onclick = e => { e.preventDefault(); openF(a.dataset.o, a.dataset.fn) });
     $$('[data-t]').forEach(b => b.onclick = () => { const m = db.materi.find(x => x.id === b.dataset.t); m.done = m.done.includes(u.id) ? m.done.filter(x => x !== u.id) : [...m.done, u.id]; save(); ruang(k) })
@@ -60,7 +60,10 @@ P.kelas = () => {
         save(); P.kelas(); flash(nm2 ? `Kelas disimpan dengan ${nm2} materi awal.` : 'Kelas disimpan.', 1)
     };
     $$('[data-e]').forEach(b => b.onclick = () => { const k = db.classes.find(x => x.id === b.dataset.e); bukaModal($('#f'), 1); $('#id').value = k.id; $('#nama').value = k.nama; $('#mapel').value = k.mapel; $('#th').value = k.tahun; if ($('#gr')) $('#gr').value = k.guru });
-    $$('[data-d]').forEach(b => b.onclick = async () => { if (!await tanya('Hapus kelas ini? Materi, tugas, dan postingan di dalamnya ikut terhapus. Tindakan ini tidak bisa dibatalkan.')) return; const k = b.dataset.d; db.classes = db.classes.filter(x => x.id !== k);['materi', 'tugas', 'forum'].forEach(t => db[t] = db[t].filter(x => x.k !== k)); save(); P.kelas() });
+    $$('[data-d]').forEach(b => b.onclick = async () => { if (!await tanya('Hapus kelas ini? Materi, tugas, jawaban dan nilai siswa, serta postingan di dalamnya ikut terhapus. Tindakan ini tidak bisa dibatalkan.')) return; const k = b.dataset.d, tid = db.tugas.filter(t => t.k === k).map(t => t.id);
+        // jawaban siswa, berkas (materi, lampiran soal, jawaban), dan notifikasi kelas ini ikut dibersihkan agar tidak jadi data yatim
+        [...db.materi.filter(m => m.k === k).map(m => m.id), ...tid, ...db.kumpul.filter(x => tid.includes(x.t)).map(x => x.id)].forEach(i => fdel(i));
+        db.classes = db.classes.filter(x => x.id !== k);['materi', 'tugas', 'forum'].forEach(t => db[t] = db[t].filter(x => x.k !== k)); db.kumpul = db.kumpul.filter(x => !tid.includes(x.t)); db.notif = db.notif.filter(n => n.k !== k); save(); P.kelas() });
     $$('[data-a]').forEach(s => s.onchange = () => { if (!s.value) return; const k = db.classes.find(x => x.id === s.dataset.a); k.members.push(s.value); save(); P.kelas(); flash('Siswa didaftarkan.', 1) });
     $$('[data-m]').forEach(b => b.onclick = async () => { if (!await tanya(`Keluarkan ${nm(b.dataset.m)} dari kelas ini?`)) return; const k = db.classes.find(x => x.id === b.dataset.k); k.members = k.members.filter(m => m !== b.dataset.m); save(); P.kelas(); flash('Siswa dikeluarkan dari kelas.', 1) });
     // Admin: pindahkan siswa ke kelas lain (mis. salah input). Tombol "Pindah" berubah jadi pilihan kelas tujuan.
