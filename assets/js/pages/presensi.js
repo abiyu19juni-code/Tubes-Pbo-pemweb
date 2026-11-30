@@ -8,6 +8,15 @@ const persenP = c => { const t = c.H + c.S + c.I + c.A; return t ? Math.round(c.
 const kartuP = c => { const p = persenP(c); return [{ n: p == null ? '-' : p + '%', label: 'Kehadiran' }, { n: c.H, label: 'Hadir' }, { n: c.S, label: 'Sakit' }, { n: c.I, label: 'Izin' }, { n: c.A, label: 'Alpa (tanpa keterangan)' }] };
 // ----- Siswa & orang tua: kartu identitas, pilihan tahun akademik, rekap per mapel (buka-tutup), dan panel detail pertemuan -----
 const STP = { H: ['HADIR', 'dps h'], S: ['SAKIT', 'dps s'], I: ['IZIN', 'dps s'], A: ['ALPA', 'dps a'] };
+// Kartu mapel dibagi ke lajur tetap (kiri ke kanan, lalu baris berikutnya). Membuka satu kartu hanya memanjangkan lajurnya,
+// jadi kartu di sebelahnya tidak menyisakan ruang kosong dan tidak ada kartu yang berpindah kolom. Dihitung ulang saat lebar berubah.
+const lajur = w => {
+    const kartu = $$('.pmc', w), n = Math.max(1, Math.floor((w.clientWidth + 12) / (420 + 12)));
+    if (w.dataset.n == n && w.firstElementChild && w.firstElementChild.className === 'pmk') return; w.dataset.n = n;
+    const L = [...Array(n)].map(() => { const e = document.createElement('div'); e.className = 'pmk'; return e });
+    kartu.forEach((k, i) => L[i % n].append(k)); w.replaceChildren(...L);
+    w._ro ||= new ResizeObserver(() => lajur(w)); w._ro.observe(w)
+};
 const presensiSiswa = sid => {
     const S = sessionStorage, x = db.users.find(y => y.id === sid) || {}, ini = `${db.set.tahun}|${db.set.sem}`,
         sem = [...new Set([ini, ...db.classes.filter(k => k.members.includes(sid)).map(k => `${k.tahun || db.set.tahun}|${k.sem || db.set.sem}`)])].sort().reverse();
@@ -16,7 +25,7 @@ const presensiSiswa = sid => {
     isi($('.psv'), { nama: x.n || nm(sid), nis: x.nis || '-' });
     const K = db.classes.filter(k => k.members.includes(sid) && (k.tahun || db.set.tahun) === T && (k.sem || db.set.sem) === SM).sort((a, b) => a.mapel.localeCompare(b.mapel)),
         data = k => { const L = db.presensi.filter(p => p.k === k.id), c = hitungP(L, sid), pc = persenP(c); return { L, c, id: k.id, judul: k.mapel.toUpperCase(), sub: `${k.nama} · ${nm(k.guru)}`, persen: pc == null ? '-' : pc + '%', rendah: pc != null && pc < 80, hadir: c.H, total: c.H + c.S + c.I + c.A, sia: `${c.S} / ${c.I} / ${c.A}` } };
-    daftar('#pml', 't-pm', K.map(data));
+    daftar('#pml', 't-pm', K.map(data)); lajur($('#pml'));
     // Detail pertemuan: terbaru di atas; ketuk satu pertemuan untuk melihat keterangannya
     $$('[data-dp]').forEach(b => b.onclick = () => {
         const k = K.find(y => y.id === b.dataset.dp), x = data(k), D = x.L.filter(p => p.data[sid]).sort((a, c) => c.tgl.localeCompare(a.tgl)), o = document.createElement('div'); o.className = 'qo shw';
