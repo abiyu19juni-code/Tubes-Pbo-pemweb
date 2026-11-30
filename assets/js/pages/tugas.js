@@ -11,18 +11,21 @@ P.tugas = () => {
     const fk = $('#fk'), fst = $('#fst'); fk.value = S.getItem('tf') || ''; if (fst) fst.value = S.getItem('ts2') || '';
     fk.onchange = () => { S.setItem('tf', fk.value); P.tugas() }; if (fst) fst.onchange = () => { S.setItem('ts2', fst.value); P.tugas() };
     const kls = id => db.classes.find(k => k.id === id) || { members: [], mapel: '-' }, ks = s.c ? [s.c] : l.map(k => k.id), semua = !g && !s.c;
+    const jenis = j => !fk.value || fk.value === j;
+    // ----- materi (guru; siswa tetap memakai menu Materi) -----
+    const M = (g && jenis('materi') ? db.materi.filter(m => ks.includes(m.k)) : []).map(m => ({ tpl: 't-mt', urut: '', id: m.id, judul: m.judul, src: m.src, tautan: m.jenis === 'tautan', info: m.jenis === 'tautan' ? 'Tautan video' : 'Berkas · ' + m.src, status: `${m.done.length}/${kls(m.k).members.length} siswa selesai` }));
     // ----- tugas -----
-    const T = (fk.value === 'kuis' ? [] : db.tugas.filter(t => ks.includes(t.k))).map(t => {
+    const T = (!jenis('tugas') ? [] : db.tugas.filter(t => ks.includes(t.k))).map(t => {
         const x = db.kumpul.find(k => k.t === t.id && k.s === u.id), nl = x && x.st === 'sudah dinilai', nk = x && (x.kom || []).length;
         return { tpl: 't-tugas', urut: t.tenggat, selesai: !!x, id: t.id, judul: t.judul, desk: t.desk, file: t.file, mapel: semua ? mp(kls(t.k).mapel) : '', tenggat: d(t.tenggat), status: g ? `${db.kumpul.filter(k => k.t === t.id).length}/${kls(t.k).members.length} siswa` : stT(t, x), guru: g, dinilai: !g && nl, bisaKumpul: !g && !nl, labelKumpul: x ? 'Kumpulkan ulang' : 'Kumpulkan', bisaKom: !g && !!x, kid: x && x.id, labelKom: 'Komentar' + (nk ? ` (${nk})` : '') }
     });
     // ----- kuis -----
-    const Q = (fk.value === 'tugas' ? [] : db.kuis.filter(q => ks.includes(q.k))).map(q => {
+    const Q = (!jenis('kuis') ? [] : db.kuis.filter(q => ks.includes(q.k))).map(q => {
         const x = kuisSiswa(q, u, now);
         return { tpl: 't-kq', urut: q.tutup, selesai: x.st === 'selesai' || x.st === 'terlewat', id: q.id, judul: q.judul, mapel: semua ? mp(kls(q.k).mapel) : '', info: `${q.soal.length} soal · ${q.durasi} menit · dibuka ${d(q.buka)}`, tenggat: 'Ditutup ' + d(q.tutup), status: g ? `${db.kuisJ.filter(j => j.q === q.id && j.selesai).length}/${kls(q.k).members.length} siswa` : x.status, guru: g, aksiH: 'h:' + q.id, aksiE: 'e:' + q.id, bisaMulai: !g && x.bisaMulai, labelMulai: x.labelMulai, bisaHasil: !g && x.bisaHasil }
     });
     // siswa: yang perlu dikerjakan di atas (tenggat terdekat dulu), lalu yang sudah selesai
-    const R = [...T, ...Q].filter(r => g || !fst.value || (fst.value === 'selesai') === r.selesai).sort((a, b) => (g ? 0 : a.selesai - b.selesai) || a.urut.localeCompare(b.urut));
+    const R = [...M, ...T, ...Q].filter(r => g || !fst.value || (fst.value === 'selesai') === r.selesai).sort((a, b) => (g ? 0 : a.selesai - b.selesai) || a.urut.localeCompare(b.urut));
     $('#rows').replaceChildren(...R.map(r => pola(r.tpl, r))); $$('[data-kosong="rows"]').forEach(e => e.hidden = R.length > 0);
     $$('[data-kq]').forEach(b => b.onclick = () => kerjakanKuis(b.dataset.kq, P.tugas));
     $$('[data-kh]').forEach(b => b.onclick = () => hasilKuis(b.dataset.kh, P.tugas));
@@ -30,6 +33,22 @@ P.tugas = () => {
     const keKuis = a => { S.setItem('kqa', a); S.setItem('k', s.c); location.href = 'kuis.html' };
     $$('[data-qa]').forEach(b => b.onclick = () => keKuis(b.dataset.qa)); if ($('#bq')) $('#bq').onclick = () => keKuis('b:');
     if ($('#uf')) $('#uf').hidden = true;
+    // ----- guru: tambah / ubah / hapus materi di halaman ini (aturan sama dengan halaman Materi) -----
+    if (g) {
+        const fm = $('#fm'), tg = () => { const b = $('#mjn').value === 'berkas'; $('#mdz').hidden = !b; $('#murw').hidden = b };
+        dzBind($('#mdz')); $('#mjn').onchange = tg; fm.onreset = () => setTimeout(tg);
+        $('#bm').onclick = () => { bukaModal(fm, 1); tg() };
+        $$('[data-me]').forEach(b => b.onclick = () => { const m = db.materi.find(x => x.id === b.dataset.me); bukaModal(fm, 1); $('#mid').value = m.id; $('#mj').value = m.judul; $('#mjn').value = m.jenis; $('#mur').value = m.jenis === 'tautan' ? m.src : ''; $('#mdz span').textContent = m.jenis === 'berkas' ? m.src : ''; tg() });
+        $$('[data-md]').forEach(b => b.onclick = async () => { if (!await tanya('Hapus materi ini? Progres belajar siswa untuk materi ini ikut hilang.')) return; db.materi = db.materi.filter(x => x.id !== b.dataset.md); fdel(b.dataset.md); save(); P.tugas(); flash('Materi dihapus.', 1) });
+        fm.onsubmit = e => {
+            e.preventDefault(); if (!s.c) return; const id = $('#mid').value, old = id && db.materi.find(x => x.id === id), t = $('#mjn').value, f = $('#mfl').files[0]; let src;
+            if (t === 'berkas') { if (f) { if (!okF(f)) return flash('Format atau ukuran berkas tidak valid (' + FMT.teks + ').'); src = f.name } else if (old && old.jenis === 'berkas') src = old.src; else return flash('Pilih berkas materi terlebih dahulu.') }
+            else { src = $('#mur').value.trim(); if (!/^https?:\/\//i.test(src)) return flash('Masukkan tautan yang diawali http:// atau https://.') }
+            const o = { judul: $('#mj').value.trim(), jenis: t, src }, mid = old ? old.id : uid('m');
+            if (old) Object.assign(old, o); else { db.materi.push({ id: mid, k: s.c, done: [], ...o }); kls(s.c).members.forEach(m => notify(m, 'Materi baru: ' + o.judul, 'materi', s.c)) }
+            if (f && t === 'berkas') fput(mid, f); save(); P.tugas(); flash(old ? 'Materi diperbarui.' : 'Materi ditambahkan dan siswa diberi notifikasi.', 1)
+        }
+    }
     $$('[data-o]').forEach(a => a.onclick = e => { e.preventDefault(); openF(a.dataset.o, a.dataset.fn) });
     $$('[data-km]').forEach(b => b.onclick = () => komentar(b.dataset.km, P.tugas));
     // Lampiran soal (opsional) disimpan dengan kunci id tugas; mengubah tugas tanpa memilih berkas baru mempertahankan lampiran lama

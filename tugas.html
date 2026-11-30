@@ -67,20 +67,42 @@
             <main>
                 <div id="c">
                     <div class="head">
-                        <h1>Tugas &amp; Kuis</h1>
+                        <h1 data-role="siswa">Tugas &amp; Kuis</h1>
+                        <h1 data-role="guru">Materi, Tugas &amp; Kuis</h1>
                         <p data-role="siswa">Semua tugas dan kuis Anda dalam satu daftar. Yang perlu dikerjakan tampil paling atas, urut dari tenggat terdekat.</p>
-                        <p data-role="guru">Kelola tugas dan kuis tiap mata pelajaran. Nilai tugas diberikan di menu Penilaian; kuis dinilai otomatis.</p>
+                        <p data-role="guru">Kelola materi, tugas, dan kuis tiap mata pelajaran di satu tempat. Nilai tugas diberikan di menu Penilaian; kuis dinilai otomatis.</p>
                     </div>
 
                     <!-- Filter: mata pelajaran (siswa boleh "semua"), jenis, dan status -->
                     <div class="flt">
                         <select id="ks" aria-label="Pilih mata pelajaran"></select>
-                        <select id="fk" aria-label="Saring jenis"><option value="">Tugas &amp; kuis</option><option value="tugas">Tugas saja</option><option value="kuis">Kuis saja</option></select>
+                        <select id="fk" aria-label="Saring jenis"><option value="">Semua jenis</option><option value="materi" data-role="guru">Materi saja</option><option value="tugas">Tugas saja</option><option value="kuis">Kuis saja</option></select>
                         <select id="fst" aria-label="Saring status" data-role="siswa"><option value="">Semua status</option><option value="belum">Perlu dikerjakan</option><option value="selesai">Sudah selesai</option></select>
                         <button data-buka="f" data-role="guru" data-berisi="ks">+ Buat tugas</button>
                         <button class="s" id="bq" data-role="guru" data-berisi="ks">+ Buat kuis</button>
+                        <button class="s" id="bm" data-role="guru" data-berisi="ks">+ Tambah materi</button>
                     </div>
                     <p data-kosong="ks" hidden>Belum ada mata pelajaran. Mata pelajaran muncul setelah admin memasukkan Anda ke kelas.</p>
+
+                    <!-- Form tambah/ubah materi (khusus guru): berkas atau tautan video -->
+                    <form id="fm" class="box modal" role="dialog" aria-modal="true" aria-label="Materi" data-role="guru">
+                        <input type="hidden" id="mid">
+                        <label class="fl"><span>Judul materi <i aria-hidden="true">*</i></span><input id="mj" required></label>
+                        <label class="fl"><span>Jenis materi</span>
+                            <select id="mjn">
+                                <option value="berkas">Berkas</option>
+                                <option value="tautan">Tautan video</option>
+                            </select>
+                        </label>
+                        <label class="dz" id="mdz">
+                            <input type="file" id="mfl" hidden accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png">
+                            <b>Tarik berkas ke sini</b> atau klik untuk memilih
+                            <small style="display:block">pdf, doc, docx, ppt, pptx, xls, xlsx, jpg, png; maks 10 MB</small><span></span>
+                        </label>
+                        <label class="fl" id="murw" hidden><span>Tautan video</span><input id="mur" placeholder="https://..."></label>
+                        <button>Simpan materi</button>
+                        <button type="button" class="s" data-tutup>Batal</button>
+                    </form>
 
                     <!-- Form buat/ubah tugas (khusus guru), tampil sebagai pop-up -->
                     <form id="f" class="box modal" role="dialog" aria-modal="true" aria-label="Buat tugas" data-role="guru">
@@ -103,7 +125,7 @@
                         <table>
                             <thead>
                                 <tr>
-                                    <th>Tugas / kuis</th>
+                                    <th>Judul</th>
                                     <th>Tenggat</th>
                                     <th data-role="guru">Dikerjakan</th>
                                     <th data-role="siswa">Status</th>
@@ -153,6 +175,19 @@
         </tr>
     </template>
     <!-- satu kuis di daftar gabungan; siswa mengerjakan langsung di layar penuh (core/kuis.js), guru mengelola di halaman Kuis -->
+    <!-- satu materi di daftar gabungan (guru) -->
+    <template id="t-mt">
+        <tr>
+            <td><b data-teks="judul"></b> <span class="tag dinilai">Materi</span><br><span class="mut" data-teks="info"></span></td>
+            <td>-</td>
+            <td data-teks="status"></td>
+            <td>
+                <a class="hb s" data-jika="tautan" data-attr="href:src" target="_blank" rel="noopener">Buka</a>
+                <a class="hb s" href="#" data-jika="!tautan" data-attr="data-o:id; data-fn:src">Buka</a>
+                <button data-attr="data-me:id">Ubah</button> <button class="d" data-attr="data-md:id">Hapus</button>
+            </td>
+        </tr>
+    </template>
     <template id="t-kq">
         <tr>
             <td><b data-teks="judul"></b> <span class="tag terkumpul">Kuis</span> <span data-html="mapel"></span><br><span class="mut" data-teks="info"></span></td>

@@ -63,7 +63,12 @@ function shell() {
     if (!shellSiap) {
         shellSiap = 1;
         // sekali saja: buang menu & bagian yang bukan untuk role ini, pasang ikon, lalu pasang aksi tombol kerangka
-        $$('#sd nav a').forEach(a => { const k = a.getAttribute('href').replace('.html', ''); if (!MENU[k][1].includes(u.r)) a.remove(); else a.classList.toggle('on', k === (INDUK[PAGE] ?? PAGE)) });
+        $$('#sd nav a').forEach(a => { const k = a.getAttribute('href').replace('.html', ''); if (!MENU[k][1].includes(u.r)) a.remove(); else a.classList.toggle('on', k === (u.r === 'guru' && PAGE === 'materi' ? 'tugas' : INDUK[PAGE] ?? PAGE)) });
+        // guru: Materi digabung ke halaman "Materi, Tugas & Kuis" agar menu tidak terlalu banyak (siswa tetap punya menu Materi)
+        if (u.r === 'guru') {
+            const m = $('#sd nav a[href="materi.html"]'); if (m) m.remove(); $('#sd nav a[href="tugas.html"] span').textContent = 'Materi, Tugas & Kuis';
+            if (PAGE === 'tugas') { $('.pt').lastChild.textContent = 'Materi, Tugas & Kuis'; document.title = 'Materi, Tugas & Kuis | ELMA' }
+        }
         $$('[data-role]').forEach(e => { if (!e.dataset.role.split(' ').includes(u.r)) e.remove() });
         $('.mel').classList.toggle('on', PAGE === 'profil'); isi(document.body); pasangModal();
         $('#dk').onclick = () => { const go = () => { const v = document.documentElement.dataset.th === 'dark' ? '' : 'dark'; document.documentElement.dataset.th = v; localStorage.setItem('th', v) }; document.startViewTransition ? document.startViewTransition(go) : go() };
