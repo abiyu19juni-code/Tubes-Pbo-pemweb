@@ -78,8 +78,16 @@
                     </div>
                     <div class="card" id="rst" hidden><b id="rstj"></b> <span class="mut">Buka Ubah pada akun bertanda "minta reset", isi password baru, lalu sampaikan ke pemiliknya.</span></div>
                     <div class="card" id="hi" hidden>
-                        <h3 id="hij"></h3>
-                        <ul id="hil"></ul>
+                        <h3 id="hij" tabindex="-1"></h3>
+                        <div data-berisi="hil" hidden>
+                            <h4>Baris yang gagal</h4>
+                            <p class="mut">Perbaiki baris di bawah, lalu impor ulang hanya baris yang gagal dengan menyertakan judul kolom.</p>
+                            <ul id="hil"></ul>
+                        </div>
+                        <div data-berisi="hip" hidden>
+                            <h4>Akun dibuat dan perlu diperiksa</h4>
+                            <ul id="hip"></ul>
+                        </div>
                         <p><button class="s" id="hiu" hidden>Unduh daftar akun &amp; password baru (CSV)</button> <button class="s" id="hix">Tutup</button></p>
                     </div>
 
@@ -170,7 +178,7 @@
         </tr>
     </template>
     <!-- satu kotak centang (anak / kelas) -->
-    <template id="t-li"><li data-teks="t"></li></template>
+    <template id="t-li"><li><b data-teks="baris"></b> · <span data-teks="pesan"></span></li></template>
     <template id="t-cek">
         <label data-attr="data-cari:cari"><input type="checkbox" data-attr="value:id"> <span data-teks="teks"></span></label>
     </template>
