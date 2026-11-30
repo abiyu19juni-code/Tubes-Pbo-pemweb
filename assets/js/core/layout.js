@@ -1,15 +1,17 @@
 /* Kerangka halaman: menu & hak akses per role, notifikasi, pemilih kelas, pencarian (Ctrl K), pengingat tenggat, sidebar & topbar */
-const MENU = { dashboard: ['Beranda', ['siswa', 'guru', 'ortu', 'admin']], kelas: ['Kelas', ['siswa', 'guru', 'admin']], materi: ['Materi', ['siswa', 'guru']], forum: ['Pengumuman & Forum', ['siswa', 'guru', 'admin']], pengumuman: ['Pengumuman Sekolah', ['siswa', 'guru', 'ortu', 'admin']], tugas: ['Tugas', ['siswa', 'guru']], penilaian: ['Penilaian', ['guru']], riwayat: ['Riwayat & Nilai', ['siswa', 'ortu']], laporan: ['Laporan', ['guru', 'ortu', 'admin']], pengguna: ['Data Pengguna', ['admin']], data: ['Kelola Data', ['admin']], notifikasi: ['Notifikasi', ['siswa', 'guru', 'ortu'], 1], profil: ['Profil saya', ['siswa', 'guru', 'ortu', 'admin'], 1],
-    rombel: ['Rombel & Wali Kelas', ['admin']], jadwal: ['Jadwal Pelajaran', ['siswa', 'guru', 'ortu', 'admin']], kuis: ['Kuis & Ulangan', ['siswa', 'guru']], presensi: ['Presensi', ['siswa', 'guru', 'ortu']], rapor: ['Rapor Semester', ['siswa', 'guru', 'ortu', 'admin']]
+const MENU = { dashboard: ['Beranda', ['siswa', 'guru', 'ortu', 'admin']], kelas: ['Mata Pelajaran', ['siswa', 'guru', 'admin']], materi: ['Materi', ['siswa', 'guru']], forum: ['Pengumuman & Forum', ['siswa', 'guru', 'ortu', 'admin']], tugas: ['Tugas & Kuis', ['siswa', 'guru']], penilaian: ['Penilaian', ['guru']], riwayat: ['Riwayat tugas', ['siswa', 'ortu'], 1], laporan: ['Laporan', ['guru', 'ortu', 'admin']], pengguna: ['Data Pengguna', ['admin']], data: ['Kelola Data', ['admin']], notifikasi: ['Notifikasi', ['siswa', 'guru', 'ortu'], 1], profil: ['Profil saya', ['siswa', 'guru', 'ortu', 'admin'], 1],
+    rombel: ['Kelas & Wali Kelas', ['admin']], jadwal: ['Jadwal Pelajaran', ['siswa', 'guru', 'ortu', 'admin']], kuis: ['Kuis', ['siswa', 'guru'], 1], presensi: ['Presensi', ['siswa', 'guru', 'ortu']], rapor: ['Rapor & Nilai', ['siswa', 'guru', 'ortu', 'admin']]
 };
-// Kelas mapel pengguna ini. Selain admin, hanya kelas semester aktif yang tampil (kelas semester lalu tetap ada untuk rapor).
+// Halaman tanpa menu sendiri ditandai di menu induknya (kuis -> Tugas & Kuis, riwayat -> Rapor & Nilai)
+const INDUK = { kuis: 'tugas', riwayat: 'rapor', notifikasi: '' };
+// Mata pelajaran pengguna ini. Selain admin, hanya kelas semester aktif yang tampil (kelas semester lalu tetap ada untuk rapor).
 const myK = () => { const u = me(); return db.classes.filter(k => (u.r === 'admin' || aktif(k)) && (u.r === 'siswa' ? k.members.includes(u.id) : u.r === 'guru' ? k.guru === u.id : u.r === 'ortu' ? k.members.some(m => (u.anak || []).includes(m)) : true)) };
-// Rombel: kelas mapel yang terhubung ke rombel selalu berisi siswa rombel itu, jadi siswa cukup didaftarkan sekali
+// Rombel: mata pelajaran yang terhubung ke rombel selalu berisi siswa rombel itu, jadi siswa cukup didaftarkan sekali
 const rbl = id => db.rombel.find(r => r.id === id);
 // hanya kelas semester aktif: anggota kelas semester lalu dibiarkan apa adanya agar rapor lama tetap utuh
 const syncR = r => db.classes.filter(k => k.rombel === r.id && aktif(k)).forEach(k => k.members = [...r.members]);
 const rombelDari = s => db.rombel.filter(r => r.members.includes(s) && r.tahun === db.set.tahun);
-// Jadwal: jam pelajaran dari kelas mapel pengguna ini (halaman Jadwal dan Beranda) -> pola #t-slot
+// Jadwal: jam pelajaran dari mata pelajaran pengguna ini (halaman Jadwal dan Beranda) -> pola #t-slot
 const jadwalKu = () => { const ks = myK().map(k => k.id); return db.jadwal.filter(j => ks.includes(j.k)) };
 const slotData = (j, u) => {
     const k = db.classes.find(x => x.id === j.k) || { mapel: '-' }, now = new Date(), jm = now.toTimeString().slice(0, 5);
@@ -22,7 +24,8 @@ const umum = () => { const r = me().r; return db.pengumuman.filter(p => r === 'a
 const notify = (to, pesan, ke, k) => db.notif.push({ id: uid('n'), to, pesan, ke, k, baca: false, t: new Date().toISOString() });
 // Notifikasi lama belum punya ke/k: tujuan ditebak dari isi pesan. Halaman yang tidak boleh dibuka role ini diganti Beranda.
 const nBuka = id => {
-    const x = db.notif.find(n => n.id === id), p = x.pesan, ke = x.ke || (/^(Tugas baru|Tenggat dekat)/.test(p) ? 'tugas' : /nilai/i.test(p) ? 'riwayat' : /Pengumuman|membalas/.test(p) ? 'forum' : 'dashboard'),
+    // halaman Pengumuman Sekolah sudah digabung ke Pengumuman & Forum
+    const x = db.notif.find(n => n.id === id), p = x.pesan, ke = x.ke === 'pengumuman' ? 'forum' : x.ke || (/^(Tugas baru|Tenggat dekat)/.test(p) ? 'tugas' : /nilai/i.test(p) ? 'riwayat' : /Pengumuman|membalas/.test(p) ? 'forum' : 'dashboard'),
     k = x.k || (db.tugas.find(t => p.includes(t.judul)) || db.forum.find(f => p.includes(f.judul)) || {}).k; x.baca = true; save(); if (k) sessionStorage.setItem('k', k); location.href = (MENU[ke][1].includes(me().r) ? ke : 'dashboard') + '.html'
 },
     nBind = () => $$('[data-nb]').forEach(a => a.onclick = e => { e.preventDefault(); nBuka(a.dataset.nb) });
@@ -37,7 +40,7 @@ function selK(l = myK()) {
 function sbt() { const m = matchMedia('(max-width:860px)').matches, a = $('.app'); if (m) $('#sd').classList.toggle('open'); else { a.classList.toggle('hide'); localStorage.setItem('sb', a.classList.contains('hide') ? '1' : '0') } }
 function qk() {
     const u = me(), ks = myK().map(k => k.id), ok = p => MENU[p][1].includes(u.r), go = (p, k) => () => { if (k) sessionStorage.setItem('k', k); location = p + '.html' },
-    items = [...Object.entries(MENU).filter(([k, v]) => v[1].includes(u.r)).map(([k, v]) => ({ t: v[0], s: 'Halaman', i: k, go: go(k) })), ...(ok('kelas') ? myK().map(k => ({ t: k.nama + ' - ' + k.mapel, s: 'Kelas', i: 'kelas', go: () => { location = 'kelas.html' + (u.r === 'admin' ? '' : '?k=' + encodeURIComponent(k.id)) } })) : []), ...(ok('materi') ? db.materi.filter(m => ks.includes(m.k)).map(m => ({ t: m.judul, s: 'Materi', i: 'materi', go: go('materi', m.k) })) : []), ...(ok('tugas') ? db.tugas.filter(t => ks.includes(t.k)).map(t => ({ t: t.judul, s: 'Tugas', i: 'tugas', go: go('tugas', t.k) })) : []), ...(ok('forum') ? db.forum.filter(p => ks.includes(p.k)).map(p => ({ t: p.judul, s: 'Pengumuman', i: 'forum', go: go('forum', p.k) })) : []), ...(ok('kuis') ? db.kuis.filter(q => ks.includes(q.k)).map(q => ({ t: q.judul, s: 'Kuis', i: 'kuis', go: go('kuis', q.k) })) : []), ...umum().map(p => ({ t: p.judul, s: 'Pengumuman sekolah', i: 'pengumuman', go: go('pengumuman') }))];
+    items = [...Object.entries(MENU).filter(([k, v]) => v[1].includes(u.r)).map(([k, v]) => ({ t: v[0], s: 'Halaman', i: k, go: go(k) })), ...(ok('kelas') ? myK().map(k => ({ t: k.nama + ' - ' + k.mapel, s: 'Kelas', i: 'kelas', go: () => { location = 'kelas.html' + (u.r === 'admin' ? '' : '?k=' + encodeURIComponent(k.id)) } })) : []), ...(ok('materi') ? db.materi.filter(m => ks.includes(m.k)).map(m => ({ t: m.judul, s: 'Materi', i: 'materi', go: go('materi', m.k) })) : []), ...(ok('tugas') ? db.tugas.filter(t => ks.includes(t.k)).map(t => ({ t: t.judul, s: 'Tugas', i: 'tugas', go: go('tugas', t.k) })) : []), ...(ok('forum') ? db.forum.filter(p => ks.includes(p.k)).map(p => ({ t: p.judul, s: 'Pengumuman', i: 'forum', go: go('forum', p.k) })) : []), ...(ok('kuis') ? db.kuis.filter(q => ks.includes(q.k)).map(q => ({ t: q.judul, s: 'Kuis', i: 'kuis', go: go('kuis', q.k) })) : []), ...umum().map(p => ({ t: p.judul, s: 'Pengumuman sekolah', i: 'pengumuman', go: go('forum') }))];
     const o = document.createElement('div'); o.className = 'qo'; o.append(pola('t-cari')); document.body.appendChild(o);
     const q = $('#qq', o), r = $('#qr', o); let cur = [], sel = 0;
     const draw = () => { const v = q.value.trim().toLowerCase(); cur = items.filter(x => v ? x.t.toLowerCase().includes(v) || x.s.toLowerCase().includes(v) : x.s === 'Halaman').slice(0, 8); sel = 0; daftar(r, 't-cari-baris', cur.map((x, i) => ({ ikon: x.i, t: x.t, s: x.s, i, aktif: !i }))); $('#qv', o).textContent = q.value; $$('.qrow', r).forEach(b => b.onclick = () => cur[b.dataset.i].go()) };
@@ -60,7 +63,7 @@ function shell() {
     if (!shellSiap) {
         shellSiap = 1;
         // sekali saja: buang menu & bagian yang bukan untuk role ini, pasang ikon, lalu pasang aksi tombol kerangka
-        $$('#sd nav a').forEach(a => { const k = a.getAttribute('href').replace('.html', ''); if (!MENU[k][1].includes(u.r)) a.remove(); else a.classList.toggle('on', k === PAGE) });
+        $$('#sd nav a').forEach(a => { const k = a.getAttribute('href').replace('.html', ''); if (!MENU[k][1].includes(u.r)) a.remove(); else a.classList.toggle('on', k === (INDUK[PAGE] ?? PAGE)) });
         $$('[data-role]').forEach(e => { if (!e.dataset.role.split(' ').includes(u.r)) e.remove() });
         $('.mel').classList.toggle('on', PAGE === 'profil'); isi(document.body); pasangModal();
         $('#dk').onclick = () => { const go = () => { const v = document.documentElement.dataset.th === 'dark' ? '' : 'dark'; document.documentElement.dataset.th = v; localStorage.setItem('th', v) }; document.startViewTransition ? document.startViewTransition(go) : go() };

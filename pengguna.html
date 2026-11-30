@@ -23,18 +23,15 @@
             </div>
             <nav>
                 <a href="dashboard.html"><i data-ic="dashboard"></i><span>Beranda</span></a>
-                <a href="kelas.html"><i data-ic="kelas"></i><span>Kelas</span></a>
-                <a href="rombel.html"><i data-ic="rombel"></i><span>Rombel &amp; Wali Kelas</span></a>
+                <a href="rombel.html"><i data-ic="rombel"></i><span>Kelas &amp; Wali Kelas</span></a>
+                <a href="kelas.html"><i data-ic="kelas"></i><span>Mata Pelajaran</span></a>
                 <a href="jadwal.html"><i data-ic="jadwal"></i><span>Jadwal Pelajaran</span></a>
                 <a href="materi.html"><i data-ic="materi"></i><span>Materi</span></a>
-                <a href="forum.html"><i data-ic="forum"></i><span>Pengumuman &amp; Forum</span></a>
-                <a href="pengumuman.html"><i data-ic="pengumuman"></i><span>Pengumuman Sekolah</span></a>
-                <a href="tugas.html"><i data-ic="tugas"></i><span>Tugas</span></a>
-                <a href="kuis.html"><i data-ic="kuis"></i><span>Kuis &amp; Ulangan</span></a>
+                <a href="tugas.html"><i data-ic="tugas"></i><span>Tugas &amp; Kuis</span></a>
                 <a href="presensi.html"><i data-ic="presensi"></i><span>Presensi</span></a>
                 <a href="penilaian.html"><i data-ic="penilaian"></i><span>Penilaian</span></a>
-                <a href="riwayat.html"><i data-ic="riwayat"></i><span>Riwayat &amp; Nilai</span></a>
-                <a href="rapor.html"><i data-ic="rapor"></i><span>Rapor Semester</span></a>
+                <a href="forum.html"><i data-ic="forum"></i><span>Pengumuman &amp; Forum</span></a>
+                <a href="rapor.html"><i data-ic="rapor"></i><span>Rapor &amp; Nilai</span></a>
                 <a href="laporan.html"><i data-ic="laporan"></i><span>Laporan</span></a>
                 <a href="pengguna.html"><i data-ic="pengguna"></i><span>Data Pengguna</span></a>
                 <a href="data.html"><i data-ic="data"></i><span>Kelola Data</span></a>
@@ -109,18 +106,22 @@
                         </label>
                         <fieldset id="an" class="cks">
                             <legend>Anak yang terhubung (boleh lebih dari satu)</legend>
+                            <input id="ca" type="search" placeholder="Ketik nama atau NIS siswa..." aria-label="Cari siswa yang akan dihubungkan" autocomplete="off">
                             <div id="anl" style="display:contents"></div>
+                            <small class="mut" id="ank" hidden>Tidak ada siswa dengan nama atau NIS itu.</small>
                         </fieldset>
-                        <label class="fl" id="rbw"><span>Rombel</span><select id="rbs"></select><small>Siswa otomatis masuk semua kelas mapel rombelnya.</small></label>
+                        <label class="fl" id="rbw"><span>Kelas</span><select id="rbs"></select><small>Siswa otomatis masuk semua mata pelajaran kelasnya.</small></label>
                         <fieldset id="kl" class="cks">
-                            <legend>Kelas lain di luar rombel (mis. peminatan, ekstrakurikuler)</legend>
+                            <legend>Mata pelajaran tambahan di luar kelas (mis. peminatan, ekstrakurikuler)</legend>
                             <div id="kll" style="display:contents"></div>
                         </fieldset>
                         <fieldset class="soon">
                             <legend>Data pribadi <span class="tag">Opsional</span></legend>
                             <label class="fl"><span id="nil">NIS / NISN</span><input id="ni" maxlength="30"></label>
                             <label class="fl"><span>Jenis kelamin</span><select id="jk"><option value="">-</option><option>Laki-laki</option><option>Perempuan</option></select></label>
-                            <label class="fl"><span>Tempat, tanggal lahir</span><input id="tl" placeholder="mis. Bandung, 12 Mei 2009" maxlength="80"></label>
+                            <label class="fl"><span>Tempat lahir</span><input id="tl" list="kota" placeholder="Ketik atau pilih kota" maxlength="60" autocomplete="off"></label>
+                            <label class="fl"><span>Tanggal lahir</span><input id="tg" type="date" min="1940-01-01"></label>
+                            <datalist id="kota"><option>Jakarta</option><option>Bandung</option><option>Bekasi</option><option>Bogor</option><option>Depok</option><option>Tangerang</option><option>Surabaya</option><option>Semarang</option><option>Yogyakarta</option><option>Solo</option><option>Malang</option><option>Medan</option><option>Palembang</option><option>Padang</option><option>Pekanbaru</option><option>Lampung</option><option>Pontianak</option><option>Banjarmasin</option><option>Balikpapan</option><option>Samarinda</option><option>Makassar</option><option>Manado</option><option>Denpasar</option><option>Mataram</option><option>Kupang</option><option>Ambon</option><option>Jayapura</option><option>Cirebon</option><option>Tasikmalaya</option><option>Garut</option></datalist>
                             <label class="fl"><span>Nomor HP / WhatsApp</span><input id="hp" inputmode="tel" placeholder="08xxxxxxxxxx" maxlength="20"></label>
                             <label class="fl"><span>Email</span><input id="em" type="email" maxlength="80"></label>
                             <label class="fl"><span>Alamat</span><input id="al" maxlength="160"></label>
@@ -142,7 +143,7 @@
                                     <th>Username</th>
                                     <th>Peran</th>
                                     <th>Anak terhubung</th>
-                                    <th>Rombel / kelas</th>
+                                    <th>Kelas</th>
                                     <th>Login terakhir</th>
                                     <th></th>
                                 </tr>
@@ -171,7 +172,7 @@
     <!-- satu kotak centang (anak / kelas) -->
     <template id="t-li"><li data-teks="t"></li></template>
     <template id="t-cek">
-        <label><input type="checkbox" data-attr="value:id"> <span data-teks="teks"></span></label>
+        <label data-attr="data-cari:cari"><input type="checkbox" data-attr="value:id"> <span data-teks="teks"></span></label>
     </template>
 
     <!-- ===== Pola bersama (ada di semua halaman) ===== -->

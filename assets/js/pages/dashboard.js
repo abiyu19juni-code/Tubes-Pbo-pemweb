@@ -14,8 +14,10 @@ P.dashboard = () => {
         // Kartu "Hari ini": jadwal pelajaran hari ini, plus kuis yang sedang dibuka (siswa) -> pola #t-jad
         jad = () => {
             const w = $('.slot-jad'), h = now.getDay(), S = jadwalKu().filter(j => j.hari === h).sort((a, b) => a.mulai.localeCompare(b.mulai)),
-                Q = u.r === 'siswa' ? db.kuis.filter(q => lid.includes(q.k) && new Date(q.buka) <= now && now <= new Date(q.tutup) && !db.kuisJ.some(j => j.q === q.id && j.s === u.id && j.selesai)) : [];
-            if (w) w.replaceChildren(pola('t-jad', { hari: fd(now, { weekday: 'long', day: 'numeric', month: 'long' }), slot: S.map(j => pola('t-slot', slotData(j, u))), kosong: S.length ? '' : h === 0 || h === 6 ? 'Hari libur, tidak ada pelajaran.' : 'Tidak ada jadwal pelajaran hari ini.', adaKuis: Q.length > 0, kuis: Q.map(q => pola('t-jkuis', { k: q.k, judul: q.judul, info: kls(q.k).mapel + ' · ditutup ' + d(q.tutup), label: q.durasi + ' menit' })) }))
+                Q = u.r === 'siswa' && (tutupBasi(), 1) ? db.kuis.filter(q => lid.includes(q.k) && new Date(q.buka) <= now && now <= new Date(q.tutup) && !db.kuisJ.some(j => j.q === q.id && j.s === u.id && j.selesai)) : [];
+            if (w) w.replaceChildren(pola('t-jad', { hari: fd(now, { weekday: 'long', day: 'numeric', month: 'long' }), slot: S.map(j => pola('t-slot', slotData(j, u))), kosong: S.length ? '' : h === 0 || h === 6 ? 'Hari libur, tidak ada pelajaran.' : 'Tidak ada jadwal pelajaran hari ini.', adaKuis: Q.length > 0, kuis: Q.map(q => pola('t-jkuis', { id: q.id, judul: q.judul, info: `${kls(q.k).mapel} · ${q.durasi} menit · ditutup ${d(q.tutup)}`, label: kuisSiswa(q, u, now).labelMulai })) }));
+            // kuis dikerjakan langsung dari Beranda dalam layar penuh (core/kuis.js), lalu Beranda diperbarui
+            $$('[data-kq]').forEach(b => b.onclick = () => kerjakanKuis(b.dataset.kq, P.dashboard))
         },
         // bagian atas (sama untuk semua role): tanggal, sapaan, dan pesan; sisanya data khusus role
         hero = (pesan, lain) => isi(hal, { tanggal: fd(now, { weekday: 'long', day: 'numeric', month: 'long' }), sapaan: `${sp}, ${nama}`, pesan, ...lain }),
@@ -34,7 +36,7 @@ P.dashboard = () => {
         },
         kal = () => { const w = $('.slot-kal'); w.replaceChildren(calH(localStorage.getItem('cal') === '30' ? 30 : 7)); w.onclick = e => { const b = e.target.closest('[data-cn]'); if (!b) return; localStorage.setItem('cal', b.dataset.cn); w.replaceChildren(calH(+b.dataset.cn)) } },
         // Kartu pengumuman terbaru: 3 terakhir, gabungan pengumuman sekolah dari admin (umum(), tanpa kelas) dan postingan kelas pengguna -> pola #t-ann
-        ann = () => { const pn = [...umum(), ...db.forum.filter(p => lid.includes(p.k))].sort((a, b) => b.t.localeCompare(a.t)).slice(0, 3); $('.slot-ann').replaceChildren(pola('t-ann', { semua: MENU.forum[1].includes(u.r) ? 'forum.html' : 'pengumuman.html', kosong: !pn.length, daftar: pn.map(p => pola('t-ann-item', { judul: p.judul, dari: nm(p.dari), mapel: p.k ? mp(kls(p.k).mapel) : tag('Sekolah'), waktu: d(p.t), isi: p.isi })) })) };
+        ann = () => { const pn = [...umum(), ...db.forum.filter(p => lid.includes(p.k))].sort((a, b) => b.t.localeCompare(a.t)).slice(0, 3); $('.slot-ann').replaceChildren(pola('t-ann', { semua: 'forum.html', kosong: !pn.length, daftar: pn.map(p => pola('t-ann-item', { judul: p.judul, dari: nm(p.dari), mapel: p.k ? mp(kls(p.k).mapel) : tag('Sekolah'), waktu: d(p.t), isi: p.isi })) })) };
 
     const D = {
         // Siswa: apa yang harus dikerjakan, status semua tugas, nilai, dan kelasnya
@@ -83,11 +85,11 @@ P.dashboard = () => {
         // Admin: kesehatan data sekolah, pintasan kelola, dan aktivitas akun
         admin() {
             const U = db.users, K = db.classes, by = r => U.filter(x => x.r === r), S = by('siswa'), G = by('guru'), O = by('ortu'),
-                cek = [['Kelas tanpa siswa', K.filter(k => !k.members.length).length, 'kelas'], ['Siswa belum masuk kelas', S.filter(s => !K.some(k => k.members.includes(s.id))).length, 'pengguna'], ['Guru belum mengampu kelas', G.filter(g => !K.some(k => k.guru === g.id)).length, 'kelas'], ['Orang tua tanpa anak terhubung', O.filter(o => !(o.anak || []).length).length, 'pengguna'],
-                ['Siswa belum masuk rombel', S.filter(s => !rombelDari(s.id).length).length, 'rombel'], ['Rombel tanpa wali kelas', db.rombel.filter(r => r.tahun === db.set.tahun && !r.wali).length, 'rombel'], ['Permintaan reset password', U.filter(x => x.minta).length, 'pengguna']], nc = cek.filter(x => x[1]).length,
+                cek = [['Mata pelajaran tanpa siswa', K.filter(k => !k.members.length).length, 'kelas'], ['Siswa belum punya mata pelajaran', S.filter(s => !K.some(k => k.members.includes(s.id))).length, 'pengguna'], ['Guru belum mengampu mata pelajaran', G.filter(g => !K.some(k => k.guru === g.id)).length, 'kelas'], ['Orang tua tanpa anak terhubung', O.filter(o => !(o.anak || []).length).length, 'pengguna'],
+                ['Siswa belum masuk kelas', S.filter(s => !rombelDari(s.id).length).length, 'rombel'], ['Kelas tanpa wali kelas', db.rombel.filter(r => r.tahun === db.set.tahun && !r.wali).length, 'rombel'], ['Permintaan reset password', U.filter(x => x.minta).length, 'pengguna']], nc = cek.filter(x => x[1]).length,
                 log = U.filter(x => x.last).sort((a, b) => b.last.localeCompare(a.last)).slice(0, 5);
             hero(nc ? `${nc} hal pada data sekolah perlu Anda periksa.` : 'Data sekolah dalam keadaan rapi. Tidak ada yang perlu diperiksa.', {
-                nAkun: U.length + ' akun', nKelas: K.length + ' kelas terdaftar', lebihKelas: K.length > 8 ? `+${K.length - 8} kelas lainnya di menu Kelas` : '',
+                nAkun: U.length + ' akun', nKelas: K.length + ' kelas terdaftar', lebihKelas: K.length > 8 ? `+${K.length - 8} mata pelajaran lainnya di menu Mata Pelajaran` : '',
                 nMateri: db.materi.length, nTugas: db.tugas.length, nJawaban: db.kumpul.length, nPost: db.forum.length, tagCek: nc ? tag(nc + ' perlu dicek', 'terlambat-soft') : tag('Semua rapi', 'dinilai')
             });
             daftar('#a-kelas', 't-akelas', K.slice(0, 8).map(k => ({ nama: k.nama, mapel: mp(k.mapel), guru: nm(k.guru), siswa: k.members.length, materi: db.materi.filter(m => m.k === k.id).length, tugas: db.tugas.filter(t => t.k === k.id).length })));

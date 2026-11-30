@@ -23,18 +23,15 @@
             </div>
             <nav>
                 <a href="dashboard.html"><i data-ic="dashboard"></i><span>Beranda</span></a>
-                <a href="kelas.html"><i data-ic="kelas"></i><span>Kelas</span></a>
-                <a href="rombel.html"><i data-ic="rombel"></i><span>Rombel &amp; Wali Kelas</span></a>
+                <a href="rombel.html"><i data-ic="rombel"></i><span>Kelas &amp; Wali Kelas</span></a>
+                <a href="kelas.html"><i data-ic="kelas"></i><span>Mata Pelajaran</span></a>
                 <a href="jadwal.html"><i data-ic="jadwal"></i><span>Jadwal Pelajaran</span></a>
                 <a href="materi.html"><i data-ic="materi"></i><span>Materi</span></a>
-                <a href="forum.html"><i data-ic="forum"></i><span>Pengumuman &amp; Forum</span></a>
-                <a href="pengumuman.html"><i data-ic="pengumuman"></i><span>Pengumuman Sekolah</span></a>
-                <a href="tugas.html"><i data-ic="tugas"></i><span>Tugas</span></a>
-                <a href="kuis.html"><i data-ic="kuis"></i><span>Kuis &amp; Ulangan</span></a>
+                <a href="tugas.html"><i data-ic="tugas"></i><span>Tugas &amp; Kuis</span></a>
                 <a href="presensi.html"><i data-ic="presensi"></i><span>Presensi</span></a>
                 <a href="penilaian.html"><i data-ic="penilaian"></i><span>Penilaian</span></a>
-                <a href="riwayat.html"><i data-ic="riwayat"></i><span>Riwayat &amp; Nilai</span></a>
-                <a href="rapor.html"><i data-ic="rapor"></i><span>Rapor Semester</span></a>
+                <a href="forum.html"><i data-ic="forum"></i><span>Pengumuman &amp; Forum</span></a>
+                <a href="rapor.html"><i data-ic="rapor"></i><span>Rapor &amp; Nilai</span></a>
                 <a href="laporan.html"><i data-ic="laporan"></i><span>Laporan</span></a>
                 <a href="pengguna.html"><i data-ic="pengguna"></i><span>Data Pengguna</span></a>
                 <a href="data.html"><i data-ic="data"></i><span>Kelola Data</span></a>
@@ -123,11 +120,11 @@
                         </div>
                         <div class="ksec">
                             <div class="sec">
-                                <h2>Kelas saya<small>Kelas dan mata pelajaran yang Anda ikuti</small></h2>
+                                <h2>Mata pelajaran saya<small>Mata pelajaran yang Anda ikuti semester ini</small></h2>
                                 <a href="kelas.html">Lihat semua</a>
                             </div>
                             <div class="kgrid" id="s-kelas"></div>
-                            <p class="mut" data-kosong="s-kelas" hidden>Belum ada kelas. Kelas akan muncul di sini setelah Anda didaftarkan oleh guru atau admin.</p>
+                            <p class="mut" data-kosong="s-kelas" hidden>Belum ada mata pelajaran. Mata pelajaran muncul setelah admin memasukkan Anda ke kelas.</p>
                         </div>
                     </section>
 
@@ -173,7 +170,7 @@
                                             <tbody id="g-kelas"></tbody>
                                         </table>
                                     </div>
-                                    <p class="mut" data-kosong="g-kelas" hidden>Belum ada kelas. Buat kelas di menu Kelas, atau minta admin menugaskan Anda.</p>
+                                    <p class="mut" data-kosong="g-kelas" hidden>Belum ada mata pelajaran. Minta admin menugaskan Anda.</p>
                                 </div>
                             </div>
                             <div class="col">
@@ -259,7 +256,7 @@
                             <div class="col">
                                 <div>
                                     <div class="sec">
-                                        <h2>Kelas terdaftar<small>Guru pengampu dan isi tiap kelas</small></h2>
+                                        <h2>Mata pelajaran terdaftar<small>Guru pengampu dan isi tiap mata pelajaran</small></h2>
                                         <a href="kelas.html">Kelola kelas</a>
                                     </div>
                                     <div class="wrap" style="margin:0" data-berisi="a-kelas" hidden>
@@ -456,7 +453,7 @@
         </div>
     </template>
     <template id="t-jkuis">
-        <a class="row" href="kuis.html" data-attr="data-sk:k"><div><b data-teks="judul"></b><small data-teks="info"></small></div><span class="tag terkumpul" data-teks="label"></span></a>
+        <div class="row"><div><b data-teks="judul"></b><small data-teks="info"></small></div><button data-attr="data-kq:id" data-teks="label"></button></div>
     </template>
 
     <!-- ===== Pola bersama (ada di semua halaman) ===== -->
@@ -487,6 +484,7 @@
     <script src="assets/js/core/data.js"></script>
     <script src="assets/js/core/ui.js"></script>
     <script src="assets/js/core/layout.js"></script>
+    <script src="assets/js/core/kuis.js"></script>
     <script src="assets/js/pages/dashboard.js"></script>
     <script src="assets/js/main.js"></script>
 </body>

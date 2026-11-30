@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Rombel &amp; Wali Kelas | ELMA</title>
+    <title>Kelas &amp; Wali Kelas | ELMA</title>
     <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/style.css">
 </head>
@@ -23,18 +23,15 @@
             </div>
             <nav>
                 <a href="dashboard.html"><i data-ic="dashboard"></i><span>Beranda</span></a>
-                <a href="kelas.html"><i data-ic="kelas"></i><span>Kelas</span></a>
-                <a href="rombel.html"><i data-ic="rombel"></i><span>Rombel &amp; Wali Kelas</span></a>
+                <a href="rombel.html"><i data-ic="rombel"></i><span>Kelas &amp; Wali Kelas</span></a>
+                <a href="kelas.html"><i data-ic="kelas"></i><span>Mata Pelajaran</span></a>
                 <a href="jadwal.html"><i data-ic="jadwal"></i><span>Jadwal Pelajaran</span></a>
                 <a href="materi.html"><i data-ic="materi"></i><span>Materi</span></a>
-                <a href="forum.html"><i data-ic="forum"></i><span>Pengumuman &amp; Forum</span></a>
-                <a href="pengumuman.html"><i data-ic="pengumuman"></i><span>Pengumuman Sekolah</span></a>
-                <a href="tugas.html"><i data-ic="tugas"></i><span>Tugas</span></a>
-                <a href="kuis.html"><i data-ic="kuis"></i><span>Kuis &amp; Ulangan</span></a>
+                <a href="tugas.html"><i data-ic="tugas"></i><span>Tugas &amp; Kuis</span></a>
                 <a href="presensi.html"><i data-ic="presensi"></i><span>Presensi</span></a>
                 <a href="penilaian.html"><i data-ic="penilaian"></i><span>Penilaian</span></a>
-                <a href="riwayat.html"><i data-ic="riwayat"></i><span>Riwayat &amp; Nilai</span></a>
-                <a href="rapor.html"><i data-ic="rapor"></i><span>Rapor Semester</span></a>
+                <a href="forum.html"><i data-ic="forum"></i><span>Pengumuman &amp; Forum</span></a>
+                <a href="rapor.html"><i data-ic="rapor"></i><span>Rapor &amp; Nilai</span></a>
                 <a href="laporan.html"><i data-ic="laporan"></i><span>Laporan</span></a>
                 <a href="pengguna.html"><i data-ic="pengguna"></i><span>Data Pengguna</span></a>
                 <a href="data.html"><i data-ic="data"></i><span>Kelola Data</span></a>
@@ -52,7 +49,7 @@
             <!-- ===== Bar atas ===== -->
             <div class="top">
                 <button class="ib" id="mt" aria-label="Tampilkan atau sembunyikan menu" title="Tampilkan atau sembunyikan menu (Ctrl B)"><i data-ic="menu"></i></button>
-                <b class="pt"><i data-ic="rombel"></i>Rombel &amp; Wali Kelas</b>
+                <b class="pt"><i data-ic="rombel"></i>Kelas &amp; Wali Kelas</b>
                 <button class="srch" id="qs" aria-label="Cari"><i data-ic="cari"></i><span>Cari materi, tugas, atau halaman</span><kbd>Ctrl K</kbd></button>
                 <span style="flex:1"></span>
                 <button class="ib" id="dk" aria-label="Ganti tema" title="Ganti tema"><i data-ic="bulan"></i></button>
@@ -70,15 +67,15 @@
             <main>
                 <div id="c">
                     <div class="head">
-                        <h1>Rombel &amp; Wali Kelas</h1>
-                        <p>Rombongan belajar tahun ajaran <b data-teks="tahun"></b>. Siswa cukup didaftarkan sekali ke rombel, lalu semua kelas mapel rombel itu otomatis berisi siswa yang sama.</p>
+                        <h1>Kelas &amp; Wali Kelas</h1>
+                        <p>Kelas (rombongan belajar) tahun ajaran <b data-teks="tahun"></b>. Siswa cukup didaftarkan sekali ke kelas, lalu semua mata pelajaran kelas itu otomatis berisi siswa yang sama.</p>
                     </div>
-                    <button id="tb">+ Buat rombel</button>
+                    <button id="tb">+ Buat kelas</button>
 
                     <!-- Form buat/ubah rombel: nama, tingkat, wali kelas, dan anggota siswa -->
-                    <form id="f" class="box modal" role="dialog" aria-modal="true" aria-label="Rombel">
+                    <form id="f" class="box modal" role="dialog" aria-modal="true" aria-label="Kelas">
                         <input type="hidden" id="id">
-                        <label class="fl"><span>Nama rombel <i aria-hidden="true">*</i></span><input id="nama" placeholder="mis. XI IPA 1" required></label>
+                        <label class="fl"><span>Nama kelas <i aria-hidden="true">*</i></span><input id="nama" placeholder="mis. XI IPA 1" required></label>
                         <label class="fl"><span>Tingkat</span>
                             <select id="tk"><option>X</option><option>XI</option><option>XII</option></select>
                         </label>
@@ -89,14 +86,14 @@
                             <div id="swl" style="display:contents"></div>
                             <small class="mut" data-kosong="swl" hidden>Belum ada akun siswa. Buat atau impor dulu di menu Data Pengguna.</small>
                         </fieldset>
-                        <button>Simpan rombel</button>
+                        <button>Simpan kelas</button>
                         <button type="button" class="s" data-tutup>Batal</button>
                     </form>
 
                     <!-- Form tambah banyak mata pelajaran sekaligus untuk satu rombel -->
                     <form id="fm" class="box modal" role="dialog" aria-modal="true" aria-label="Tambah mata pelajaran">
                         <b id="fmj"></b>
-                        <p class="mut" style="margin:0">Centang mapel yang diajarkan, lalu pilih guru pengampunya. Satu kelas mapel dibuat untuk tiap centang dan langsung berisi semua siswa rombel ini.</p>
+                        <p class="mut" style="margin:0">Centang mapel yang diajarkan, lalu pilih guru pengampunya. Satu mata pelajaran dibuat untuk tiap centang dan langsung berisi semua siswa kelas ini.</p>
                         <label>KKM semua mapel <input type="number" id="fmk" value="75" min="1" max="100" style="width:80px"></label>
                         <div class="wrap" style="margin:0;max-height:46vh">
                             <table>
@@ -104,7 +101,7 @@
                                 <tbody id="mpl"></tbody>
                             </table>
                         </div>
-                        <button>Buat kelas mapel</button>
+                        <button>Buat mata pelajaran</button>
                         <button type="button" class="s" data-tutup>Batal</button>
                     </form>
 
@@ -112,7 +109,7 @@
                         <table>
                             <thead>
                                 <tr>
-                                    <th>Rombel</th>
+                                    <th>Kelas</th>
                                     <th>Wali kelas</th>
                                     <th>Siswa</th>
                                     <th>Mata pelajaran semester ini</th>
@@ -121,7 +118,7 @@
                             </thead>
                             <tbody id="rows"></tbody>
                             <tbody data-kosong="rows" hidden>
-                                <tr><td colspan="5">Belum ada rombel. Buat rombel, pilih siswanya, lalu tambahkan semua mata pelajaran sekaligus lewat tombol + Mapel.</td></tr>
+                                <tr><td colspan="5">Belum ada kelas. Buat kelas, pilih siswanya, lalu tambahkan semua mata pelajaran sekaligus lewat tombol + Mapel.</td></tr>
                             </tbody>
                         </table>
                     </div>

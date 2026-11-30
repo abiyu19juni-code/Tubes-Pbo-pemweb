@@ -3,7 +3,7 @@
 // Predikat menurut KKM: rentang KKM-100 dibagi tiga (C, B, A); di bawah KKM = D
 const predikat = (n, k) => { const m = kkm(k), i = (100 - m) / 3; return n == null ? null : n < m ? 'D' : n < m + i ? 'C' : n < m + 2 * i ? 'B' : 'A' };
 const PRED = { A: 'dinilai', B: 'dinilai', C: 'terkumpul', D: 'terlambat' };
-// Nilai satu siswa di satu kelas mapel
+// Nilai satu siswa di satu mata pelajaran
 const nilaiMapel = (k, s) => {
     const ts = db.tugas.filter(t => t.k === k.id), sb = db.kumpul.filter(x => x.s === s && ts.some(t => t.id === x.t)),
         tg = rata(sb.filter(x => x.nilai != null).map(n100)), qz = rata(db.kuisJ.filter(j => j.s === s && j.selesai && db.kuis.some(q => q.id === j.q && q.k === k.id)).map(j => j.skor)),
@@ -26,12 +26,12 @@ P.rapor = () => {
     if (u.r === 'guru' || u.r === 'admin') {
         const R = db.rombel.filter(r => r.tahun === T && (u.r === 'admin' || r.wali === u.id)), er = $('#rr'); let r = S.getItem('rr'); if (!R.find(x => x.id === r)) r = R[0] && R[0].id;
         er.replaceChildren(...R.map(x => new Option(x.nama, x.id, false, x.id === r))); er.hidden = R.length < 2 && u.r === 'guru'; er.onchange = () => { S.setItem('rr', er.value); S.removeItem('rw'); P.rapor() };
-        if (!R.length) return kosong(u.r === 'guru' ? 'Rapor dibuka oleh wali kelas' : 'Belum ada rombel', u.r === 'guru' ? `Anda belum menjadi wali kelas pada tahun ajaran ${T}. Nilai siswa di kelas yang Anda ampu bisa dilihat di menu Laporan.` : `Buat rombel tahun ajaran ${T} di menu Rombel & Wali Kelas, lalu rapor siswanya tampil di sini.`);
+        if (!R.length) return kosong(u.r === 'guru' ? 'Rapor dibuka oleh wali kelas' : 'Belum ada kelas', u.r === 'guru' ? `Anda belum menjadi wali kelas pada tahun ajaran ${T}. Nilai siswa di kelas yang Anda ampu bisa dilihat di menu Laporan.` : `Buat kelas tahun ajaran ${T} di menu Kelas & Wali Kelas, lalu rapor siswanya tampil di sini.`);
         L = rbl(r).members
     }
     const ew = $('#sw'); let sid = S.getItem('rw'); if (!L.includes(sid)) sid = L[0];
     if (ew) { ew.replaceChildren(...L.map(x => new Option(nm(x), x, false, x === sid))); ew.hidden = L.length < 2; ew.onchange = () => { S.setItem('rw', ew.value); P.rapor() } }
-    if (!sid) return kosong('Belum ada siswa', u.r === 'ortu' ? 'Akun Anda belum terhubung ke siswa. Hubungi admin sekolah.' : 'Rombel ini belum punya siswa.');
+    if (!sid) return kosong('Belum ada siswa', u.r === 'ortu' ? 'Akun Anda belum terhubung ke siswa. Hubungi admin sekolah.' : 'Kelas ini belum punya siswa.');
     $('#rk0').hidden = true; $('#rp').hidden = false; $$('[data-berisi="rp"]').forEach(e => e.hidden = false);
 
     // ----- isi rapor -----
@@ -51,7 +51,7 @@ P.rapor = () => {
         $('#cf').onsubmit = e => { e.preventDefault(); const v = $('#ct').value.trim(), o = { isi: v, oleh: u.id, t: new Date().toISOString() }; if (cat) Object.assign(cat, o); else db.catatan.push({ s: sid, tahun: T, sem: SM, ...o }); save(); flash('Catatan wali kelas disimpan.', 1) }
     }
     $('#ctk').onclick = () => print();
-    $('#csvr').onclick = () => unduh(`rapor-${x.n || sid}-${SM}-${T}.csv`.replace(/[^\w.-]+/g, '_'), csv([['Nama', x.n], ['NIS', x.nis || ''], ['Rombel', rb ? rb.nama : ''], ['Semester', SM + ' ' + T], [], ['Mata pelajaran', 'KKM', 'Tugas', 'Kuis', 'Nilai akhir', 'Predikat'], ...N.map(n => [n.k.mapel, kkm(n.k), n.tg ?? '', n.qz ?? '', n.akhir ?? '', predikat(n.akhir, n.k) || '']), [], ['Sakit', c.S], ['Izin', c.I], ['Tanpa keterangan', c.A], ['Catatan wali kelas', cat ? cat.isi : '']]));
+    $('#csvr').onclick = () => unduh(`rapor-${x.n || sid}-${SM}-${T}.csv`.replace(/[^\w.-]+/g, '_'), csv([['Nama', x.n], ['NIS', x.nis || ''], ['Kelas', rb ? rb.nama : ''], ['Semester', SM + ' ' + T], [], ['Mata pelajaran', 'KKM', 'Tugas', 'Kuis', 'Nilai akhir', 'Predikat'], ...N.map(n => [n.k.mapel, kkm(n.k), n.tg ?? '', n.qz ?? '', n.akhir ?? '', predikat(n.akhir, n.k) || '']), [], ['Sakit', c.S], ['Izin', c.I], ['Tanpa keterangan', c.A], ['Catatan wali kelas', cat ? cat.isi : '']]));
     // ringkasan rapor ke WhatsApp orang tua (wali kelas & admin), memakai nomor HP orang tua yang diisi admin
     const o = (u.r === 'guru' || u.r === 'admin') && ortuDari(sid).find(y => y.hp), link = o && wa(o.hp, `Yth. ${o.n}, berikut ringkasan rapor ${x.n} semester ${SM} ${T}: ` + (N.filter(n => n.akhir != null).map(n => `${n.k.mapel} ${n.akhir} (${predikat(n.akhir, n.k)})`).join(', ') || 'belum ada nilai') + `. Ketidakhadiran: sakit ${c.S}, izin ${c.I}, tanpa keterangan ${c.A}. Rapor lengkap dapat dilihat di ELMA. Terima kasih. - ${u.n}`);
     $('#war').hidden = !link; if (link) $('#war').href = link

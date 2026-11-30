@@ -23,18 +23,15 @@
             </div>
             <nav>
                 <a href="dashboard.html"><i data-ic="dashboard"></i><span>Beranda</span></a>
-                <a href="kelas.html"><i data-ic="kelas"></i><span>Kelas</span></a>
-                <a href="rombel.html"><i data-ic="rombel"></i><span>Rombel &amp; Wali Kelas</span></a>
+                <a href="rombel.html"><i data-ic="rombel"></i><span>Kelas &amp; Wali Kelas</span></a>
+                <a href="kelas.html"><i data-ic="kelas"></i><span>Mata Pelajaran</span></a>
                 <a href="jadwal.html"><i data-ic="jadwal"></i><span>Jadwal Pelajaran</span></a>
                 <a href="materi.html"><i data-ic="materi"></i><span>Materi</span></a>
-                <a href="forum.html"><i data-ic="forum"></i><span>Pengumuman &amp; Forum</span></a>
-                <a href="pengumuman.html"><i data-ic="pengumuman"></i><span>Pengumuman Sekolah</span></a>
-                <a href="tugas.html"><i data-ic="tugas"></i><span>Tugas</span></a>
-                <a href="kuis.html"><i data-ic="kuis"></i><span>Kuis &amp; Ulangan</span></a>
+                <a href="tugas.html"><i data-ic="tugas"></i><span>Tugas &amp; Kuis</span></a>
                 <a href="presensi.html"><i data-ic="presensi"></i><span>Presensi</span></a>
                 <a href="penilaian.html"><i data-ic="penilaian"></i><span>Penilaian</span></a>
-                <a href="riwayat.html"><i data-ic="riwayat"></i><span>Riwayat &amp; Nilai</span></a>
-                <a href="rapor.html"><i data-ic="rapor"></i><span>Rapor Semester</span></a>
+                <a href="forum.html"><i data-ic="forum"></i><span>Pengumuman &amp; Forum</span></a>
+                <a href="rapor.html"><i data-ic="rapor"></i><span>Rapor &amp; Nilai</span></a>
                 <a href="laporan.html"><i data-ic="laporan"></i><span>Laporan</span></a>
                 <a href="pengguna.html"><i data-ic="pengguna"></i><span>Data Pengguna</span></a>
                 <a href="data.html"><i data-ic="data"></i><span>Kelola Data</span></a>
@@ -72,12 +69,13 @@
                     <!-- Tiga tampilan: "daftar" (semua kuis kelas), "kerja" (siswa mengerjakan), "hasil" (rekap guru / skor siswa) -->
                     <section data-tampilan="daftar">
                         <div class="head">
+                            <a class="back" href="tugas.html"><i data-ic="kembali"></i>Tugas &amp; Kuis</a>
                             <h1>Kuis &amp; Ulangan</h1>
                             <p data-role="guru">Buat soal pilihan ganda dengan batas waktu. Jawaban siswa dinilai otomatis dan masuk ke rapor.</p>
                             <p data-role="siswa">Kerjakan kuis sebelum ditutup. Waktu berjalan sejak Anda menekan Mulai dan jawaban tersimpan otomatis.</p>
                         </div>
                         <select id="ks" aria-label="Pilih kelas"></select>
-                        <p data-kosong="ks" hidden>Belum ada kelas semester ini. Kelas akan muncul setelah Anda didaftarkan oleh admin.</p>
+                        <p data-kosong="ks" hidden>Belum ada mata pelajaran semester ini. Kelas akan muncul setelah Anda didaftarkan oleh admin.</p>
                         <button id="tb" data-role="guru" data-berisi="ks">+ Buat kuis</button>
                         <div class="wrap" data-berisi="ks">
                             <table>
@@ -114,20 +112,8 @@
                         <div class="kzb"><button>Simpan kuis</button> <button type="button" class="s" data-tutup>Batal</button></div>
                     </form>
 
-                    <!-- Siswa mengerjakan kuis -->
-                    <section data-tampilan="kerja" data-role="siswa" id="kr" hidden>
-                        <div class="kzh card">
-                            <div><small data-teks="mapel"></small><h1 data-teks="judul"></h1><small data-teks="info"></small></div>
-                            <div class="kzt" role="timer"><b id="tm">--:--</b><small>sisa waktu</small></div>
-                        </div>
-                        <form id="kf">
-                            <div id="ql"></div>
-                            <div class="kzk"><button>Kumpulkan jawaban</button><small class="mut" id="kp" aria-live="polite"></small></div>
-                        </form>
-                    </section>
-
-                    <!-- Hasil kuis -->
-                    <section data-tampilan="hasil" id="hs" hidden>
+                    <!-- Hasil kuis (guru). Siswa mengerjakan & melihat skornya lewat layar penuh di core/kuis.js -->
+                    <section data-tampilan="hasil" id="hs" data-role="guru" hidden>
                         <a class="back" href="kuis.html"><i data-ic="kembali"></i>Semua kuis</a>
                         <h1 data-teks="judul"></h1>
                         <p class="mut" data-teks="ringkas"></p>
@@ -141,14 +127,6 @@
                             </div>
                             <div class="sec"><h2>Analisis soal<small>Persentase siswa yang menjawab benar. Soal di bawah 50% mungkin perlu dibahas ulang.</small></h2></div>
                             <div class="list" id="an"></div>
-                        </div>
-                        <div data-role="siswa">
-                            <div class="kzs card">
-                                <b data-teks="skor"></b><small>Skor Anda</small>
-                                <span data-html="tuntas"></span>
-                            </div>
-                            <p class="mut" data-teks="ketReview"></p>
-                            <div id="rv"></div>
                         </div>
                     </section>
                 </div>
@@ -184,16 +162,6 @@
             <small class="mut">Tandai bulatan di depan pilihan yang benar.</small>
         </fieldset>
     </template>
-    <!-- satu soal saat siswa mengerjakan -->
-    <template id="t-qk">
-        <fieldset class="soal qk">
-            <legend><b data-teks="no"></b> <span data-teks="q"></span></legend>
-            <div class="opsi" data-html="opsi"></div>
-        </fieldset>
-    </template>
-    <template id="t-opsi">
-        <label class="op"><input type="radio" data-attr="name:grp; value:v; checked:on"><span data-teks="teks"></span></label>
-    </template>
     <!-- hasil per siswa (guru) -->
     <template id="t-hasil">
         <tr>
@@ -209,14 +177,6 @@
         <div class="row an2">
             <div><b data-teks="no"></b> <span data-teks="q"></span></div>
             <div class="pg"><div class="pb seen"><i data-attr="style:lebar"></i></div><small data-teks="p"></small> <span class="tag terlambat" data-jika="sulit">sulit</span></div>
-        </div>
-    </template>
-    <!-- pembahasan (siswa, setelah kuis ditutup) -->
-    <template id="t-rv">
-        <div class="soal rv" data-kelas="ok:benar">
-            <b data-teks="no"></b> <span data-teks="q"></span>
-            <small>Jawaban Anda: <span data-teks="jawab"></span></small>
-            <small>Kunci: <span data-teks="kunci"></span></small>
         </div>
     </template>
 
@@ -248,6 +208,7 @@
     <script src="assets/js/core/data.js"></script>
     <script src="assets/js/core/ui.js"></script>
     <script src="assets/js/core/layout.js"></script>
+    <script src="assets/js/core/kuis.js"></script>
     <script src="assets/js/pages/kuis.js"></script>
     <script src="assets/js/main.js"></script>
 </body>

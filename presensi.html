@@ -23,18 +23,15 @@
             </div>
             <nav>
                 <a href="dashboard.html"><i data-ic="dashboard"></i><span>Beranda</span></a>
-                <a href="kelas.html"><i data-ic="kelas"></i><span>Kelas</span></a>
-                <a href="rombel.html"><i data-ic="rombel"></i><span>Rombel &amp; Wali Kelas</span></a>
+                <a href="rombel.html"><i data-ic="rombel"></i><span>Kelas &amp; Wali Kelas</span></a>
+                <a href="kelas.html"><i data-ic="kelas"></i><span>Mata Pelajaran</span></a>
                 <a href="jadwal.html"><i data-ic="jadwal"></i><span>Jadwal Pelajaran</span></a>
                 <a href="materi.html"><i data-ic="materi"></i><span>Materi</span></a>
-                <a href="forum.html"><i data-ic="forum"></i><span>Pengumuman &amp; Forum</span></a>
-                <a href="pengumuman.html"><i data-ic="pengumuman"></i><span>Pengumuman Sekolah</span></a>
-                <a href="tugas.html"><i data-ic="tugas"></i><span>Tugas</span></a>
-                <a href="kuis.html"><i data-ic="kuis"></i><span>Kuis &amp; Ulangan</span></a>
+                <a href="tugas.html"><i data-ic="tugas"></i><span>Tugas &amp; Kuis</span></a>
                 <a href="presensi.html"><i data-ic="presensi"></i><span>Presensi</span></a>
                 <a href="penilaian.html"><i data-ic="penilaian"></i><span>Penilaian</span></a>
-                <a href="riwayat.html"><i data-ic="riwayat"></i><span>Riwayat &amp; Nilai</span></a>
-                <a href="rapor.html"><i data-ic="rapor"></i><span>Rapor Semester</span></a>
+                <a href="forum.html"><i data-ic="forum"></i><span>Pengumuman &amp; Forum</span></a>
+                <a href="rapor.html"><i data-ic="rapor"></i><span>Rapor &amp; Nilai</span></a>
                 <a href="laporan.html"><i data-ic="laporan"></i><span>Laporan</span></a>
                 <a href="pengguna.html"><i data-ic="pengguna"></i><span>Data Pengguna</span></a>
                 <a href="data.html"><i data-ic="data"></i><span>Kelola Data</span></a>
@@ -75,11 +72,11 @@
                     </div>
                     <div class="flt">
                         <select id="ak" aria-label="Pilih anak" data-role="ortu"></select>
-                        <select id="ks" aria-label="Pilih kelas"></select>
+                        <select id="ks" aria-label="Pilih mata pelajaran" data-role="guru"></select>
                     </div>
-                    <p data-kosong="ks" hidden>Belum ada kelas semester ini.</p>
-                    <!-- Ringkasan kehadiran (siswa/ortu: semua mapel semester ini; guru: kelas terpilih) -->
-                    <div class="cards" id="sum" data-berisi="ks"></div>
+                    <p data-kosong="ks" data-role="guru" hidden>Belum ada mata pelajaran semester ini.</p>
+                    <!-- Ringkasan kehadiran kelas terpilih (guru) -->
+                    <div class="cards" id="sum" data-role="guru" data-berisi="ks"></div>
 
                     <!-- ===== Guru: isi presensi per pertemuan ===== -->
                     <div data-role="guru" data-berisi="ks">
@@ -116,13 +113,16 @@
                         </div>
                     </div>
 
-                    <!-- ===== Siswa & orang tua: riwayat kehadiran di kelas terpilih ===== -->
-                    <div class="wrap" data-role="siswa ortu" data-berisi="ks">
-                        <table>
-                            <thead><tr><th>Tanggal</th><th>Pertemuan / topik</th><th>Kehadiran</th><th>Keterangan</th></tr></thead>
-                            <tbody id="ps"></tbody>
-                            <tbody data-kosong="ps" hidden><tr><td colspan="4">Belum ada presensi tercatat di kelas ini.</td></tr></tbody>
-                        </table>
+                    <!-- ===== Siswa & orang tua: rekap per mata pelajaran (kartu buka-tutup) + detail tiap pertemuan ===== -->
+                    <div class="psv" data-role="siswa ortu">
+                        <div class="psid">
+                            <div><span>Nama</span><b data-teks="nama"></b></div>
+                            <div><span>NIS</span><b data-teks="nis"></b></div>
+                        </div>
+                        <label class="psl"><span>Tahun akademik</span><select id="psm"></select></label>
+                        <h2>Mata Pelajaran</h2>
+                        <div class="pml" id="pml"></div>
+                        <p class="mut" data-kosong="pml" hidden>Belum ada mata pelajaran pada semester ini.</p>
                     </div>
                 </div>
             </main>
@@ -170,13 +170,36 @@
             <td><a class="hb s" data-jika="wa" data-attr="href:wa; aria-label:labelWa" target="_blank" rel="noopener"><i data-ic="wa"></i> WhatsApp</a><small class="mut" data-jika="!wa" data-teks="tanpaWa"></small></td>
         </tr>
     </template>
-    <template id="t-ps">
-        <tr>
-            <td data-teks="tanggal"></td>
-            <td data-teks="topik"></td>
-            <td data-html="status"></td>
-            <td data-teks="ket"></td>
-        </tr>
+    <!-- satu mata pelajaran (siswa/ortu): ringkasan buka-tutup -->
+    <template id="t-pm">
+        <details class="pmc">
+            <summary>
+                <div><b data-teks="judul"></b><small data-teks="sub"></small></div>
+                <span class="pmp" data-kelas="rendah:rendah" data-teks="persen"></span><i data-ic="bawah"></i>
+            </summary>
+            <dl class="pmd">
+                <dt>Jumlah kehadiran</dt><dd data-teks="hadir"></dd>
+                <dt>Jumlah pertemuan</dt><dd data-teks="total"></dd>
+                <dt>Sakit / izin / alpa</dt><dd data-teks="sia"></dd>
+                <dt>Persentase kehadiran</dt><dd data-teks="persen"></dd>
+            </dl>
+            <button type="button" class="pmb" data-attr="data-dp:id"><i data-ic="info"></i> Detail Pertemuan</button>
+        </details>
+    </template>
+    <!-- panel Detail Pertemuan: dari bawah layar di HP, di tengah di desktop -->
+    <template id="t-dpt">
+        <div class="qb sheet" role="dialog" aria-modal="true" aria-labelledby="dpj">
+            <div class="shh"><h2 id="dpj">Detail Pertemuan</h2><button type="button" class="ib" data-v="" aria-label="Tutup"><i data-ic="x"></i></button></div>
+            <div class="shk"><div><b data-teks="judul"></b><small data-teks="sub"></small></div><span class="pmp" data-kelas="rendah:rendah" data-teks="persen"></span></div>
+            <p class="shj" data-teks="jumlah"></p>
+            <div class="shl" data-html="isi"></div>
+        </div>
+    </template>
+    <template id="t-dpi">
+        <details class="dpi">
+            <summary><div><b data-teks="topik"></b><small data-teks="tanggal"></small></div><span data-attr="class:kls" data-teks="status"></span><i data-ic="bawah"></i></summary>
+            <p data-teks="ket"></p>
+        </details>
     </template>
 
     <!-- ===== Pola bersama (ada di semua halaman) ===== -->

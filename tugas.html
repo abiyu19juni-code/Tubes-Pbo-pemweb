@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Tugas | ELMA</title>
+    <title>Tugas &amp; Kuis | ELMA</title>
     <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/style.css">
 </head>
@@ -23,18 +23,15 @@
             </div>
             <nav>
                 <a href="dashboard.html"><i data-ic="dashboard"></i><span>Beranda</span></a>
-                <a href="kelas.html"><i data-ic="kelas"></i><span>Kelas</span></a>
-                <a href="rombel.html"><i data-ic="rombel"></i><span>Rombel &amp; Wali Kelas</span></a>
+                <a href="rombel.html"><i data-ic="rombel"></i><span>Kelas &amp; Wali Kelas</span></a>
+                <a href="kelas.html"><i data-ic="kelas"></i><span>Mata Pelajaran</span></a>
                 <a href="jadwal.html"><i data-ic="jadwal"></i><span>Jadwal Pelajaran</span></a>
                 <a href="materi.html"><i data-ic="materi"></i><span>Materi</span></a>
-                <a href="forum.html"><i data-ic="forum"></i><span>Pengumuman &amp; Forum</span></a>
-                <a href="pengumuman.html"><i data-ic="pengumuman"></i><span>Pengumuman Sekolah</span></a>
-                <a href="tugas.html"><i data-ic="tugas"></i><span>Tugas</span></a>
-                <a href="kuis.html"><i data-ic="kuis"></i><span>Kuis &amp; Ulangan</span></a>
+                <a href="tugas.html"><i data-ic="tugas"></i><span>Tugas &amp; Kuis</span></a>
                 <a href="presensi.html"><i data-ic="presensi"></i><span>Presensi</span></a>
                 <a href="penilaian.html"><i data-ic="penilaian"></i><span>Penilaian</span></a>
-                <a href="riwayat.html"><i data-ic="riwayat"></i><span>Riwayat &amp; Nilai</span></a>
-                <a href="rapor.html"><i data-ic="rapor"></i><span>Rapor Semester</span></a>
+                <a href="forum.html"><i data-ic="forum"></i><span>Pengumuman &amp; Forum</span></a>
+                <a href="rapor.html"><i data-ic="rapor"></i><span>Rapor &amp; Nilai</span></a>
                 <a href="laporan.html"><i data-ic="laporan"></i><span>Laporan</span></a>
                 <a href="pengguna.html"><i data-ic="pengguna"></i><span>Data Pengguna</span></a>
                 <a href="data.html"><i data-ic="data"></i><span>Kelola Data</span></a>
@@ -52,7 +49,7 @@
             <!-- ===== Bar atas ===== -->
             <div class="top">
                 <button class="ib" id="mt" aria-label="Tampilkan atau sembunyikan menu" title="Tampilkan atau sembunyikan menu (Ctrl B)"><i data-ic="menu"></i></button>
-                <b class="pt"><i data-ic="tugas"></i>Tugas</b>
+                <b class="pt"><i data-ic="tugas"></i>Tugas &amp; Kuis</b>
                 <button class="srch" id="qs" aria-label="Cari"><i data-ic="cari"></i><span>Cari materi, tugas, atau halaman</span><kbd>Ctrl K</kbd></button>
                 <span style="flex:1"></span>
                 <button class="ib" id="dk" aria-label="Ganti tema" title="Ganti tema"><i data-ic="bulan"></i></button>
@@ -69,14 +66,23 @@
             <!-- ===== Isi halaman ===== -->
             <main>
                 <div id="c">
-                    <h1>Tugas</h1>
+                    <div class="head">
+                        <h1>Tugas &amp; Kuis</h1>
+                        <p data-role="siswa">Semua tugas dan kuis Anda dalam satu daftar. Yang perlu dikerjakan tampil paling atas, urut dari tenggat terdekat.</p>
+                        <p data-role="guru">Kelola tugas dan kuis tiap mata pelajaran. Nilai tugas diberikan di menu Penilaian; kuis dinilai otomatis.</p>
+                    </div>
 
-                    <!-- Pemilih kelas: daftar kelas diisi oleh selK() -->
-                    <select id="ks" aria-label="Pilih kelas"></select>
-                    <p data-kosong="ks" hidden>Belum ada kelas. Kelas akan muncul di sini setelah Anda didaftarkan oleh guru atau admin.</p>
+                    <!-- Filter: mata pelajaran (siswa boleh "semua"), jenis, dan status -->
+                    <div class="flt">
+                        <select id="ks" aria-label="Pilih mata pelajaran"></select>
+                        <select id="fk" aria-label="Saring jenis"><option value="">Tugas &amp; kuis</option><option value="tugas">Tugas saja</option><option value="kuis">Kuis saja</option></select>
+                        <select id="fst" aria-label="Saring status" data-role="siswa"><option value="">Semua status</option><option value="belum">Perlu dikerjakan</option><option value="selesai">Sudah selesai</option></select>
+                        <button data-buka="f" data-role="guru" data-berisi="ks">+ Buat tugas</button>
+                        <button class="s" id="bq" data-role="guru" data-berisi="ks">+ Buat kuis</button>
+                    </div>
+                    <p data-kosong="ks" hidden>Belum ada mata pelajaran. Mata pelajaran muncul setelah admin memasukkan Anda ke kelas.</p>
 
                     <!-- Form buat/ubah tugas (khusus guru), tampil sebagai pop-up -->
-                    <button data-buka="f" data-role="guru" data-berisi="ks">+ Buat tugas</button>
                     <form id="f" class="box modal" role="dialog" aria-modal="true" aria-label="Buat tugas" data-role="guru">
                         <input type="hidden" id="id">
                         <label class="fl"><span>Judul tugas <i aria-hidden="true">*</i></span><input id="j" required></label>
@@ -97,16 +103,16 @@
                         <table>
                             <thead>
                                 <tr>
-                                    <th>Tugas</th>
+                                    <th>Tugas / kuis</th>
                                     <th>Tenggat</th>
-                                    <th data-role="guru">Pengumpulan</th>
+                                    <th data-role="guru">Dikerjakan</th>
                                     <th data-role="siswa">Status</th>
                                     <th>Aksi</th>
                                 </tr>
                             </thead>
                             <tbody id="rows"></tbody>
                             <tbody data-kosong="rows" hidden>
-                                <tr><td colspan="4">Belum ada tugas. Tugas dari guru akan muncul di sini.</td></tr>
+                                <tr><td colspan="4">Tidak ada tugas atau kuis yang cocok dengan filter.</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -133,7 +139,7 @@
     <template id="t-tugas">
         <tr>
             <td>
-                <b data-teks="judul"></b><br><span data-teks="desk"></span>
+                <b data-teks="judul"></b> <span class="tag">Tugas</span> <span data-html="mapel"></span><br><span data-teks="desk"></span>
                 <span data-jika="file"><br><a class="att" href="#" data-attr="data-o:id; data-fn:file" title="Buka berkas soal"><i data-ic="materi"></i><span data-teks="file"></span></a></span>
             </td>
             <td data-teks="tenggat"></td>
@@ -143,6 +149,19 @@
                 <span class="tag dinilai" data-jika="dinilai">Sudah dinilai</span>
                 <button class="s" data-jika="bisaKom" data-attr="data-km:kid" data-teks="labelKom"></button>
                 <button data-jika="bisaKumpul" data-attr="data-u:id" data-teks="labelKumpul"></button>
+            </td>
+        </tr>
+    </template>
+    <!-- satu kuis di daftar gabungan; siswa mengerjakan langsung di layar penuh (core/kuis.js), guru mengelola di halaman Kuis -->
+    <template id="t-kq">
+        <tr>
+            <td><b data-teks="judul"></b> <span class="tag terkumpul">Kuis</span> <span data-html="mapel"></span><br><span class="mut" data-teks="info"></span></td>
+            <td data-teks="tenggat"></td>
+            <td data-html="status"></td>
+            <td>
+                <span data-jika="guru"><button class="s" data-attr="data-qa:aksiH">Hasil</button> <button class="s" data-attr="data-qa:aksiE">Ubah</button></span>
+                <button data-jika="bisaMulai" data-attr="data-kq:id" data-teks="labelMulai"></button>
+                <button class="s" data-jika="bisaHasil" data-attr="data-kh:id">Lihat hasil</button>
             </td>
         </tr>
     </template>
@@ -190,6 +209,7 @@
     <script src="assets/js/core/data.js"></script>
     <script src="assets/js/core/ui.js"></script>
     <script src="assets/js/core/layout.js"></script>
+    <script src="assets/js/core/kuis.js"></script>
     <script src="assets/js/pages/tugas.js"></script>
     <script src="assets/js/main.js"></script>
 </body>

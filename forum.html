@@ -23,18 +23,15 @@
             </div>
             <nav>
                 <a href="dashboard.html"><i data-ic="dashboard"></i><span>Beranda</span></a>
-                <a href="kelas.html"><i data-ic="kelas"></i><span>Kelas</span></a>
-                <a href="rombel.html"><i data-ic="rombel"></i><span>Rombel &amp; Wali Kelas</span></a>
+                <a href="rombel.html"><i data-ic="rombel"></i><span>Kelas &amp; Wali Kelas</span></a>
+                <a href="kelas.html"><i data-ic="kelas"></i><span>Mata Pelajaran</span></a>
                 <a href="jadwal.html"><i data-ic="jadwal"></i><span>Jadwal Pelajaran</span></a>
                 <a href="materi.html"><i data-ic="materi"></i><span>Materi</span></a>
-                <a href="forum.html"><i data-ic="forum"></i><span>Pengumuman &amp; Forum</span></a>
-                <a href="pengumuman.html"><i data-ic="pengumuman"></i><span>Pengumuman Sekolah</span></a>
-                <a href="tugas.html"><i data-ic="tugas"></i><span>Tugas</span></a>
-                <a href="kuis.html"><i data-ic="kuis"></i><span>Kuis &amp; Ulangan</span></a>
+                <a href="tugas.html"><i data-ic="tugas"></i><span>Tugas &amp; Kuis</span></a>
                 <a href="presensi.html"><i data-ic="presensi"></i><span>Presensi</span></a>
                 <a href="penilaian.html"><i data-ic="penilaian"></i><span>Penilaian</span></a>
-                <a href="riwayat.html"><i data-ic="riwayat"></i><span>Riwayat &amp; Nilai</span></a>
-                <a href="rapor.html"><i data-ic="rapor"></i><span>Rapor Semester</span></a>
+                <a href="forum.html"><i data-ic="forum"></i><span>Pengumuman &amp; Forum</span></a>
+                <a href="rapor.html"><i data-ic="rapor"></i><span>Rapor &amp; Nilai</span></a>
                 <a href="laporan.html"><i data-ic="laporan"></i><span>Laporan</span></a>
                 <a href="pengguna.html"><i data-ic="pengguna"></i><span>Data Pengguna</span></a>
                 <a href="data.html"><i data-ic="data"></i><span>Kelola Data</span></a>
@@ -69,36 +66,48 @@
             <!-- ===== Isi halaman ===== -->
             <main>
                 <div id="c">
-                    <h1>Pengumuman &amp; Forum Diskusi</h1>
-
-                    <!-- Pengumuman sekolah dari admin: 3 terbaru, selengkapnya di pengumuman.html. Hilang bila belum ada -->
-                    <div data-berisi="ums" hidden>
-                        <div class="sec"><h2>Pengumuman sekolah</h2><a href="pengumuman.html">Lihat semua</a></div>
-                        <div id="ums"></div>
-                        <h2>Postingan kelas</h2>
+                    <div class="head">
+                        <h1>Pengumuman &amp; Forum</h1>
+                        <p data-teks="ket"></p>
+                    </div>
+                    <!-- Filter: sumber (sekolah / mata pelajaran), jenis, dan kata kunci -->
+                    <div class="flt">
+                        <select id="fs" aria-label="Saring sumber"></select>
+                        <select id="fj" aria-label="Saring jenis">
+                            <option value="">Semua jenis</option>
+                            <option value="pengumuman">Pengumuman</option>
+                            <option value="diskusi">Diskusi</option>
+                        </select>
+                        <input id="fq" type="search" placeholder="Cari judul atau isi..." aria-label="Cari postingan" style="flex:1;min-width:200px">
+                        <button id="tb" data-role="siswa guru admin">+ Buat postingan</button>
                     </div>
 
-                    <select id="ks" aria-label="Pilih kelas"></select>
-                    <p data-kosong="ks" hidden>Belum ada kelas. Kelas akan muncul di sini setelah Anda didaftarkan oleh guru atau admin.</p>
-
-                    <!-- Form buat postingan: guru bisa memilih jenis, siswa selalu "diskusi" -->
-                    <button data-buka="f" data-berisi="ks">+ Buat postingan</button>
-                    <form id="f" class="box modal" role="dialog" aria-modal="true" aria-label="Buat postingan">
-                        <label class="fl"><span>Judul <i aria-hidden="true">*</i></span><input id="j" required></label>
-                        <label class="fl"><span>Isi <i aria-hidden="true">*</i></span><textarea id="i" required></textarea></label>
-                        <label class="fl" data-role="guru"><span>Jenis postingan</span>
+                    <!-- Form buat postingan: admin bisa mengirim pengumuman sekolah; guru memilih jenis; siswa selalu "diskusi" -->
+                    <form id="f" class="box modal" role="dialog" aria-modal="true" aria-label="Buat postingan" data-role="siswa guru admin">
+                        <label class="fl"><span>Kirim ke</span><select id="tj"></select></label>
+                        <label class="fl" id="unw"><span>Ditujukan untuk</span>
+                            <select id="un">
+                                <option value="semua">Semua (siswa, guru, dan orang tua)</option>
+                                <option value="siswa">Siswa</option>
+                                <option value="guru">Guru</option>
+                                <option value="ortu">Orang tua</option>
+                            </select>
+                        </label>
+                        <label class="fl" id="tpw"><span>Jenis postingan</span>
                             <select id="tp">
                                 <option value="pengumuman">Pengumuman</option>
                                 <option value="diskusi">Diskusi</option>
                             </select>
                         </label>
+                        <label class="fl"><span>Judul <i aria-hidden="true">*</i></span><input id="j" maxlength="150" required></label>
+                        <label class="fl"><span>Isi <i aria-hidden="true">*</i></span><textarea id="i" maxlength="5000" required></textarea></label>
                         <button>Kirim</button>
                         <button type="button" class="s" data-tutup>Batal</button>
                     </form>
 
-                    <!-- Daftar postingan: diisi dari pola #t-post, balasannya dari #t-balas -->
+                    <!-- Daftar gabungan pengumuman sekolah + postingan mata pelajaran: pola #t-post, balasan #t-balas -->
                     <div id="posts"></div>
-                    <p data-kosong="posts" hidden>Belum ada postingan. Mulai diskusi lewat tombol Buat postingan.</p>
+                    <p class="mut" data-kosong="posts" hidden>Tidak ada postingan yang cocok. Ubah filter atau kata kunci di atas.</p>
                 </div>
             </main>
         </div>
@@ -106,24 +115,17 @@
 
     <!-- ===== Pola (template) khusus halaman ini: digandakan oleh JavaScript untuk tiap data ===== -->
     <template id="t-post">
-        <div class="post">
-            <b data-teks="judul"></b> <span class="tag" data-teks="tipe"></span><br>
-            <span data-teks="isi"></span><br>
+        <div class="post" data-kelas="sk:sekolah">
+            <div class="ph2"><b data-teks="judul"></b> <span data-html="label"></span></div>
+            <span style="white-space:pre-line" data-teks="isi"></span><br>
             <small data-teks="info"></small>
-            <!-- tombol hapus: pemilik postingan atau guru kelas ini -->
-            <div data-jika="bisaHapus"><button class="d" data-attr="data-d:id">Hapus</button></div>
+            <!-- tombol hapus: pemilik postingan, guru mapel ini, atau admin -->
+            <div data-jika="bisaHapus"><button class="d" data-attr="data-d:id; data-sk:skId">Hapus</button></div>
             <div style="display:contents" data-html="balasan"></div>
-            <form class="rf" data-attr="data-p:id">
+            <form class="rf" data-jika="bisaBalas" data-attr="data-p:id">
                 <input placeholder="Tulis balasan..." data-attr="aria-label:labelBalas" maxlength="1000" required>
                 <button>Balas</button>
             </form>
-        </div>
-    </template>
-    <template id="t-umum">
-        <div class="post">
-            <b data-teks="judul"></b> <span class="tag">Sekolah</span><br>
-            <span style="white-space:pre-line" data-teks="isi"></span><br>
-            <small data-teks="info"></small>
         </div>
     </template>
     <template id="t-balas">

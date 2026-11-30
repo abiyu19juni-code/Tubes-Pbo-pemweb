@@ -9,7 +9,7 @@ localStorage.removeItem('lms_db_v1');// data dummy versi lama
 const semIni = () => { const n = new Date(), y = n.getFullYear(), g = n.getMonth() >= 6; return { tahun: g ? `${y}/${y + 1}` : `${y - 1}/${y}`, sem: g ? 'Ganjil' : 'Genap' } };
 const empty = () => ({
     users: [{ id: 'a1', u: 'admin', p: 'admin123', n: 'Admin Sekolah', r: 'admin' }], classes: [], materi: [], tugas: [], kumpul: [], forum: [], notif: [], pengumuman: [],
-    // rombel = rombongan belajar (mis. XI IPA 1) dengan wali kelas; kelas mapel yang terhubung ke rombel otomatis berisi siswa rombel itu
+    // rombel = rombongan belajar (mis. XI IPA 1) dengan wali kelas; mata pelajaran yang terhubung ke rombel otomatis berisi siswa rombel itu
     rombel: [], kuis: [], kuisJ: [], presensi: [], jadwal: [], catatan: [], set: semIni()
 });
 // Format berkas yang diterima di seluruh website (materi, lampiran soal, jawaban siswa)
@@ -23,7 +23,7 @@ const openF = async (id, name) => { try { const b = await fget(id); if (!b) retu
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
 const db = JSON.parse(localStorage.getItem(K) || 'null') || empty();
 { const E = empty(); for (const k in E) db[k] ??= E[k] }// data lama belum punya daftar fitur baru (pengumuman, rombel, kuis, presensi, dst.)
-// Kelas mapel milik semester aktif. Kelas lama tanpa tahun/semester dianggap aktif.
+// Mata pelajaran milik semester aktif. Kelas lama tanpa tahun/semester dianggap aktif.
 const aktif = k => (k.tahun || db.set.tahun) === db.set.tahun && (k.sem || db.set.sem) === db.set.sem;
 const save = () => localStorage.setItem(K, JSON.stringify(db));
 const me = () => JSON.parse(sessionStorage.getItem('me') || 'null');
