@@ -37,15 +37,36 @@ function selK(l = myK()) {
     $$('[data-kosong="ks"]').forEach(p => p.hidden = l.length > 0); $$('[data-berisi="ks"]').forEach(p => p.hidden = !l.length);
     return { c: k }
 }
-function sbt() { const m = matchMedia('(max-width:860px)').matches, a = $('.app'); if (m) $('#sd').classList.toggle('open'); else { a.classList.toggle('hide'); localStorage.setItem('sb', a.classList.contains('hide') ? '1' : '0') } }
+const menuHP = matchMedia('(max-width:860px)');
+function segarSidebar() {
+    const sd = $('#sd'), tombol = $('#mt');
+    const terbuka = menuHP.matches ? sd.classList.contains('open') : !$('.app').classList.contains('hide');
+    if (!terbuka && sd.contains(document.activeElement)) tombol.focus();
+    sd.inert = !terbuka;
+    tombol.setAttribute('aria-expanded', String(terbuka))
+}
+function sbt() {
+    const sd = $('#sd'), app = $('.app');
+    if (menuHP.matches) {
+        const terbuka = sd.classList.toggle('open');
+        segarSidebar();
+        if (terbuka) ($('nav a.on', sd) || $('nav a', sd)).focus({ preventScroll: true });
+        else $('#mt').focus();
+    } else {
+        app.classList.toggle('hide');
+        localStorage.setItem('sb', app.classList.contains('hide') ? '1' : '0');
+        segarSidebar()
+    }
+}
 function qk() {
     const u = me(), ks = myK().map(k => k.id), ok = p => MENU[p][1].includes(u.r), go = (p, k) => () => { if (k) sessionStorage.setItem('k', k); location = p + '.html' },
     items = [...Object.entries(MENU).filter(([k, v]) => v[1].includes(u.r)).map(([k, v]) => ({ t: v[0], s: 'Halaman', i: k, go: go(k) })), ...(ok('kelas') ? myK().map(k => ({ t: k.nama + ' - ' + k.mapel, s: 'Kelas', i: 'kelas', go: () => { location = 'kelas.html' + (u.r === 'admin' ? '' : '?k=' + encodeURIComponent(k.id)) } })) : []), ...(ok('materi') ? db.materi.filter(m => ks.includes(m.k)).map(m => ({ t: m.judul, s: 'Materi', i: 'materi', go: go('materi', m.k) })) : []), ...(ok('tugas') ? db.tugas.filter(t => ks.includes(t.k)).map(t => ({ t: t.judul, s: 'Tugas', i: 'tugas', go: go('tugas', t.k) })) : []), ...(ok('forum') ? db.forum.filter(p => ks.includes(p.k)).map(p => ({ t: p.judul, s: 'Pengumuman', i: 'forum', go: go('forum', p.k) })) : []), ...(ok('kuis') ? db.kuis.filter(q => ks.includes(q.k)).map(q => ({ t: q.judul, s: 'Kuis', i: 'kuis', go: go('kuis', q.k) })) : []), ...umum().map(p => ({ t: p.judul, s: 'Pengumuman sekolah', i: 'pengumuman', go: go('forum') }))];
     const o = document.createElement('div'); o.className = 'qo'; o.append(pola('t-cari')); document.body.appendChild(o);
+    const tutup = () => { o.remove(); lepas() }, lepas = trap(o, tutup);
     const q = $('#qq', o), r = $('#qr', o); let cur = [], sel = 0;
     const draw = () => { const v = q.value.trim().toLowerCase(); cur = items.filter(x => v ? x.t.toLowerCase().includes(v) || x.s.toLowerCase().includes(v) : x.s === 'Halaman').slice(0, 8); sel = 0; daftar(r, 't-cari-baris', cur.map((x, i) => ({ ikon: x.i, t: x.t, s: x.s, i, aktif: !i }))); $('#qv', o).textContent = q.value; $$('.qrow', r).forEach(b => b.onclick = () => cur[b.dataset.i].go()) };
-    q.oninput = draw; o.onclick = e => { if (e.target === o) o.remove() };
-    q.onkeydown = e => { if (e.key === 'Escape') o.remove(); else if (e.key === 'Enter' && cur[sel]) cur[sel].go(); else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && cur.length) { e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + cur.length) % cur.length; $$('.qrow', r).forEach((b, i) => b.classList.toggle('on', i === sel)) } }; draw(); q.focus()
+    q.oninput = draw; o.onclick = e => { if (e.target === o) tutup() };
+    q.onkeydown = e => { if (e.key === 'Enter' && cur[sel]) cur[sel].go(); else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && cur.length) { e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + cur.length) % cur.length; $$('.qrow', r).forEach((b, i) => b.classList.toggle('on', i === sel)) } }; draw(); q.focus()
 }
 // Pengingat tenggat (SRS fitur 10): sekali per tugas, saat tenggat <= 24 jam lagi dan belum dikumpulkan
 const remind = () => {
@@ -73,9 +94,21 @@ function shell() {
         $('.mel').classList.toggle('on', PAGE === 'profil'); isi(document.body); pasangModal();
         $('#dk').onclick = () => { const go = () => { const v = document.documentElement.dataset.th === 'dark' ? '' : 'dark'; document.documentElement.dataset.th = v; localStorage.setItem('th', v) }; document.startViewTransition ? document.startViewTransition(go) : go() };
         $('#out').onclick = () => { sessionStorage.clear(); sessionStorage.setItem('msg', 'Anda telah keluar. Sampai jumpa lagi.'); document.body.classList.add('leave'); setTimeout(() => location.replace('index.html'), 200) };
-        $('#mt').onclick = sbt; if (localStorage.getItem('sb') === '1') $('.app').classList.add('hide'); $('#qs').onclick = qk;
+        const tombolMenu = $('#mt');
+        tombolMenu.onclick = sbt; tombolMenu.setAttribute('aria-controls', 'sd');
+        if (localStorage.getItem('sb') === '1') $('.app').classList.add('hide');
+        segarSidebar();
+        menuHP.addEventListener('change', () => { $('#sd').classList.remove('open'); segarSidebar() });
+        $('#qs').onclick = qk;
         if ($('#bl')) { $('#bl').onclick = e => { e.stopPropagation(); const p = $('#pp'); p.hidden = !p.hidden; $('#bl').setAttribute('aria-expanded', !p.hidden) }; $('#pp').onclick = e => e.stopPropagation(); $('#mr').onclick = () => { db.notif.filter(x => x.to === u.id).forEach(x => x.baca = true); save(); shell(); P[PAGE]() } }
-        document.onclick = () => { const p = $('#pp'); if (p) p.hidden = true }; document.onkeydown = e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!$('.qo')) qk() } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') { e.preventDefault(); sbt() } }
+        document.onclick = () => { const p = $('#pp'); if (p) p.hidden = true };
+        document.onkeydown = e => {
+            if (e.key === 'Escape' && menuHP.matches && $('#sd').classList.contains('open')) { e.preventDefault(); sbt(); return }
+            if (!e.ctrlKey && !e.metaKey) return;
+            const tombol = e.key.toLowerCase();
+            if (tombol === 'k') { e.preventDefault(); if (!$('.qo')) qk() }
+            else if (tombol === 'b') { e.preventDefault(); if (!$('.qo') && !$('.modal.show') && !$('.kzo')) sbt() }
+        }
     }
     isi($('#sd'), { id: u.id, inisial: u.n[0], nama: u.n, peran: u.r === 'ortu' ? 'orang tua' : u.r, nn }); isi($('.top'), { nn });
     $('.ws small').textContent = `Tahun ajaran ${db.set.tahun} · Semester ${db.set.sem}`;
