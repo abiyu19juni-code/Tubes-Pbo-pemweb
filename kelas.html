@@ -91,6 +91,7 @@
                             <select id="fsm" aria-label="Saring semester"></select>
                             <input id="fq" type="search" placeholder="Cari mata pelajaran..." aria-label="Cari mata pelajaran" style="flex:1;min-width:180px">
                             <small class="mut" id="fjm"></small>
+                            <button class="d" id="hb" hidden>Hapus terpilih</button>
                         </div>
                         <form id="f" class="box modal" role="dialog" aria-modal="true" aria-label="Mata pelajaran" data-role="admin">
                             <input type="hidden" id="id">
@@ -119,6 +120,7 @@
                             <table class="kt">
                                 <thead>
                                     <tr>
+                                        <th class="cb0" data-role="admin"><input type="checkbox" id="pa" aria-label="Pilih semua mata pelajaran yang tampil"></th>
                                         <th>Kelas</th>
                                         <th>Mapel</th>
                                         <th>Guru</th>
@@ -129,7 +131,7 @@
                                 </thead>
                                 <tbody id="rows"></tbody>
                                 <tbody data-kosong="rows" hidden>
-                                    <tr><td colspan="6">Tidak ada mata pelajaran yang cocok. Ubah filter di atas, atau tambah mata pelajaran baru.</td></tr>
+                                    <tr><td colspan="7">Tidak ada mata pelajaran yang cocok. Ubah filter di atas, atau tambah mata pelajaran baru.</td></tr>
                                 </tbody>
                             </table>
                         </div>
@@ -267,10 +269,11 @@
     <!-- baris tabel kelola kelas -->
     <template id="t-kelas">
         <tr>
-            <td><a data-jika="link" data-attr="href:link" title="Masuk ke kelas ini" data-teks="nama"></a><span data-jika="!link" data-teks="nama"></span></td>
+            <td class="cb0" data-jika="admin"><input type="checkbox" data-attr="data-pk:id; aria-label:labelPilih"></td>
+            <td class="nw"><a data-jika="link" data-attr="href:link" title="Masuk ke kelas ini" data-teks="nama"></a><span data-jika="!link" data-teks="nama"></span></td>
             <td data-teks="mapel"></td>
             <td data-teks="guru"></td>
-            <td><span data-teks="tahun"></span> <span class="tag dinilai" data-jika="aktif">aktif</span><br><small class="mut" data-teks="kkm"></small></td>
+            <td class="nw"><span data-teks="tahun"></span> <span class="tag dinilai" data-jika="aktif">aktif</span><br><small class="mut" data-teks="kkm"></small></td>
             <td><div class="mb" data-html="anggota"></div></td>
             <td>
                 <a class="hb" data-jika="link" data-attr="href:link">Masuk</a>
