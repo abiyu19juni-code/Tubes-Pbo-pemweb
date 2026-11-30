@@ -3,6 +3,16 @@
 // Predikat menurut KKM: rentang KKM-100 dibagi tiga (C, B, A); di bawah KKM = D
 const predikat = (n, k) => { const m = kkm(k), i = (100 - m) / 3; return n == null ? null : n < m ? 'D' : n < m + i ? 'C' : n < m + 2 * i ? 'B' : 'A' };
 const PRED = { A: 'dinilai', B: 'dinilai', C: 'terkumpul', D: 'terlambat' };
+const tabelRapor = $('.rap-tabel'), petunjukRapor = $('.rap-geser');
+const cekLebarRapor = () => {
+    const bisaGeser = tabelRapor.scrollWidth > tabelRapor.clientWidth;
+    petunjukRapor.hidden = !bisaGeser || !$('#rows').children.length;
+    if (bisaGeser) tabelRapor.tabIndex = 0;
+    else tabelRapor.removeAttribute('tabindex')
+};
+const ukuranRapor = new ResizeObserver(cekLebarRapor);
+ukuranRapor.observe(tabelRapor);
+ukuranRapor.observe($('table', tabelRapor));
 // Nilai satu siswa di satu mata pelajaran
 const nilaiMapel = (k, s) => {
     const ts = db.tugas.filter(t => t.k === k.id), sb = db.kumpul.filter(x => x.s === s && ts.some(t => t.id === x.t)),
@@ -46,6 +56,8 @@ P.rapor = () => {
         catatan: cat && cat.isi ? cat.isi : 'Belum ada catatan dari wali kelas.', bisaCatat
     });
     daftar('#rows', 't-rapor', N.map((n, i) => { const p = predikat(n.akhir, n.k); return { no: i + 1, mapel: n.k.mapel, guru: nm(n.k.guru), kkm: kkm(n.k), tugas: n.tg ?? '-', kuis: n.qz ?? '-', akhir: n.akhir ?? '-', predikat: p ? tag(p, PRED[p]) : '-', tuntas: n.akhir == null ? 'belum ada nilai' : tuntas(n.akhir, n.k), bolong: n.bolong ? n.bolong + ' tugas tidak dikumpulkan' : '' } }));
+    tabelRapor.scrollLeft = 0;
+    cekLebarRapor();
     if (bisaCatat) {
         $('#ct').value = cat ? cat.isi : '';
         $('#cf').onsubmit = e => { e.preventDefault(); const v = $('#ct').value.trim(), o = { isi: v, oleh: u.id, t: new Date().toISOString() }; if (cat) Object.assign(cat, o); else db.catatan.push({ s: sid, tahun: T, sem: SM, ...o }); save(); flash('Catatan wali kelas disimpan.', 1) }
