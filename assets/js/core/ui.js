@@ -5,7 +5,7 @@ const reveal = () => $$('.chart,.pb').forEach(e => io ? io.observe(e) : e.classL
 // Kurung fokus Tab di dalam el dan panggil tutup() saat Escape; mengembalikan fungsi pelepas yang memulihkan fokus semula
 // Didengarkan di dokumen (bukan di el) supaya Esc tetap bekerja saat fokus lepas ke area kosong; hanya dialog teratas yang aktif,
 // dan dialog yang elemennya sudah hilang karena halaman dirender ulang dibuang dari tumpukan
-const TR = []; document.addEventListener('keydown', e => { while (TR.length && !TR[TR.length - 1].el.isConnected) TR.pop(); const t = TR[TR.length - 1]; if (t && e.target.id !== 'qq') t.k(e) }, true);
+const TR = []; document.addEventListener('keydown', e => { while (TR.length && !TR[TR.length - 1].el.isConnected) TR.pop(); const t = TR[TR.length - 1]; if (t) t.k(e) }, true);
 const trap = (el, tutup) => {
     const prev = document.activeElement, t = {
         el, k: e => {
