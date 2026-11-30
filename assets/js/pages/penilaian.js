@@ -1,18 +1,43 @@
-/* Halaman Penilaian: guru memberi nilai dan umpan balik. Tampilannya ada di penilaian.html */
-/* 9 Penilaian */
+/* Halaman Penilaian: guru memberi nilai dan umpan balik (satu per satu atau sekaligus), membuka jawaban, dan berkomentar. Tampilannya ada di penilaian.html */
+// Simpan nilai satu jawaban lalu kabari siswa dan orang tuanya
+const beriNilai = (x, t, v, fb) => {
+    const baru = x.nilai !== +v; x.nilai = +v; x.fb = fb; x.st = 'sudah dinilai';
+    if (baru) { notify(x.s, `Nilai tugas "${t.judul}": ${x.nilai}`, 'riwayat'); ortuDari(x.s).forEach(o => notify(o.id, `${nm(x.s)} mendapat nilai ${x.nilai} untuk "${t.judul}"`, 'riwayat')) }
+};
 P.penilaian = () => {
-    const l = myK().map(k => k.id), ts = db.tugas.filter(t => l.includes(t.k)), sel = $('#ts'); let tid = sessionStorage.getItem('t'); if (!ts.find(t => t.id === tid)) tid = ts[0] && ts[0].id; const t = ts.find(x => x.id === tid), ks = db.kumpul.filter(k => k.t === tid);
-    // Pemilih tugas dan batas nilai di kepala tabel
-    sel.replaceChildren(...ts.map(x => new Option(x.judul, x.id, false, x.id === tid))); sel.hidden = !ts.length; $$('[data-kosong="ts"]').forEach(e => e.hidden = ts.length > 0); $('#mx').textContent = t ? t.max : 100;
-    // Data tiap jawaban -> pola #t-nilai
-    daftar('#rows', 't-nilai', ks.map(k => ({ id: k.id, siswa: nm(k.s), file: k.file, waktu: d(k.waktu), status: statK(k), max: t.max, nilai: k.nilai, fb: k.fb, labelNilai: 'Nilai untuk ' + nm(k.s), labelFb: 'Umpan balik untuk ' + nm(k.s) })));
+    const l = myK(), ts = db.tugas.filter(t => l.some(k => k.id === t.k)), sel = $('#ts'), kls = t => l.find(k => k.id === t.k);
+    let tid = sessionStorage.getItem('t'); if (!ts.find(t => t.id === tid)) tid = ts[0] && ts[0].id; const t = ts.find(x => x.id === tid);
+    // Pemilih tugas (dengan nama kelasnya, karena satu guru bisa punya tugas berjudul sama di beberapa rombel)
+    sel.replaceChildren(...ts.map(x => new Option(`${x.judul} · ${kls(x).mapel} ${kls(x).nama}`, x.id, false, x.id === tid))); sel.hidden = !ts.length; $$('[data-kosong="ts"]').forEach(e => e.hidden = ts.length > 0); $$('[data-berisi="ts"]').forEach(e => e.hidden = !ts.length);
     sel.onchange = e => { sessionStorage.setItem('t', e.target.value); P.penilaian() };
+    $('#mx').textContent = t ? t.max : 100;
+    if (!t) { daftar('#rows', 't-nilai', []); $('#rk').textContent = ''; $('#blmc').hidden = true; return }
+    const k = kls(t), ks = db.kumpul.filter(x => x.t === tid).sort((a, b) => nm(a.s).localeCompare(nm(b.s))), dn = ks.filter(x => x.nilai != null);
+    $('#rk').textContent = `Tenggat ${d(t.tenggat)} · ${ks.length} dari ${k.members.length} siswa mengumpulkan · ${dn.length} sudah dinilai` + (dn.length ? ` · rata-rata ${rata(dn.map(n100))} (skala 100, KKM ${kkm(k)})` : '');
+    // Data tiap jawaban -> pola #t-nilai
+    daftar('#rows', 't-nilai', ks.map(x => ({ id: x.id, siswa: nm(x.s), file: x.file, teks: x.teks, link: x.link, waktu: d(x.waktu), status: statK(x), max: t.max, nilai: x.nilai, fb: x.fb, kkm: x.nilai != null ? tuntas(n100(x), k) : '', nKom: 'Komentar' + ((x.kom || []).length ? ` (${x.kom.length})` : ''), labelNilai: 'Nilai untuk ' + nm(x.s), labelFb: 'Umpan balik untuk ' + nm(x.s) })));
+    // Siswa yang belum mengumpulkan
+    const blm = k.members.filter(s => !ks.some(x => x.s === s)); $('#blmc').hidden = !blm.length;
+    $('#blmj').textContent = `Belum mengumpulkan (${blm.length})` + (new Date(t.tenggat) < new Date() ? ' · tenggat sudah lewat' : '');
+    daftar('#blm', 't-blm', blm.map(s => ({ nama: nm(s) })));
     $$('[data-o]').forEach(a => a.onclick = e => { e.preventDefault(); openF(a.dataset.o, a.dataset.fn) });
+    $$('[data-km]').forEach(b => b.onclick = () => komentar(b.dataset.km, P.penilaian));
     // kolom nilai tidak bisa diisi di luar 0..nilai maksimal tugas: angka yang lewat langsung dikembalikan ke batasnya
     $$('[data-n]').forEach(i => i.oninput = () => { if (i.value !== '') i.value = Math.min(t.max, Math.max(0, Math.trunc(+i.value) || 0)) });
     $$('[data-s]').forEach(b => b.onclick = () => {
-        const k = db.kumpul.find(x => x.id === b.dataset.s), v = $(`[data-n="${k.id}"]`).value;
-        if (v === '' || v < 0 || v > t.max) return flash(`Nilai harus 0 sampai ${t.max}.`); k.nilai = +v; k.fb = $(`[data-f="${k.id}"]`).value; k.st = 'sudah dinilai';
-        notify(k.s, `Nilai tugas "${t.judul}": ${k.nilai}`, 'riwayat'); db.users.filter(o => o.r === 'ortu' && o.anak.includes(k.s)).forEach(o => notify(o.id, `${nm(k.s)} mendapat nilai ${k.nilai} untuk "${t.judul}"`, 'riwayat')); save(); P.penilaian(); flash('Nilai disimpan dan notifikasi dikirim.', 1)
-    })
+        const x = ks.find(y => y.id === b.dataset.s), v = $(`[data-n="${x.id}"]`).value;
+        if (v === '') return flash(`Isi nilai 0 sampai ${t.max} untuk ${nm(x.s)}.`);
+        beriNilai(x, t, v, $(`[data-f="${x.id}"]`).value.trim()); save(); P.penilaian(); flash(`Nilai ${nm(x.s)} disimpan dan notifikasi dikirim.`, 1)
+    });
+    // Simpan semua baris yang nilainya terisi dan berubah
+    $('#sa').onclick = () => {
+        const ub = ks.filter(x => { const v = $(`[data-n="${x.id}"]`).value, fb = $(`[data-f="${x.id}"]`).value.trim(); return v !== '' && (+v !== x.nilai || fb !== (x.fb || '')) });
+        if (!ub.length) return flash('Tidak ada nilai baru atau perubahan untuk disimpan.');
+        ub.forEach(x => beriNilai(x, t, $(`[data-n="${x.id}"]`).value, $(`[data-f="${x.id}"]`).value.trim())); save(); P.penilaian(); flash(`${ub.length} nilai disimpan dan notifikasi dikirim ke siswa serta orang tua.`, 1)
+    };
+    // Unduh semua berkas jawaban, diberi nama siswa agar mudah diarsip
+    $('#ua').onclick = async () => {
+        let n = 0; for (const x of ks.filter(y => y.file)) { const b = await fget(x.id).catch(() => null); if (!b) continue; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${nm(x.s)} - ${x.file}`; a.click(); n++; await new Promise(r => setTimeout(r, 300)) }
+        flash(n ? `${n} berkas jawaban diunduh.` : 'Belum ada berkas jawaban yang tersimpan di browser ini.', n > 0)
+    }
 };

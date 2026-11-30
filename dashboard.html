@@ -24,12 +24,17 @@
             <nav>
                 <a href="dashboard.html"><i data-ic="dashboard"></i><span>Beranda</span></a>
                 <a href="kelas.html"><i data-ic="kelas"></i><span>Kelas</span></a>
+                <a href="rombel.html"><i data-ic="rombel"></i><span>Rombel &amp; Wali Kelas</span></a>
+                <a href="jadwal.html"><i data-ic="jadwal"></i><span>Jadwal Pelajaran</span></a>
                 <a href="materi.html"><i data-ic="materi"></i><span>Materi</span></a>
                 <a href="forum.html"><i data-ic="forum"></i><span>Pengumuman &amp; Forum</span></a>
                 <a href="pengumuman.html"><i data-ic="pengumuman"></i><span>Pengumuman Sekolah</span></a>
                 <a href="tugas.html"><i data-ic="tugas"></i><span>Tugas</span></a>
+                <a href="kuis.html"><i data-ic="kuis"></i><span>Kuis &amp; Ulangan</span></a>
+                <a href="presensi.html"><i data-ic="presensi"></i><span>Presensi</span></a>
                 <a href="penilaian.html"><i data-ic="penilaian"></i><span>Penilaian</span></a>
                 <a href="riwayat.html"><i data-ic="riwayat"></i><span>Riwayat &amp; Nilai</span></a>
+                <a href="rapor.html"><i data-ic="rapor"></i><span>Rapor Semester</span></a>
                 <a href="laporan.html"><i data-ic="laporan"></i><span>Laporan</span></a>
                 <a href="pengguna.html"><i data-ic="pengguna"></i><span>Data Pengguna</span></a>
                 <a href="data.html"><i data-ic="data"></i><span>Kelola Data</span></a>
@@ -101,6 +106,7 @@
                                     </div>
                                     <div class="chart" id="s-nilai"></div>
                                 </div>
+                                <div class="slot-jad"></div>
                                 <div class="slot-ann"></div>
                             </div>
                             <div class="col">
@@ -176,6 +182,7 @@
                                     <div style="display:contents" id="g-perhatian"></div>
                                     <p class="mut" style="margin:0" data-kosong="g-perhatian" hidden>Tidak ada siswa yang melewatkan tenggat.</p>
                                 </div>
+                                <div class="slot-jad"></div>
                                 <div class="slot-ann"></div>
                                 <div class="slot-kal"></div>
                             </div>
@@ -220,7 +227,8 @@
                                     </div>
                                 </div>
                                 <div class="col">
-                                    <div class="slot-ann"></div>
+                                    <div class="slot-jad"></div>
+                                <div class="slot-ann"></div>
                                 </div>
                             </div>
                         </div>
@@ -430,6 +438,25 @@
     </template>
     <template id="t-log">
         <div class="an"><b data-teks="nama"></b><small data-teks="info"></small></div>
+    </template>
+
+    <!-- kartu "Hari ini" di Beranda siswa, guru, orang tua: jadwal hari ini dan kuis yang dibuka -->
+    <template id="t-jad">
+        <div class="card jdc">
+            <div class="sec"><h2>Hari ini<small data-teks="hari"></small></h2><a href="jadwal.html">Jadwal lengkap</a></div>
+            <div data-html="slot"></div>
+            <p class="mut" style="margin:0" data-jika="kosong" data-teks="kosong"></p>
+            <div data-jika="adaKuis"><h3>Kuis yang bisa dikerjakan</h3><div class="list" data-html="kuis"></div></div>
+        </div>
+    </template>
+    <template id="t-slot">
+        <div class="js" data-kelas="now:sedang">
+            <b data-teks="jam"></b>
+            <div><span data-html="mapel"></span><small data-teks="info"></small></div>
+        </div>
+    </template>
+    <template id="t-jkuis">
+        <a class="row" href="kuis.html" data-attr="data-sk:k"><div><b data-teks="judul"></b><small data-teks="info"></small></div><span class="tag terkumpul" data-teks="label"></span></a>
     </template>
 
     <!-- ===== Pola bersama (ada di semua halaman) ===== -->

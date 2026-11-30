@@ -65,9 +65,10 @@ const tanya = msg => new Promise(res => {
 });
 // Area unggah (.dz berisi input file + span nama berkas): klik atau tarik-lepas, lalu tampilkan nama berkas terpilih
 const dzBind = z => { const fi = $('input', z), sh = () => $('span', z).textContent = fi.files[0] ? fi.files[0].name : ''; fi.onchange = sh; z.ondragover = e => { e.preventDefault(); z.classList.add('on') }; z.ondragleave = () => z.classList.remove('on'); z.ondrop = e => { e.preventDefault(); z.classList.remove('on'); fi.files = e.dataTransfer.files; sh() } };
-const flash = (m, ok) => { const t = document.createElement('div'); t.className = 'toast ' + (ok ? 'ok' : 'bad'); t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 3500) };
+// satu pesan sekaligus: pesan lama diganti agar tidak bertumpuk di posisi yang sama
+const flash = (m, ok) => { $$('.toast').forEach(t => t.remove()); const t = document.createElement('div'); t.setAttribute('role', ok ? 'status' : 'alert'); t.className = 'toast ' + (ok ? 'ok' : 'bad'); t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 3500) };
 const IC = { dashboard: 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z', kelas: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM20 17v4H6.5', materi: 'M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M9 13h6M9 17h6', forum: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z', tugas: 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11', penilaian: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z', riwayat: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2', notifikasi: 'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0', laporan: 'M3 3v18h18M7 14l4-4 3 3 5-6', pengguna: 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8' };
-Object.assign(IC, { pengumuman: 'M3 11l18-5v12L3 14zM11.6 16.8a3 3 0 1 1-5.8-1.6', cari: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3', kunci: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4', buku: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM8 7h7M8 11h5', keluar: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9', profil: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8', kamera: 'M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8', menu: 'M3 6h18M3 12h18M3 18h18', data: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3', mata: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', mataTutup: 'M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6A17 17 0 0 0 2 12s4 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2', bulan: 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z', kembali: 'M19 12H5M12 19l-7-7 7-7', tautan: 'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1', cek: 'M20 6L9 17l-5-5', awas: 'M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z' });
+Object.assign(IC, { pengumuman: 'M3 11l18-5v12L3 14zM11.6 16.8a3 3 0 1 1-5.8-1.6', cari: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3', kunci: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4', buku: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM8 7h7M8 11h5', keluar: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9', profil: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8', kamera: 'M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8', menu: 'M3 6h18M3 12h18M3 18h18', data: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3', mata: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', mataTutup: 'M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6A17 17 0 0 0 2 12s4 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2', bulan: 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z', kembali: 'M19 12H5M12 19l-7-7 7-7', tautan: 'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1', cek: 'M20 6L9 17l-5-5', jadwal: 'M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', kuis: 'M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z', presensi: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M16 11l2 2 4-4', rapor: 'M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8.2 13.9L7 23l5-3 5 3-1.2-9.1', rombel: 'M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6', wa: 'M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z', jam: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2', unduh: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3', awas: 'M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z' });
 // Foto profil disimpan di IndexedDB dengan kunci 'av:<id pengguna>'; setiap elemen [data-av] diganti fotonya bila ada
 const fotoAv = () => $$('[data-av]').forEach(e => fget('av:' + e.dataset.av).then(b => { e.classList.toggle('ft', !!b); if (b) { const g = new Image(); g.src = URL.createObjectURL(b); g.alt = ''; e.replaceChildren(g) } }).catch(() => { }));
 const ic = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
@@ -83,6 +84,36 @@ const telat = x => { const t = db.tugas.find(y => y.id === x.t); return !!t && n
 const statK = x => x && x.st === 'sudah dinilai' && telat(x) ? [stat(x.st), ' ', tag('terlambat', 'terlambat')] : stat(x && x.st);
 // Status tugas t bagi satu siswa (x = jawabannya bila ada): tanpa jawaban dan tenggat sudah lewat = terlewat. Dipakai semua halaman agar sama.
 const stT = (t, x) => x ? statK(x) : new Date(t.tenggat) < new Date() ? tag('terlewat', 'terlambat') : stat();
+// Nilai jawaban tugas pada skala 0-100 (tugas bisa bernilai maks 50, dst.) agar rata-rata dan KKM adil
+const n100 = x => { const t = db.tugas.find(y => y.id === x.t); return Math.round(x.nilai / ((t && t.max) || 100) * 100) };
+const rata = a => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : null;
+// KKM kelas (default 75) dan label tuntas/belum untuk nilai skala 0-100
+const kkm = k => +(k && k.kkm) || 75;
+const tuntas = (n, k) => n == null ? '' : n >= kkm(k) ? tag('tuntas', 'dinilai') : tag('di bawah KKM ' + kkm(k), 'terlambat');
+// Tautan WhatsApp (nomor 08xx / +62xx -> 62xx) dengan pesan terisi; null bila nomor tidak valid
+const wa = (hp, pesan) => { const n = String(hp || '').replace(/\D/g, '').replace(/^0/, '62'); return n.length >= 10 ? 'https://wa.me/' + n + '?text=' + encodeURIComponent(pesan) : null };
+const ortuDari = s => db.users.filter(o => o.r === 'ortu' && (o.anak || []).includes(s));
+// Unduh teks sebagai berkas; CSV diberi BOM agar huruf Indonesia/simbol terbaca benar di Excel (JSON tidak, agar bisa diimpor lagi)
+const unduh = (nama, isi, tipe = 'text/csv') => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([(tipe === 'text/csv' ? '﻿' : '') + isi], { type: tipe })); a.download = nama; a.click() };
+const csv = rows => rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+// Siswa harus membuka materi dulu sebelum bisa menandainya selesai, agar progres belajar bermakna
+const lihatM = (id, segar) => { const u = me(), m = db.materi.find(x => x.id === id); if (u.r !== 'siswa' || !m) return; m.lihat ||= []; if (!m.lihat.includes(u.id)) { m.lihat.push(u.id); save(); setTimeout(segar, 300) } };
+// Komentar privat satu jawaban tugas (siswa <-> guru pengampu). Dipakai halaman Tugas dan Penilaian; pola #t-kom & #t-kmsg ada di keduanya.
+const komentar = (kid, segar) => {
+    const x = db.kumpul.find(y => y.id === kid), t = db.tugas.find(y => y.id === x.t), k = db.classes.find(y => y.id === t.k), u = me(), o = document.createElement('div'); o.className = 'qo'; x.kom ||= [];
+    o.append(pola('t-kom', { judul: 'Komentar privat · ' + t.judul, ket: 'Percakapan dengan ' + (u.id === x.s ? nm(k.guru) + ' (guru)' : nm(x.s)) }));
+    document.body.appendChild(o);
+    const l = $('#kml', o), muat = () => { daftar(l, 't-kmsg', x.kom.map(m => ({ nama: m.dari === u.id ? 'Anda' : nm(m.dari), isi: m.isi, waktu: d(m.t), aku: m.dari === u.id }))); l.scrollTop = l.scrollHeight };
+    const tutup = () => { lepas(); o.remove(); if (segar) segar() }, lepas = trap(o, tutup);
+    o.onclick = e => { if (e.target === o || e.target.closest('[data-v]')) tutup() };
+    $('#kmf', o).onsubmit = e => {
+        e.preventDefault(); const v = $('#kmi', o).value.trim(); if (!v) return;
+        x.kom.push({ dari: u.id, isi: v, t: new Date().toISOString() }); notify(u.id === x.s ? k.guru : x.s, `${u.n} mengomentari tugas "${t.judul}": ${v.length > 60 ? v.slice(0, 60) + '…' : v}`, u.id === x.s ? 'penilaian' : 'tugas', k.id);
+        save(); $('#kmi', o).value = ''; muat()
+    };
+    muat(); $('#kmi', o).focus()
+};
 // Data kartu kelas untuk pola #t-kcard: tahun, mapel, kelas, guru, progres (siswa) atau ringkasan, dan tautan masuk
 const kcard = k => {
     const u = me(), ms = db.materi.filter(m => m.k === k.id), dn = ms.filter(m => m.done.includes(u.id)).length, sis = u.r === 'siswa', pr = sis && ms.length ? Math.round(dn / ms.length * 100) : null, g = nm(k.guru);

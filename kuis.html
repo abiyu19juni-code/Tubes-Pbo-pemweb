@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Kuis &amp; Ulangan | ELMA</title>
+    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/style.css">
+</head>
+
+<!-- class "memuat" menyembunyikan halaman sampai JavaScript selesai menyesuaikannya dengan pengguna -->
+<body data-page="kuis" class="memuat">
+    <div class="app">
+
+        <!-- ===== Sidebar: menu yang bukan untuk role pengguna dibuang oleh shell() di core/layout.js ===== -->
+        <aside id="sd">
+            <div class="brand">
+                <div class="mark"><i data-ic="buku"></i></div><b>ELMA</b>
+            </div>
+            <div class="ws"><span class="av">E</span>
+                <div><b>E-Learning Menengah Atas</b><small>Tahun ajaran 2026/2027</small></div>
+            </div>
+            <nav>
+                <a href="dashboard.html"><i data-ic="dashboard"></i><span>Beranda</span></a>
+                <a href="kelas.html"><i data-ic="kelas"></i><span>Kelas</span></a>
+                <a href="rombel.html"><i data-ic="rombel"></i><span>Rombel &amp; Wali Kelas</span></a>
+                <a href="jadwal.html"><i data-ic="jadwal"></i><span>Jadwal Pelajaran</span></a>
+                <a href="materi.html"><i data-ic="materi"></i><span>Materi</span></a>
+                <a href="forum.html"><i data-ic="forum"></i><span>Pengumuman &amp; Forum</span></a>
+                <a href="pengumuman.html"><i data-ic="pengumuman"></i><span>Pengumuman Sekolah</span></a>
+                <a href="tugas.html"><i data-ic="tugas"></i><span>Tugas</span></a>
+                <a href="kuis.html"><i data-ic="kuis"></i><span>Kuis &amp; Ulangan</span></a>
+                <a href="presensi.html"><i data-ic="presensi"></i><span>Presensi</span></a>
+                <a href="penilaian.html"><i data-ic="penilaian"></i><span>Penilaian</span></a>
+                <a href="riwayat.html"><i data-ic="riwayat"></i><span>Riwayat &amp; Nilai</span></a>
+                <a href="rapor.html"><i data-ic="rapor"></i><span>Rapor Semester</span></a>
+                <a href="laporan.html"><i data-ic="laporan"></i><span>Laporan</span></a>
+                <a href="pengguna.html"><i data-ic="pengguna"></i><span>Data Pengguna</span></a>
+                <a href="data.html"><i data-ic="data"></i><span>Kelola Data</span></a>
+            </nav>
+            <div class="me">
+                <a class="mel" href="profil.html" title="Lihat profil saya">
+                    <span class="av" data-av data-attr="data-av:id" data-teks="inisial"></span>
+                    <div><b data-teks="nama"></b><small data-teks="peran"></small></div>
+                </a>
+                <button id="out" aria-label="Keluar" title="Keluar"><i data-ic="keluar"></i></button>
+            </div>
+        </aside>
+
+        <div class="mn">
+            <!-- ===== Bar atas ===== -->
+            <div class="top">
+                <button class="ib" id="mt" aria-label="Tampilkan atau sembunyikan menu" title="Tampilkan atau sembunyikan menu (Ctrl B)"><i data-ic="menu"></i></button>
+                <b class="pt"><i data-ic="kuis"></i>Kuis &amp; Ulangan</b>
+                <button class="srch" id="qs" aria-label="Cari"><i data-ic="cari"></i><span>Cari materi, tugas, atau halaman</span><kbd>Ctrl K</kbd></button>
+                <span style="flex:1"></span>
+                <button class="ib" id="dk" aria-label="Ganti tema" title="Ganti tema"><i data-ic="bulan"></i></button>
+                <div class="pw" data-role="siswa guru ortu">
+                    <button class="ib" id="bl" aria-label="Notifikasi" aria-expanded="false"><i data-ic="notifikasi"></i><u data-jika="nn" hidden></u></button>
+                    <div class="pop" id="pp" hidden>
+                        <div id="ppl"></div>
+                        <p class="mut" style="margin:0" data-kosong="ppl" hidden>Belum ada notifikasi. Kabar tugas dan nilai akan muncul di sini.</p>
+                        <div class="pf"><button class="s" id="mr">Tandai semua dibaca</button><a href="notifikasi.html">Lihat semua</a></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== Isi halaman ===== -->
+            <main>
+                <div id="c">
+                    <!-- Tiga tampilan: "daftar" (semua kuis kelas), "kerja" (siswa mengerjakan), "hasil" (rekap guru / skor siswa) -->
+                    <section data-tampilan="daftar">
+                        <div class="head">
+                            <h1>Kuis &amp; Ulangan</h1>
+                            <p data-role="guru">Buat soal pilihan ganda dengan batas waktu. Jawaban siswa dinilai otomatis dan masuk ke rapor.</p>
+                            <p data-role="siswa">Kerjakan kuis sebelum ditutup. Waktu berjalan sejak Anda menekan Mulai dan jawaban tersimpan otomatis.</p>
+                        </div>
+                        <select id="ks" aria-label="Pilih kelas"></select>
+                        <p data-kosong="ks" hidden>Belum ada kelas semester ini. Kelas akan muncul setelah Anda didaftarkan oleh admin.</p>
+                        <button id="tb" data-role="guru" data-berisi="ks">+ Buat kuis</button>
+                        <div class="wrap" data-berisi="ks">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Kuis</th>
+                                        <th>Waktu pengerjaan</th>
+                                        <th>Durasi</th>
+                                        <th data-role="guru">Selesai dikerjakan</th>
+                                        <th data-role="siswa">Status</th>
+                                        <th>Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="rows"></tbody>
+                                <tbody data-kosong="rows" hidden>
+                                    <tr><td colspan="5">Belum ada kuis di kelas ini.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- Form buat/ubah kuis (guru) -->
+                    <form id="f" class="box modal kzf" role="dialog" aria-modal="true" aria-label="Buat kuis" data-role="guru">
+                        <input type="hidden" id="id">
+                        <label class="fl"><span>Judul kuis <i aria-hidden="true">*</i></span><input id="j" placeholder="mis. Ulangan Harian Bab 1" required></label>
+                        <div class="kzw">
+                            <label>Dibuka <input type="datetime-local" id="bk" required></label>
+                            <label>Ditutup <input type="datetime-local" id="tt" required></label>
+                            <label>Durasi (menit) <input type="number" id="dr" min="1" max="300" value="30" required></label>
+                        </div>
+                        <label class="cb"><input type="checkbox" id="ac"> Acak urutan soal untuk tiap siswa</label>
+                        <div id="sl" class="sls"></div>
+                        <button type="button" class="s" id="tsl">+ Tambah soal</button>
+                        <div class="kzb"><button>Simpan kuis</button> <button type="button" class="s" data-tutup>Batal</button></div>
+                    </form>
+
+                    <!-- Siswa mengerjakan kuis -->
+                    <section data-tampilan="kerja" data-role="siswa" id="kr" hidden>
+                        <div class="kzh card">
+                            <div><small data-teks="mapel"></small><h1 data-teks="judul"></h1><small data-teks="info"></small></div>
+                            <div class="kzt" role="timer"><b id="tm">--:--</b><small>sisa waktu</small></div>
+                        </div>
+                        <form id="kf">
+                            <div id="ql"></div>
+                            <div class="kzk"><button>Kumpulkan jawaban</button><small class="mut" id="kp" aria-live="polite"></small></div>
+                        </form>
+                    </section>
+
+                    <!-- Hasil kuis -->
+                    <section data-tampilan="hasil" id="hs" hidden>
+                        <a class="back" href="kuis.html"><i data-ic="kembali"></i>Semua kuis</a>
+                        <h1 data-teks="judul"></h1>
+                        <p class="mut" data-teks="ringkas"></p>
+                        <div data-role="guru">
+                            <p><button class="s" id="csvq"><i data-ic="unduh"></i> Unduh hasil (CSV)</button></p>
+                            <div class="wrap">
+                                <table>
+                                    <thead><tr><th>Siswa</th><th>Status</th><th>Benar</th><th>Skor</th><th>Selesai</th></tr></thead>
+                                    <tbody id="hr"></tbody>
+                                </table>
+                            </div>
+                            <div class="sec"><h2>Analisis soal<small>Persentase siswa yang menjawab benar. Soal di bawah 50% mungkin perlu dibahas ulang.</small></h2></div>
+                            <div class="list" id="an"></div>
+                        </div>
+                        <div data-role="siswa">
+                            <div class="kzs card">
+                                <b data-teks="skor"></b><small>Skor Anda</small>
+                                <span data-html="tuntas"></span>
+                            </div>
+                            <p class="mut" data-teks="ketReview"></p>
+                            <div id="rv"></div>
+                        </div>
+                    </section>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- ===== Pola (template) khusus halaman ini: digandakan oleh JavaScript untuk tiap data ===== -->
+    <template id="t-kuis">
+        <tr>
+            <td><b data-teks="judul"></b><br><small class="mut" data-teks="info"></small></td>
+            <td data-teks="waktu"></td>
+            <td data-teks="durasi"></td>
+            <td data-html="status"></td>
+            <td>
+                <span data-jika="guru"><button class="s" data-attr="data-h:id">Hasil</button> <button class="s" data-attr="data-e:id">Ubah</button> <button class="d" data-attr="data-d:id">Hapus</button></span>
+                <button data-jika="bisaMulai" data-attr="data-mulai:id" data-teks="labelMulai"></button>
+                <button class="s" data-jika="bisaHasil" data-attr="data-h:id">Lihat hasil</button>
+            </td>
+        </tr>
+    </template>
+    <!-- satu soal di form guru; kunci jawaban dipilih lewat tombol radio -->
+    <template id="t-soal">
+        <fieldset class="soal">
+            <legend><button type="button" class="d" data-hs>Hapus soal</button></legend>
+            <textarea data-q aria-label="Pertanyaan" placeholder="Tulis pertanyaan" data-teks="q"></textarea>
+            <div class="opsi">
+                <label><input type="radio" value="0" data-attr="name:grp; checked:a0" aria-label="Pilihan A adalah jawaban benar"><b>A</b><input data-o data-attr="value:o0" placeholder="Pilihan A" aria-label="Pilihan A"></label>
+                <label><input type="radio" value="1" data-attr="name:grp; checked:a1" aria-label="Pilihan B adalah jawaban benar"><b>B</b><input data-o data-attr="value:o1" placeholder="Pilihan B" aria-label="Pilihan B"></label>
+                <label><input type="radio" value="2" data-attr="name:grp; checked:a2" aria-label="Pilihan C adalah jawaban benar"><b>C</b><input data-o data-attr="value:o2" placeholder="Pilihan C" aria-label="Pilihan C"></label>
+                <label><input type="radio" value="3" data-attr="name:grp; checked:a3" aria-label="Pilihan D adalah jawaban benar"><b>D</b><input data-o data-attr="value:o3" placeholder="Pilihan D" aria-label="Pilihan D"></label>
+            </div>
+            <small class="mut">Tandai bulatan di depan pilihan yang benar.</small>
+        </fieldset>
+    </template>
+    <!-- satu soal saat siswa mengerjakan -->
+    <template id="t-qk">
+        <fieldset class="soal qk">
+            <legend><b data-teks="no"></b> <span data-teks="q"></span></legend>
+            <div class="opsi" data-html="opsi"></div>
+        </fieldset>
+    </template>
+    <template id="t-opsi">
+        <label class="op"><input type="radio" data-attr="name:grp; value:v; checked:on"><span data-teks="teks"></span></label>
+    </template>
+    <!-- hasil per siswa (guru) -->
+    <template id="t-hasil">
+        <tr>
+            <td data-teks="nama"></td>
+            <td data-html="status"></td>
+            <td data-teks="benar"></td>
+            <td><b data-teks="skor"></b> <span data-html="tuntas"></span></td>
+            <td data-teks="waktu"></td>
+        </tr>
+    </template>
+    <!-- analisis per soal (guru) -->
+    <template id="t-an">
+        <div class="row an2">
+            <div><b data-teks="no"></b> <span data-teks="q"></span></div>
+            <div class="pg"><div class="pb seen"><i data-attr="style:lebar"></i></div><small data-teks="p"></small> <span class="tag terlambat" data-jika="sulit">sulit</span></div>
+        </div>
+    </template>
+    <!-- pembahasan (siswa, setelah kuis ditutup) -->
+    <template id="t-rv">
+        <div class="soal rv" data-kelas="ok:benar">
+            <b data-teks="no"></b> <span data-teks="q"></span>
+            <small>Jawaban Anda: <span data-teks="jawab"></span></small>
+            <small>Kunci: <span data-teks="kunci"></span></small>
+        </div>
+    </template>
+
+    <!-- ===== Pola bersama (ada di semua halaman) ===== -->
+    <template id="t-notif">
+        <a href="#" class="pi" data-attr="data-nb:id" data-kelas="un:baru"><span data-teks="pesan"></span><small data-teks="waktu"></small></a>
+    </template>
+    <template id="t-tag"><span data-attr="class:kls" data-teks="teks"></span></template>
+    <template id="t-mp"><span class="mp" data-attr="style:gaya" data-teks="teks"></span></template>
+    <template id="t-tanya">
+        <div class="qb dlg" role="alertdialog" aria-modal="true" aria-labelledby="kfj" data-attr="aria-describedby:desk">
+            <h2 id="kfj" data-teks="judul"></h2>
+            <p id="kfs" data-jika="ket" data-teks="ket"></p>
+            <div><button type="button" class="s" data-v="">Batal</button><button type="button" data-kelas="bh:bahaya" data-v="1" data-teks="aksi"></button></div>
+        </div>
+    </template>
+    <template id="t-cari">
+        <div class="qb" role="dialog" aria-modal="true" aria-label="Pencarian">
+            <div class="qi"><i data-ic="cari"></i><input id="qq" placeholder="Cari halaman, kelas, materi, tugas, atau pengumuman" aria-label="Cari" autocomplete="off"><kbd>Esc</kbd></div>
+            <div class="qr" id="qr"></div>
+            <p class="mut" style="padding:16px" data-kosong="qr" hidden>Tidak ada hasil untuk "<span id="qv"></span>". Coba kata kunci lain, misalnya nama kelas, materi, atau tugas.</p>
+        </div>
+    </template>
+    <template id="t-cari-baris">
+        <button class="qrow" data-kelas="on:aktif" data-attr="data-i:i"><i data-ic data-attr="data-ic:ikon"></i><span data-teks="t"></span><small data-teks="s"></small></button>
+    </template>
+
+    <!-- ===== JavaScript: core (fondasi) -> halaman ini -> main (penjaga akses) ===== -->
+    <script src="assets/js/core/data.js"></script>
+    <script src="assets/js/core/ui.js"></script>
+    <script src="assets/js/core/layout.js"></script>
+    <script src="assets/js/pages/kuis.js"></script>
+    <script src="assets/js/main.js"></script>
+</body>
+
+</html>

@@ -24,12 +24,17 @@
             <nav>
                 <a href="dashboard.html"><i data-ic="dashboard"></i><span>Beranda</span></a>
                 <a href="kelas.html"><i data-ic="kelas"></i><span>Kelas</span></a>
+                <a href="rombel.html"><i data-ic="rombel"></i><span>Rombel &amp; Wali Kelas</span></a>
+                <a href="jadwal.html"><i data-ic="jadwal"></i><span>Jadwal Pelajaran</span></a>
                 <a href="materi.html"><i data-ic="materi"></i><span>Materi</span></a>
                 <a href="forum.html"><i data-ic="forum"></i><span>Pengumuman &amp; Forum</span></a>
                 <a href="pengumuman.html"><i data-ic="pengumuman"></i><span>Pengumuman Sekolah</span></a>
                 <a href="tugas.html"><i data-ic="tugas"></i><span>Tugas</span></a>
+                <a href="kuis.html"><i data-ic="kuis"></i><span>Kuis &amp; Ulangan</span></a>
+                <a href="presensi.html"><i data-ic="presensi"></i><span>Presensi</span></a>
                 <a href="penilaian.html"><i data-ic="penilaian"></i><span>Penilaian</span></a>
                 <a href="riwayat.html"><i data-ic="riwayat"></i><span>Riwayat &amp; Nilai</span></a>
+                <a href="rapor.html"><i data-ic="rapor"></i><span>Rapor Semester</span></a>
                 <a href="laporan.html"><i data-ic="laporan"></i><span>Laporan</span></a>
                 <a href="pengguna.html"><i data-ic="pengguna"></i><span>Data Pengguna</span></a>
                 <a href="data.html"><i data-ic="data"></i><span>Kelola Data</span></a>
@@ -85,15 +90,18 @@
                             <input type="hidden" id="id">
                             <label class="fl"><span>Nama kelas <i aria-hidden="true">*</i></span><input id="nama" required></label>
                             <label class="fl"><span>Mata pelajaran <i aria-hidden="true">*</i></span><input id="mapel" required></label>
-                            <label class="fl"><span>Tahun ajaran <i aria-hidden="true">*</i></span><input id="th" required></label>
-                            <!-- khusus admin: guru pengampu dan materi awal -->
+                            <label class="fl"><span>Tahun ajaran <i aria-hidden="true">*</i></span><input id="th" placeholder="2026/2027" pattern="\d{4}/\d{4}" title="Format tahun ajaran: 2026/2027" required></label>
+                            <label class="fl"><span>Semester</span><select id="sm"><option>Ganjil</option><option>Genap</option></select></label>
+                            <label class="fl"><span>KKM</span><input type="number" id="kk" min="1" max="100" required><small>Nilai minimal tuntas (skala 0-100), dipakai di laporan dan rapor.</small></label>
+                            <!-- khusus admin: rombel, guru pengampu, dan materi awal -->
+                            <label class="fl" data-role="admin"><span>Rombel</span><select id="rb"></select><small>Kelas yang terhubung ke rombel otomatis berisi semua siswa rombel itu.</small></label>
                             <label class="fl" data-role="admin"><span>Guru pengampu <i aria-hidden="true">*</i></span><select id="gr" required></select></label>
                             <fieldset class="soon" data-role="admin">
                                 <legend>Materi awal <span class="tag">Opsional</span></legend>
                                 <label class="dz" id="mdz">
-                                    <input type="file" id="mf" hidden accept=".pdf,.ppt,.pptx,.docx">
+                                    <input type="file" id="mf" hidden accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png">
                                     <b>Tarik berkas ke sini</b> atau klik untuk memilih
-                                    <small style="display:block">pdf, ppt, pptx, docx; maks 10 MB</small><span></span>
+                                    <small style="display:block">pdf, doc, docx, ppt, pptx, xls, xlsx, jpg, png; maks 10 MB</small><span></span>
                                 </label>
                                 <input id="mu" placeholder="atau tempel tautan video (https://...)" aria-label="Tautan video materi">
                                 <small>Berkas dan tautan yang diisi langsung menjadi materi kelas ini dan bisa dibuka siswa.</small>
@@ -108,7 +116,7 @@
                                         <th>Kelas</th>
                                         <th>Mapel</th>
                                         <th>Guru</th>
-                                        <th>Tahun</th>
+                                        <th>Semester</th>
                                         <th>Siswa</th>
                                         <th>Aksi</th>
                                     </tr>
@@ -256,11 +264,11 @@
             <td><a data-jika="link" data-attr="href:link" title="Masuk ke kelas ini" data-teks="nama"></a><span data-jika="!link" data-teks="nama"></span></td>
             <td data-teks="mapel"></td>
             <td data-teks="guru"></td>
-            <td data-teks="tahun"></td>
+            <td><span data-teks="tahun"></span> <span class="tag dinilai" data-jika="aktif">aktif</span><br><small class="mut" data-teks="kkm"></small></td>
             <td><div class="mb" data-html="anggota"></div></td>
             <td>
                 <button data-attr="data-e:id">Ubah</button> <button class="d" data-attr="data-d:id">Hapus</button>
-                <select data-attr="data-a:id" data-html="calon" aria-label="Daftarkan siswa ke kelas ini"></select>
+                <select data-jika="bisaDaftar" data-attr="data-a:id" data-html="calon" aria-label="Daftarkan siswa ke kelas ini"></select>
             </td>
         </tr>
     </template>
@@ -274,9 +282,9 @@
             <i class="mic"><i data-ic data-attr="data-ic:ikon"></i></i>
             <div><b data-teks="judul"></b><small data-teks="ket"></small></div>
             <span class="ac">
-                <a class="hb" data-jika="tautan" data-attr="href:src" target="_blank" rel="noopener">Buka</a>
-                <a class="hb" href="#" data-jika="!tautan" data-attr="data-o:id; data-fn:src">Buka</a>
-                <button data-kelas="s:ok" data-attr="data-t:id; title:tip" data-teks="label"></button>
+                <a class="hb" data-jika="tautan" data-attr="href:src; data-lihat:id" target="_blank" rel="noopener">Buka</a>
+                <a class="hb" href="#" data-jika="!tautan" data-attr="data-o:id; data-fn:src; data-lihat:id">Buka</a>
+                <button data-kelas="s:ok" data-attr="data-t:id; title:tip; disabled:kunci" data-teks="label"></button>
             </span>
         </div>
     </template>
