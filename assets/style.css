@@ -5152,3 +5152,10 @@ body.kzbuka { overflow: hidden }
 .psl { text-align: left; align-items: stretch; color: var(--t); font-weight: 500 }
 .shh .ib { background: transparent; color: var(--t); border: 0; box-shadow: none }
 .shh .ib:hover { background: var(--hv) }
+/* presensi memakai lebar penuh; di layar lebar kartu mapel jadi dua kolom agar tidak ada ruang kosong */
+.psv { max-width: none }
+.psid, .psl { max-width: none }
+.pml { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); align-items: start }
+/* kartu identitas & tombol detail: ungu tetap pekat di mode gelap agar teks putih terbaca */
+.psid { background: linear-gradient(135deg, #4F46E5, #312E81); box-shadow: 0 10px 24px -14px #4F46E5 }
+.pmb { background: #4F46E5; border-color: #4F46E5 }
