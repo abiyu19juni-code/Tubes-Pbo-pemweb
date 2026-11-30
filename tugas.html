@@ -150,7 +150,7 @@
                         </label>
                         <label class="fl"><span>Jawaban tertulis</span><textarea id="jt" maxlength="5000" placeholder="Tulis jawaban di sini (opsional)"></textarea></label>
                         <label class="fl"><span>Tautan</span><input id="jl" type="url" placeholder="https://... (opsional)"></label>
-                        <div><button>Kumpulkan jawaban</button> <button type="button" class="s" id="ufx">Batal</button></div>
+                        <div><button type="submit">Kumpulkan jawaban</button> <button type="button" class="s" id="ufx">Batal</button></div>
                     </form>
                 </div>
             </main>
@@ -159,16 +159,15 @@
 
     <!-- ===== Pola (template) khusus halaman ini: digandakan oleh JavaScript untuk tiap data ===== -->
     <template id="t-tugas">
-        <tr>
+        <tr tabindex="-1" data-attr="data-item:id">
             <td>
                 <b data-teks="judul"></b> <span class="tag">Tugas</span> <span data-html="mapel"></span><br><span data-teks="desk"></span>
                 <span data-jika="file"><br><a class="att" href="#" data-attr="data-o:id; data-fn:file" title="Buka berkas soal"><i data-ic="materi"></i><span data-teks="file"></span></a></span>
             </td>
             <td data-teks="tenggat"></td>
-            <td data-html="status"></td>
+            <td><span data-html="status"></span><small class="mut" data-jika="waktuKumpul" data-teks="waktuKumpul" style="display:block"></small></td>
             <td>
                 <span data-jika="guru"><button data-attr="data-e:id">Ubah</button> <button class="d" data-attr="data-d:id">Hapus</button></span>
-                <span class="tag dinilai" data-jika="dinilai">Sudah dinilai</span>
                 <button class="s" data-jika="bisaKom" data-attr="data-km:kid" data-teks="labelKom"></button>
                 <button data-jika="bisaKumpul" data-attr="data-u:id" data-teks="labelKumpul"></button>
             </td>
@@ -189,7 +188,7 @@
         </tr>
     </template>
     <template id="t-kq">
-        <tr>
+        <tr tabindex="-1" data-attr="data-item:id">
             <td><b data-teks="judul"></b> <span class="tag terkumpul">Kuis</span> <span data-html="mapel"></span><br><span class="mut" data-teks="info"></span></td>
             <td data-teks="tenggat"></td>
             <td data-html="status"></td>
