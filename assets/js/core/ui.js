@@ -85,6 +85,30 @@ const statK = x => x?.st === 'terlambat' ? tag('terkumpul terlambat', 'terlambat
     : x?.st === 'sudah dinilai' && telat(x) ? [stat(x.st), ' ', tag('terlambat', 'terlambat')] : stat(x?.st);
 // Status tugas t bagi satu siswa (x = jawabannya bila ada): tanpa jawaban dan tenggat sudah lewat = terlewat. Dipakai semua halaman agar sama.
 const stT = (t, x) => x ? statK(x) : new Date(t.tenggat) < new Date() ? tag('terlewat', 'terlambat') : stat();
+const alasanKunciJawaban = (tugas, jawaban, waktu = Date.now()) => {
+    if (!jawaban) return '';
+    if (jawaban.st === 'sudah dinilai') return 'Jawaban ini sudah dinilai dan tidak bisa diubah.';
+    return waktu >= Date.parse(tugas.tenggat) ? 'Tenggat sudah berakhir. Jawaban yang sudah dikumpulkan tetap tersimpan.' : ''
+};
+// Sembunyikan aksi pengumpulan ulang saat tenggat tercapai meski daftar tetap terbuka.
+const pantauTenggatUlang = wadah => {
+    clearTimeout(wadah._tenggatUlang);
+    const aksi = $$('[data-batas-ulang]', wadah);
+    const segar = () => {
+        const waktu = Date.now();
+        let berikut = Infinity;
+        for (const tombol of aksi) {
+            if (tombol.hidden) continue;
+            const batas = Date.parse(tombol.dataset.batasUlang);
+            if (waktu >= batas) {
+                if (document.activeElement === tombol) tombol.closest('[tabindex="-1"]')?.focus();
+                tombol.hidden = true
+            } else if (batas < berikut) berikut = batas;
+        }
+        if (berikut < Infinity) wadah._tenggatUlang = setTimeout(segar, Math.min(berikut - waktu, 2147483647))
+    };
+    segar()
+};
 // Nilai jawaban tugas pada skala 0-100 (tugas bisa bernilai maks 50, dst.) agar rata-rata dan KKM adil
 const n100 = x => { const t = db.tugas.find(y => y.id === x.t); return Math.round(x.nilai / ((t && t.max) || 100) * 100) };
 const rata = a => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : null;
