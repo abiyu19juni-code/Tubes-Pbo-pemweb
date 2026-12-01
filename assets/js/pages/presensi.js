@@ -1,5 +1,5 @@
 /* Halaman Presensi: guru mengisi kehadiran tiap pertemuan; siswa dan orang tua melihat riwayatnya. Tampilannya ada di presensi.html
-   Data: db.presensi = { id, k, slot?, tgl: 'YYYY-MM-DD', topik, data: { idSiswa: 'H'|'S'|'I'|'A' }, ket: { idSiswa: 'keterangan' } } */
+   Data: db.presensi = { id, k, slot?, jam?: { mulai, selesai }, tgl: 'YYYY-MM-DD', topik, data: { idSiswa: 'H'|'S'|'I'|'A' }, ket: { idSiswa: 'keterangan' } } */
 const tglIni = () => new Date().toLocaleDateString('sv'); // YYYY-MM-DD menurut jam lokal
 const tglP = t =>
     new Date(t + 'T00:00').toLocaleDateString('id-ID', {
@@ -228,7 +228,7 @@ const presensiGuru = u => {
             if (berikut !== pilihan) {
                 if (!(await bolehPindah())) return;
                 pilihanPresensi = { kode: berikut.kode };
-                rekap.open = false;
+                rekap.open = !berikut.slot;
                 P.presensi();
             }
             judul.focus();
@@ -248,18 +248,21 @@ const presensiGuru = u => {
     form.berubah = false;
     tanggal.value = tgl;
     tanggal.max = tglIni();
+    tanggal.disabled = !slot;
+    tanggal.closest('.tanggal-kolom').hidden = !slot;
     $('#tp').value = pertemuanIni ? pertemuanIni.topik || '' : '';
     judul.textContent = k.mapel + ' · ' + k.nama;
-    const slotPertemuan = pertemuanIni?.slot ? jadwal.find(j => j.id === pertemuanIni.slot) : slot;
+    const jamPertemuan = pertemuanIni ? jamPresensi(pertemuanIni, jadwal) : slot;
     $('#pfw').textContent =
         (pertemuanIni ? 'Ubah presensi' : 'Isi presensi') +
         ' · ' +
         tglP(tgl) +
-        (slotPertemuan ? ' · ' + jamJadwal(slotPertemuan) : '');
+        (jamPertemuan ? ' · ' + jamJadwal(jamPertemuan) : '');
     $('#pfk').textContent = pertemuanIni
         ? 'Daftar siswa mengikuti catatan pertemuan ini.'
         : 'Semua siswa diawali dengan status Hadir.';
-    $('#simpan-presensi').disabled = !pertemuanIni && !siswaPertemuan.length;
+    const dapatSimpan = pertemuanIni || (slot && siswaPertemuan.length);
+    $('#simpan-presensi').disabled = !dapatSimpan;
     daftar(
         '#pl',
         't-pl',
@@ -284,7 +287,7 @@ const presensiGuru = u => {
     };
     tanggal.onchange = async () => {
         const t = tanggal.value;
-        if (!t || t > tglIni() || t === tgl) return;
+        if (!slot || !t || t > tglIni() || t === tgl) return;
         if (!(await bolehPindah())) {
             tanggal.value = tgl;
             return;
@@ -302,8 +305,8 @@ const presensiGuru = u => {
     };
     form.onsubmit = e => {
         e.preventDefault();
-        const t = tanggal.value;
-        if ((!pertemuanIni && !siswaPertemuan.length) || !t) return;
+        const t = slot ? tanggal.value : pertemuanIni?.tgl;
+        if (!dapatSimpan || !t) return;
         if (t > tglIni()) return sorotKolom(tanggal, 'Tanggal presensi tidak boleh di masa depan.');
         if (t !== tgl) return; // tunggu konfirmasi sebelum mengganti tanggal dan memuat formulirnya
         pastikanTerbaru();
@@ -318,9 +321,24 @@ const presensiGuru = u => {
         let p = pertemuanIni;
         const lama = p ? { ...p.data } : {};
         if (p) {
-            Object.assign(p, { topik: $('#tp').value.trim(), data, ket, slot: slotPresensi(p, jadwal) ?? null });
+            Object.assign(p, {
+                topik: $('#tp').value.trim(),
+                data,
+                ket,
+                slot: slotPresensi(p, jadwal) ?? null,
+                jam: jamPertemuan
+            });
         } else {
-            p = { id: uid('ps'), k: k.id, slot: slot?.id ?? null, tgl: t, topik: $('#tp').value.trim(), data, ket };
+            p = {
+                id: uid('ps'),
+                k: k.id,
+                slot: slot.id,
+                jam: { mulai: slot.mulai, selesai: slot.selesai },
+                tgl: t,
+                topik: $('#tp').value.trim(),
+                data,
+                ket
+            };
             db.presensi.push(p);
         }
         // orang tua langsung dikabari bila anaknya alpa (sekali per pertemuan)
@@ -348,11 +366,11 @@ const presensiGuru = u => {
         '#pr',
         't-pr',
         L.map(p => {
-            const j = jadwal.find(x => x.id === p.slot);
+            const jam = jamPresensi(p, jadwal);
             return {
                 id: p.id,
                 tanggal: tglP(p.tgl),
-                jam: j ? jamJadwal(j) : '–',
+                jam: jam ? jamJadwal(jam) : '–',
                 topik: p.topik || '-',
                 ...hitungP([p])
             };
