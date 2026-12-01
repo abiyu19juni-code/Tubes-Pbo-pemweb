@@ -37,6 +37,17 @@ const mapelSaya = () => {
 };
 // Rombel: mata pelajaran yang terhubung ke rombel selalu berisi siswa rombel itu, jadi siswa cukup didaftarkan sekali
 const cariRombel = id => db.rombel.find(r => r.id === id);
+const waliSaatIni = r => (r.wali ? { id: r.wali, nama: nm(r.wali) } : null);
+// Rombel digunakan sepanjang tahun ajaran. Rapor arsip memakai penugasan wali saat semester itu ditutup.
+const waliPerSemester = (r, sem) => {
+    if (!r) return null;
+    const arsip = r.waliSemester;
+    return (r.tahun !== db.set.tahun || sem !== db.set.sem) && arsip && Object.hasOwn(arsip, sem)
+        ? arsip[sem]
+        : waliSaatIni(r);
+};
+const simpanWaliSemester = (r, sem) => ((r.waliSemester ??= {})[sem] = waliSaatIni(r));
+const pernahWali = (r, id) => r.wali === id || Object.values(r.waliSemester || {}).some(wali => wali?.id === id);
 // hanya kelas semester aktif: anggota kelas semester lalu dibiarkan apa adanya agar rapor lama tetap utuh
 const syncR = r => db.classes.filter(k => k.rombel === r.id && aktif(k)).forEach(k => (k.members = [...r.members]));
 const rombelDari = s => db.rombel.filter(r => r.members.includes(s) && r.tahun === db.set.tahun);
