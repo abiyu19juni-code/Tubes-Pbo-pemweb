@@ -62,9 +62,22 @@ P.rapor = () => {
                   ? 'Rapor anak Anda per semester, lengkap dengan ketidakhadiran dan catatan wali kelas.'
                   : 'Rapor siswa per semester. Wali kelas dapat menulis catatan untuk tiap siswa.'
     });
-    // ----- pilihan semester: semester aktif + semester yang punya kelas -----
+    // ----- pilihan semester: periode aktif dan periode dengan mapel atau catatan wali -----
+    let L = u.r === 'ortu' ? u.anak || [] : [u.id];
     const ini = `${db.set.tahun}|${db.set.sem}`,
-        sem = [...new Set([ini, ...db.classes.map(k => `${k.tahun || db.set.tahun}|${k.sem || db.set.sem}`)])]
+        periodeCatatan = db.catatan
+            .filter(({ s, tahun, sem }) => {
+                if (u.r === 'admin') return true;
+                if (u.r !== 'guru') return L.includes(s);
+                return db.rombel.some(
+                    r =>
+                        r.tahun === tahun &&
+                        waliPerSemester(r, sem)?.id === u.id &&
+                        anggotaPerSemester(r, sem).includes(s)
+                );
+            })
+            .map(c => `${c.tahun}|${c.sem}`),
+        sem = [...new Set([ini, ...db.classes.map(k => periodeMapel(k).join('|')), ...periodeCatatan])]
             .sort()
             .reverse();
     let semesterDipilih = S.getItem('rs');
@@ -88,8 +101,6 @@ P.rapor = () => {
         P.rapor();
     };
     // ----- siswa yang boleh dilihat -----
-    let L = [u.id];
-    if (u.r === 'ortu') L = u.anak || [];
     if (u.r === 'guru' || u.r === 'admin') {
         const R = db.rombel.filter(r => r.tahun === T && (u.r === 'admin' || waliPerSemester(r, SM)?.id === u.id)),
             pilihRombel = $('#rr');

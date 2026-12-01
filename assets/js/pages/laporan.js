@@ -48,10 +48,35 @@ P.laporan = () => {
         });
     } else {
         // per siswa: pemilih siswa tampil, pemilih kelas disembunyikan
-        const daftarSiswa = [...new Set(u.r === 'ortu' ? u.anak : mapelSaya().flatMap(k => k.members))];
+        const mapelSaatIni = mapelSaya(),
+            idMapelSaatIni = new Set(mapelSaatIni.map(k => k.id)),
+            mapelLaporan = db.classes.filter(k => u.r !== 'guru' || k.guru === u.id),
+            idMapelLaporan = new Set(mapelLaporan.map(k => k.id)),
+            tugasLaporan = db.tugas.filter(t => idMapelLaporan.has(t.k)),
+            idTugasLaporan = new Set(tugasLaporan.map(t => t.id)),
+            jawabanLaporan = db.kumpul.filter(x => idTugasLaporan.has(x.t)),
+            daftarSiswa = [
+                ...new Set(
+                    u.r === 'ortu'
+                        ? u.anak || []
+                        : [...mapelSaatIni.flatMap(k => k.members), ...jawabanLaporan.map(x => x.s)]
+                )
+            ];
         let sid = S.getItem('lsw');
         if (!daftarSiswa.includes(sid)) sid = daftarSiswa[0];
-        const mapelSiswa = mapelSaya().filter(k => k.members.includes(sid));
+        const jawabanSiswa = new Map(jawabanLaporan.filter(x => x.s === sid).map(x => [x.t, x])),
+            tugasPerMapel = new Map();
+        for (const t of tugasLaporan) {
+            if (!dalamPeriode(t)) continue;
+            if (!tugasPerMapel.has(t.k)) tugasPerMapel.set(t.k, []);
+            tugasPerMapel.get(t.k).push(t);
+        }
+        const mapelSiswa = mapelLaporan.flatMap(k => {
+            const anggota = idMapelSaatIni.has(k.id) && k.members.includes(sid),
+                semuaTugas = tugasPerMapel.get(k.id) || [],
+                tugas = anggota ? semuaTugas : semuaTugas.filter(t => jawabanSiswa.has(t.id));
+            return anggota || tugas.length ? [{ k, tugas, anggota }] : [];
+        });
         $('#ks').hidden = true;
         $$('[data-kosong="ks"]').forEach(e => (e.hidden = true));
         pilihSiswa.replaceChildren(...daftarSiswa.map(i => new Option(nm(i), i, false, i === sid)));
@@ -59,31 +84,28 @@ P.laporan = () => {
         $('#lswk').hidden = daftarSiswa.length > 0;
         nama = nm(sid);
         head = ['Kelas & mapel', 'Tugas', 'Tenggat', 'Status', 'Nilai', 'Umpan balik'];
-        rows = mapelSiswa.flatMap(k =>
-            db.tugas
-                .filter(t => t.k === k.id && dalamPeriode(t))
-                .map(t => {
-                    const x = db.kumpul.find(p => p.t === t.id && p.s === sid);
-                    return [
-                        k.nama + ' · ' + k.mapel,
-                        t.judul,
-                        d(t.tenggat),
-                        x
-                            ? x.st + (x.st === 'sudah dinilai' && telat(x) ? ' (terlambat)' : '')
-                            : new Date(t.tenggat) < new Date()
-                              ? 'terlewat'
-                              : 'belum dikumpulkan',
-                        x && x.nilai != null ? x.nilai : '-',
-                        (x && x.fb) || '-'
-                    ];
-                })
+        rows = mapelSiswa.flatMap(({ k, tugas }) =>
+            tugas.map(t => {
+                const x = jawabanSiswa.get(t.id);
+                return [
+                    k.nama + ' · ' + k.mapel,
+                    t.judul,
+                    d(t.tenggat),
+                    x
+                        ? x.st + (x.st === 'sudah dinilai' && telat(x) ? ' (terlambat)' : '')
+                        : new Date(t.tenggat) < new Date()
+                          ? 'terlewat'
+                          : 'belum dikumpulkan',
+                    x && x.nilai != null ? x.nilai : '-',
+                    (x && x.fb) || '-'
+                ];
+            })
         );
         if (sid)
             rows.push(
-                ...mapelSiswa.map(k => {
-                    const v = db.tugas
-                        .filter(t => t.k === k.id && dalamPeriode(t))
-                        .map(t => db.kumpul.find(p => p.t === t.id && p.s === sid))
+                ...mapelSiswa.map(({ k, tugas, anggota }) => {
+                    const v = tugas
+                        .map(t => jawabanSiswa.get(t.id))
                         .filter(x => x && x.nilai != null)
                         .map(n100);
                     return [
@@ -91,10 +113,12 @@ P.laporan = () => {
                         'Rata-rata ' + rataTeks(v) + ' (skala 100, KKM ' + kkm(k) + ')',
                         '',
                         'Progres materi ' +
-                            persenSelesai(
-                                db.materi.filter(m => m.k === k.id),
-                                sid
-                            ),
+                            (anggota
+                                ? persenSelesai(
+                                      db.materi.filter(m => m.k === k.id),
+                                      sid
+                                  )
+                                : '-'),
                         '',
                         ''
                     ];

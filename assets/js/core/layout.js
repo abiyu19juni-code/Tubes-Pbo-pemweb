@@ -87,8 +87,17 @@ const slotPresensi = (p, jadwal) => {
     for (const j of jadwal) if (j.k === p.k && j.hari === hari && (!pertama || j.mulai < pertama.mulai)) pertama = j;
     return pertama?.id;
 };
-const tetapkanSlotPresensi = () => {
-    for (const p of db.presensi) if (p.slot === undefined) p.slot = slotPresensi(p, db.jadwal) ?? null;
+const jamPresensi = (p, jadwal) => {
+    if (p.jam !== undefined) return p.jam;
+    const id = slotPresensi(p, jadwal),
+        slot = jadwal.find(j => j.id === id && j.k === p.k);
+    return slot ? { mulai: slot.mulai, selesai: slot.selesai } : null;
+};
+const tetapkanJadwalPresensi = () => {
+    for (const p of db.presensi) {
+        if (p.slot === undefined) p.slot = slotPresensi(p, db.jadwal) ?? null;
+        if (p.jam === undefined) p.jam = jamPresensi(p, db.jadwal);
+    }
 };
 const bentrokJadwal = (slot, mapel, daftarMapel) => {
     const [tahun, sem] = periodeMapel(mapel),

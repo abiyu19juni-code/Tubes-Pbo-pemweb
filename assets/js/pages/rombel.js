@@ -139,7 +139,7 @@ P.rombel = () => {
                 )
                     return;
                 pastikanTerbaru();
-                tetapkanSlotPresensi();
+                tetapkanJadwalPresensi();
                 db.rombel = db.rombel.filter(x => x.id !== r.id);
                 db.classes.forEach(k => {
                     if (k.rombel === r.id) delete k.rombel;
