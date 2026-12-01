@@ -99,16 +99,17 @@ const tetapkanJadwalPresensi = () => {
         if (p.jam === undefined) p.jam = jamPresensi(p, db.jadwal);
     }
 };
-const bentrokJadwal = (slot, mapel, daftarMapel) => {
-    const [tahun, sem] = periodeMapel(mapel),
+const waktuJadwalValid = j => j.mulai < j.selesai;
+const bentrokJadwal = (slot, mapel, daftarMapel, data = db) => {
+    const [tahun, sem] = periodeMapel(mapel, data.set),
         rombel = rombelJadwal(slot, mapel);
     let bentrokGuru;
-    for (const lain of db.jadwal) {
+    for (const lain of data.jadwal) {
         if (lain.id === slot.id || lain.hari !== slot.hari || lain.mulai >= slot.selesai || lain.selesai <= slot.mulai)
             continue;
         const k = daftarMapel.get(lain.k);
         if (!k) continue;
-        const [tahunLain, semLain] = periodeMapel(k);
+        const [tahunLain, semLain] = periodeMapel(k, data.set);
         if (tahun !== tahunLain || sem !== semLain) continue;
         if (rombelJadwal(lain, k) === rombel) return { slot: lain, mapel: k, sekelas: true };
         if (k.guru === mapel.guru) bentrokGuru ||= { slot: lain, mapel: k, sekelas: false };
