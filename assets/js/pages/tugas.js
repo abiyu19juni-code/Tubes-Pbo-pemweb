@@ -359,6 +359,8 @@ P.tugas = () => {
                         teks,
                         link,
                         waktu: now.toISOString(),
+                        // dicatat sekali saat dikumpulkan; tidak berubah walau tenggat diubah atau jawaban dinilai
+                        terlambat: now > new Date(t.tenggat),
                         st: now > new Date(t.tenggat) ? 'terlambat' : 'terkumpul',
                         nilai: null,
                         fb: ''

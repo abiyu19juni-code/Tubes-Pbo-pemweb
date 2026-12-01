@@ -134,7 +134,8 @@ const save = () => {
 };
 const me = () => JSON.parse(sessionStorage.getItem('me') || 'null');
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-const nm = id => (db.users.find(u => u.id === id) || {}).n || '-';
+// Nama pengguna dari id. Postingan, balasan, dan komentar milik akun yang sudah dihapus tetap disimpan dengan label ini.
+const nm = id => (!id ? '-' : (db.users.find(u => u.id === id) || { n: 'Akun dihapus' }).n || '-');
 const esc = s =>
     String(s ?? '').replace(
         /[&<>"']/g,
