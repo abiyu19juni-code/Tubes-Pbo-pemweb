@@ -103,6 +103,7 @@ P.profil = () => {
         shell();
         P.profil();
     };
+    $('#pfg').onclick = () => $('#pf').click();
     $('#pf').onchange = async e => {
         const f = e.target.files[0];
         if (!f) return;
