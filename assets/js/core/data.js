@@ -15,6 +15,9 @@ const empty = () => ({
 // Format berkas yang diterima di seluruh website (materi, lampiran soal, jawaban siswa)
 const FMT = { re: /\.(pdf|docx?|pptx?|xlsx?|jpe?g|png)$/i, teks: 'pdf, doc, docx, ppt, pptx, xls, xlsx, jpg, png; maks 10 MB', acc: '.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png' };
 const okF = f => FMT.re.test(f.name) && f.size <= 10 * 1048576;
+const masalahBerkas = f => !FMT.re.test(f.name)
+    ? `Format “${f.name}” tidak didukung. Pilih berkas ${FMT.teks}.`
+    : f.size > 10 * 1048576 ? `Berkas “${f.name}” melebihi 10 MB. Pilih berkas yang lebih kecil.` : '';
 const IDB = () => new Promise((r, j) => { const q = indexedDB.open('lms_files', 1); q.onupgradeneeded = () => q.result.createObjectStore('f'); q.onsuccess = () => r(q.result); q.onerror = j });
 const fput = (k, v) => IDB().then(d => new Promise((r, j) => { const t = d.transaction('f', 'readwrite'); t.objectStore('f').put(v, k); t.oncomplete = r; t.onerror = j }));
 const fget = k => IDB().then(d => new Promise((r, j) => { const q = d.transaction('f').objectStore('f').get(k); q.onsuccess = () => r(q.result); q.onerror = j }));

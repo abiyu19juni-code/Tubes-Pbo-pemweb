@@ -3,6 +3,7 @@
 const beriNilai = (x, t, v, fb) => {
     const baru = x.nilai !== +v; x.nilai = +v; x.fb = fb; x.st = 'sudah dinilai';
     if (baru) { notify(x.s, `Nilai tugas "${t.judul}": ${x.nilai}`, 'riwayat'); ortuDari(x.s).forEach(o => notify(o.id, `${nm(x.s)} mendapat nilai ${x.nilai} untuk "${t.judul}"`, 'riwayat')) }
+    return baru
 };
 P.penilaian = () => {
     const l = myK(), ts = db.tugas.filter(t => l.some(k => k.id === t.k)), sel = $('#ts'), kls = t => l.find(k => k.id === t.k);
@@ -24,16 +25,24 @@ P.penilaian = () => {
     $$('[data-km]').forEach(b => b.onclick = () => komentar(b.dataset.km, P.penilaian));
     // kolom nilai tidak bisa diisi di luar 0..nilai maksimal tugas: angka yang lewat langsung dikembalikan ke batasnya
     $$('[data-n]').forEach(i => i.oninput = () => { if (i.value !== '') i.value = Math.min(t.max, Math.max(0, Math.trunc(+i.value) || 0)) });
+    const inputNilai = id => $('[data-n="' + id + '"]'), inputFb = id => $('[data-f="' + id + '"]');
     $$('[data-s]').forEach(b => b.onclick = () => {
-        const x = ks.find(y => y.id === b.dataset.s), v = $(`[data-n="${x.id}"]`).value;
+        const x = ks.find(y => y.id === b.dataset.s), v = inputNilai(x.id).value;
         if (v === '') return flash(`Isi nilai 0 sampai ${t.max} untuk ${nm(x.s)}.`);
-        beriNilai(x, t, v, $(`[data-f="${x.id}"]`).value.trim()); save(); P.penilaian(); flash(`Nilai ${nm(x.s)} disimpan dan notifikasi dikirim.`, 1)
+        const draf = ks.filter(y => y !== x).map(y => [y.id, inputNilai(y.id).value, inputFb(y.id).value]);
+        const baru = beriNilai(x, t, v, inputFb(x.id).value.trim());
+        save(); P.penilaian();
+        for (const [id, nilai, fb] of draf) { inputNilai(id).value = nilai; inputFb(id).value = fb }
+        flash(baru ? `Nilai ${nm(x.s)} disimpan dan notifikasi dikirim.` : `Penilaian ${nm(x.s)} disimpan.`, 1)
     });
     // Simpan semua baris yang nilainya terisi dan berubah
     $('#sa').onclick = () => {
-        const ub = ks.filter(x => { const v = $(`[data-n="${x.id}"]`).value, fb = $(`[data-f="${x.id}"]`).value.trim(); return v !== '' && (+v !== x.nilai || fb !== (x.fb || '')) });
+        const ub = ks.filter(x => { const v = inputNilai(x.id).value, fb = inputFb(x.id).value.trim(); return v !== '' && (+v !== x.nilai || fb !== (x.fb || '')) });
         if (!ub.length) return flash('Tidak ada nilai baru atau perubahan untuk disimpan.');
-        ub.forEach(x => beriNilai(x, t, $(`[data-n="${x.id}"]`).value, $(`[data-f="${x.id}"]`).value.trim())); save(); P.penilaian(); flash(`${ub.length} nilai disimpan dan notifikasi dikirim ke siswa serta orang tua.`, 1)
+        let baru = 0;
+        for (const x of ub) if (beriNilai(x, t, inputNilai(x.id).value, inputFb(x.id).value.trim())) baru++;
+        save(); P.penilaian();
+        flash(`Penilaian untuk ${ub.length} siswa disimpan.` + (baru ? ` Notifikasi dikirim untuk ${baru} nilai yang berubah.` : ''), 1)
     };
     // Unduh semua berkas jawaban, diberi nama siswa agar mudah diarsip
     $('#ua').onclick = async () => {
