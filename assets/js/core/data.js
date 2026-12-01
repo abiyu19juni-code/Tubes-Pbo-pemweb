@@ -24,11 +24,21 @@ const fget = k => IDB().then(d => new Promise((r, j) => { const q = d.transactio
 const fdel = k => IDB().then(d => { d.transaction('f', 'readwrite').objectStore('f').delete(k) }).catch(() => { });
 const openF = async (id, name) => { try { const b = await fget(id); if (!b) return flash('Berkas ini tidak tersimpan di browser ini (misalnya data hasil impor JSON). Unggah ulang agar bisa dibuka.'); const u = URL.createObjectURL(b); if (/\.pdf$/i.test(name)) window.open(u, '_blank'); else { const a = document.createElement('a'); a.href = u; a.download = name; a.click() } } catch (e) { flash('Berkas tidak dapat dibuka.') } };
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
-const db = JSON.parse(localStorage.getItem(K) || 'null') || empty();
+let dbTersimpan = localStorage.getItem(K);// isi penyimpanan saat tab ini terakhir membaca/menulis, untuk mendeteksi perubahan dari tab lain
+const db = JSON.parse(dbTersimpan || 'null') || empty();
 { const E = empty(); for (const k in E) db[k] ??= E[k] }// data lama belum punya daftar fitur baru (pengumuman, rombel, kuis, presensi, dst.)
 // Mata pelajaran milik semester aktif. Kelas lama tanpa tahun/semester dianggap aktif.
 const aktif = k => (k.tahun || db.set.tahun) === db.set.tahun && (k.sem || db.set.sem) === db.set.sem;
-const save = () => localStorage.setItem(K, JSON.stringify(db));
+// Tiap tab memegang salinan data sendiri. Bila tab lain sudah menyimpan perubahan, salinan ini basi: menyimpannya akan
+// menghapus perubahan tab lain (mis. nilai dari guru). Jadi penyimpanan dibatalkan, halaman dimuat ulang dengan data terbaru.
+// shortcut: seluruh data ditolak, bukan digabung per baris; backend nanti wajib memeriksa versi data di server
+const pastikanTerbaru = () => {
+    if (localStorage.getItem(K) === dbTersimpan) return;
+    sessionStorage.setItem('msg', 'Data baru saja diubah di tab atau jendela lain, jadi perubahan terakhir Anda belum disimpan. Halaman sudah memuat data terbaru; silakan ulangi.');
+    location.reload();
+    throw new Error('Penyimpanan dibatalkan: data di tab ini sudah usang')
+};
+const save = () => { pastikanTerbaru(); dbTersimpan = JSON.stringify(db); localStorage.setItem(K, dbTersimpan) };
 const me = () => JSON.parse(sessionStorage.getItem('me') || 'null');
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const nm = id => (db.users.find(u => u.id === id) || {}).n || '-';
