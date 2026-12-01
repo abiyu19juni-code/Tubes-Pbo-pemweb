@@ -157,6 +157,9 @@ const validasiCadangan = o => {
         const i = o[bagian].findIndex(x => x[kolom] && !referensi.has(x[kolom]));
         if (i >= 0) return 'Periksa ' + bagian + '[' + i + '].' + kolom + '. Data yang dirujuk tidak ditemukan.';
     }
+    const maksTugas = new Map(o.tugas.map(x => [x.id, x.max]));
+    const nilaiLebih = o.kumpul.findIndex(x => x.nilai != null && x.nilai > maksTugas.get(x.t));
+    if (nilaiLebih >= 0) return 'Periksa kumpul[' + nilaiLebih + '].nilai. Nilai melebihi nilai maksimal tugasnya.';
     const kuis = new Map(o.kuis.map(x => [x.id, x.soal.length]));
     for (const [i, jawaban] of o.kuisJ.entries()) {
         const n = kuis.get(jawaban.q);
