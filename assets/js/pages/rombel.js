@@ -80,7 +80,7 @@ P.rombel = () => {
     $$('[data-e]').forEach(
         b =>
             (b.onclick = () => {
-                const r = rbl(b.dataset.e);
+                const r = cariRombel(b.dataset.e);
                 bukaModal(f, 1);
                 $('#id').value = r.id;
                 $('#nama').value = r.nama;
@@ -102,9 +102,9 @@ P.rombel = () => {
             if (r.members.length !== n) syncR(r);
         });
         const o = { nama, tingkat: $('#tk').value, wali: $('#wl').value, members: mem },
-            lama = id && rbl(id).wali;
+            lama = id && cariRombel(id).wali;
         let r;
-        if (id) Object.assign((r = rbl(id)), o);
+        if (id) Object.assign((r = cariRombel(id)), o);
         else db.rombel.push((r = { id: uid('r'), tahun: db.set.tahun, ...o }));
         if (o.wali && o.wali !== lama) notify(o.wali, `Anda menjadi wali kelas ${nama}`, 'rapor');
         syncR(r);
@@ -115,7 +115,7 @@ P.rombel = () => {
     $$('[data-d]').forEach(
         b =>
             (b.onclick = async () => {
-                const r = rbl(b.dataset.d),
+                const r = cariRombel(b.dataset.d),
                     n = db.classes.filter(k => k.rombel === r.id).length;
                 if (
                     !(await tanya(
@@ -140,7 +140,7 @@ P.rombel = () => {
     $$('[data-m]').forEach(
         b =>
             (b.onclick = () => {
-                rm = rbl(b.dataset.m);
+                rm = cariRombel(b.dataset.m);
                 bukaModal(fm, 1);
                 $('#fmj').textContent = `Mata pelajaran ${rm.nama} · Semester ${db.set.sem} ${db.set.tahun}`;
                 const ada = db.classes.filter(k => k.rombel === rm.id && aktif(k)).map(k => k.mapel.toLowerCase());

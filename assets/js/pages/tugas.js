@@ -6,11 +6,11 @@ P.tugas = () => {
         g = u.r === 'guru',
         S = sessionStorage,
         now = new Date(),
-        l = myK();
+        daftarMapel = mapelSaya();
     // Guru memilih satu mata pelajaran (untuk membuat tugas/kuis); siswa boleh melihat semua sekaligus
     const url = new URL(location.href),
         item = new URLSearchParams(url.hash.slice(1)).get('item');
-    const target = item && [...db.tugas, ...db.kuis].find(t => t.id === item && l.some(k => k.id === t.k));
+    const target = item && [...db.tugas, ...db.kuis].find(t => t.id === item && daftarMapel.some(k => k.id === t.k));
     if (item) {
         url.hash = '';
         history.replaceState(history.state, '', url);
@@ -25,15 +25,15 @@ P.tugas = () => {
     if (g) s = selK();
     else {
         let v = S.getItem('tk') ?? '';
-        if (v && !l.some(k => k.id === v)) v = '';
+        if (v && !daftarMapel.some(k => k.id === v)) v = '';
         const e = $('#ks');
         e.replaceChildren(
             new Option('Semua mata pelajaran', ''),
-            ...l.map(k => new Option(k.mapel + ' · ' + k.nama, k.id, false, k.id === v))
+            ...daftarMapel.map(k => new Option(k.mapel + ' · ' + k.nama, k.id, false, k.id === v))
         );
         e.value = v;
-        e.hidden = !l.length;
-        $$('[data-kosong="ks"]').forEach(p => (p.hidden = l.length > 0));
+        e.hidden = !daftarMapel.length;
+        $$('[data-kosong="ks"]').forEach(p => (p.hidden = daftarMapel.length > 0));
         e.onchange = () => {
             S.setItem('tk', e.value);
             P.tugas();
@@ -55,7 +55,7 @@ P.tugas = () => {
             P.tugas();
         };
     const kls = id => db.classes.find(k => k.id === id) || { members: [], mapel: '-' },
-        ks = s.c ? [s.c] : l.map(k => k.id),
+        ks = s.c ? [s.c] : daftarMapel.map(k => k.id),
         semua = !g && !s.c;
     const jenis = j => !fk.value || fk.value === j;
     // ----- materi (guru; siswa tetap memakai menu Materi) -----
@@ -83,7 +83,9 @@ P.tugas = () => {
             file: t.file,
             mapel: semua ? mp(kls(t.k).mapel) : '',
             tenggat: d(t.tenggat),
-            status: g ? `${db.kumpul.filter(k => k.t === t.id).length}/${kls(t.k).members.length} siswa` : stT(t, x),
+            status: g
+                ? `${db.kumpul.filter(k => k.t === t.id).length}/${kls(t.k).members.length} siswa`
+                : statusTugas(t, x),
             waktuKumpul: !g && x?.waktu ? 'Dikumpulkan ' + d(x.waktu) : '',
             guru: g,
             bisaKumpul: !g && !alasanKunciJawaban(t, x, now.getTime()),
@@ -243,7 +245,7 @@ P.tugas = () => {
             if (new Date(o.tenggat) <= new Date() && (!id || db.tugas.find(t => t.id === id).tenggat !== o.tenggat))
                 return flash('Tenggat harus setelah waktu sekarang.');
             if (f) {
-                if (!okF(f)) return flash('Format atau ukuran lampiran tidak valid (' + FMT.teks + ').');
+                if (!berkasValid(f)) return flash('Format atau ukuran lampiran tidak valid (' + FMT.teks + ').');
                 o.file = f.name;
             }
             pastikanTerbaru();
@@ -325,7 +327,7 @@ P.tugas = () => {
                     const f = $('#fl').files[0],
                         teks = $('#jt').value.trim(),
                         link = $('#jl').value.trim();
-                    if (f && !okF(f)) return flash('Format atau ukuran berkas tidak valid (' + FMT.teks + ').');
+                    if (f && !berkasValid(f)) return flash('Format atau ukuran berkas tidak valid (' + FMT.teks + ').');
                     if (link && !/^https?:\/\//i.test(link))
                         return flash('Tautan harus diawali http:// atau https://.');
                     // berkas lama dipertahankan bila mengumpulkan ulang tanpa memilih berkas baru

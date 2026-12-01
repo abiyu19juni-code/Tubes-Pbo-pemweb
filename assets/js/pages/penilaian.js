@@ -14,10 +14,10 @@ const beriNilai = (x, t, v, fb) => {
     return { nilai: baru, fb: !baru && fbBaru }; // fb hanya bila nilainya tetap: notifikasi nilai sudah mencakup umpan balik
 };
 P.penilaian = () => {
-    const l = myK(),
-        ts = db.tugas.filter(t => l.some(k => k.id === t.k)),
+    const daftarMapel = mapelSaya(),
+        ts = db.tugas.filter(t => daftarMapel.some(k => k.id === t.k)),
         sel = $('#ts'),
-        kls = t => l.find(k => k.id === t.k);
+        kls = t => daftarMapel.find(k => k.id === t.k);
     let tid = sessionStorage.getItem('t');
     if (!ts.find(t => t.id === tid)) tid = ts[0] && ts[0].id;
     const t = ts.find(x => x.id === tid);

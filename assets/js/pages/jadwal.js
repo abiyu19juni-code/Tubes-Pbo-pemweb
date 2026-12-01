@@ -55,7 +55,7 @@ P.jadwal = () => {
         kls = id => mapelAktif.get(id) || {},
         // mapel kelas ini: yang dibuat lewat tombol + Mapel (terhubung ke kelas), ditambah mapel yang dibuat sendiri di menu Mata Pelajaran
         // tanpa kelas, asalkan namanya sama dengan kelas ini atau siswanya berasal dari kelas ini
-        R0 = rbl(r) || { nama: '', members: [] },
+        R0 = cariRombel(r) || { nama: '', members: [] },
         milik = k =>
             k.rombel === r ||
             (!k.rombel &&

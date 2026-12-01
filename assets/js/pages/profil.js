@@ -2,7 +2,7 @@
 P.profil = () => {
     const u = me(),
         x = db.users.find(y => y.id === u.id) || u,
-        l = myK(),
+        daftarMapel = mapelSaya(),
         peran = u.r === 'ortu' ? 'Orang tua' : u.r[0].toUpperCase() + u.r.slice(1),
         mine = db.kumpul.filter(k => k.s === u.id),
         nl = mine.filter(k => k.nilai != null),
@@ -18,21 +18,21 @@ P.profil = () => {
         st =
             u.r === 'siswa'
                 ? [
-                      ['Kelas', l.length],
+                      ['Kelas', daftarMapel.length],
                       ['Tugas dikumpulkan', mine.length],
                       ['Postingan forum', pos],
                       ['Rata-rata nilai', rata(nl.map(n100)) ?? '-']
                   ]
                 : u.r === 'guru'
                   ? [
-                        ['Kelas diampu', l.length],
-                        ['Tugas dibuat', db.tugas.filter(t => l.some(k => k.id === t.k)).length],
+                        ['Kelas diampu', daftarMapel.length],
+                        ['Tugas dibuat', db.tugas.filter(t => daftarMapel.some(k => k.id === t.k)).length],
                         ['Postingan forum', pos]
                     ]
                   : u.r === 'ortu'
                     ? [
                           ['Anak terhubung', (x.anak || []).length],
-                          ['Kelas anak', l.length]
+                          ['Kelas anak', daftarMapel.length]
                       ]
                     : [
                           ['Pengguna', db.users.length],
@@ -72,7 +72,7 @@ P.profil = () => {
                   : u.r === 'admin'
                     ? 'Kelas terdaftar'
                     : 'Kelas yang diambil',
-        jumlahKelas: l.length + ' kelas',
+        jumlahKelas: daftarMapel.length + ' kelas',
         pertama: d(x.first || x.last),
         pertamaLalu: lalu(x.first || x.last),
         terakhirLalu: lalu(x.last),
@@ -87,7 +87,7 @@ P.profil = () => {
     daftar(
         '#pk',
         't-pkelas',
-        l.map(k => ({
+        daftarMapel.map(k => ({
             link: 'kelas.html' + (u.r === 'admin' ? '' : '?k=' + encodeURIComponent(k.id)),
             mapel: k.mapel,
             info: `${k.nama} · ${nm(k.guru)} · ${k.tahun}`

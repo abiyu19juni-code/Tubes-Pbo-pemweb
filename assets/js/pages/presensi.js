@@ -151,7 +151,7 @@ P.presensi = () => {
     const u = me(),
         g = u.r === 'guru';
     let sid = u.id,
-        l = myK();
+        daftarMapel = mapelSaya();
     // orang tua: pilih anak (bila lebih dari satu), lalu kelas anak itu
     if (u.r === 'ortu') {
         const A = u.anak || [],
@@ -174,7 +174,7 @@ P.presensi = () => {
             sessionStorage.setItem('pa', e.value);
             P.presensi();
         };
-        l = l.filter(k => k.members.includes(sid));
+        daftarMapel = daftarMapel.filter(k => k.members.includes(sid));
     }
     isi($('#c'), {
         ket: g
@@ -184,7 +184,7 @@ P.presensi = () => {
               : 'Kehadiran Anda di tiap mata pelajaran. Buka mata pelajaran untuk melihat detail pertemuannya.'
     });
     if (!g) return presensiSiswa(sid);
-    const s = selK(l),
+    const s = selK(daftarMapel),
         k = db.classes.find(x => x.id === s.c);
     if (!k) return;
     const L = db.presensi.filter(p => p.k === k.id).sort((a, b) => b.tgl.localeCompare(a.tgl));
@@ -307,7 +307,7 @@ P.presensi = () => {
             persen: p == null ? '-' : tag(p + '%', p < 80 || c.A ? 'terlambat' : 'dinilai'),
             wa:
                 o &&
-                wa(
+                tautanWhatsApp(
                     o.hp,
                     `Yth. ${o.n}, kami sampaikan rekap kehadiran ${nm(m)} pada ${k.mapel} (${k.nama}) semester ini: hadir ${c.H}, sakit ${c.S}, izin ${c.I}, alpa ${c.A}. Terima kasih. - ${u.n}`
                 ),

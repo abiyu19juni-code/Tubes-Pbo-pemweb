@@ -37,14 +37,14 @@ const FMT = {
     teks: 'pdf, doc, docx, ppt, pptx, xls, xlsx, jpg, png; maks 10 MB',
     acc: '.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png'
 };
-const okF = f => FMT.re.test(f.name) && f.size <= 10 * 1048576;
+const berkasValid = f => FMT.re.test(f.name) && f.size <= 10 * 1048576;
 const masalahBerkas = f =>
     !FMT.re.test(f.name)
         ? `Format “${f.name}” tidak didukung. Pilih berkas ${FMT.teks}.`
         : f.size > 10 * 1048576
           ? `Berkas “${f.name}” melebihi 10 MB. Pilih berkas yang lebih kecil.`
           : '';
-const IDB = () =>
+const bukaPenyimpananBerkas = () =>
     new Promise((r, j) => {
         const q = indexedDB.open('lms_files', 1);
         q.onupgradeneeded = () => q.result.createObjectStore('f');
@@ -52,7 +52,7 @@ const IDB = () =>
         q.onerror = j;
     });
 const fput = (k, v) =>
-    IDB().then(
+    bukaPenyimpananBerkas().then(
         d =>
             new Promise((r, j) => {
                 const t = d.transaction('f', 'readwrite');
@@ -62,7 +62,7 @@ const fput = (k, v) =>
             })
     );
 const fget = k =>
-    IDB().then(
+    bukaPenyimpananBerkas().then(
         d =>
             new Promise((r, j) => {
                 const q = d.transaction('f').objectStore('f').get(k);
@@ -71,7 +71,7 @@ const fget = k =>
             })
     );
 const fdel = k =>
-    IDB()
+    bukaPenyimpananBerkas()
         .then(
             d =>
                 new Promise((r, j) => {

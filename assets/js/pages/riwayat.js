@@ -19,7 +19,7 @@ P.riwayat = () => {
             siswa: nm(r.a),
             mapel: r.k.mapel,
             tugas: r.t.judul,
-            status: stT(r.t, r.x),
+            status: statusTugas(r.t, r.x),
             nilai: r.x && r.x.nilai != null ? r.x.nilai : '-',
             fb: (r.x && r.x.fb) || '-'
         }))

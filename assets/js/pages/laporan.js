@@ -44,10 +44,10 @@ P.laporan = () => {
         });
     } else {
         // per siswa: pemilih siswa tampil, pemilih kelas disembunyikan
-        const sw = [...new Set(u.r === 'ortu' ? u.anak : myK().flatMap(k => k.members))];
+        const sw = [...new Set(u.r === 'ortu' ? u.anak : mapelSaya().flatMap(k => k.members))];
         let sid = S.getItem('lsw');
         if (!sw.includes(sid)) sid = sw[0];
-        const ks = myK().filter(k => k.members.includes(sid));
+        const ks = mapelSaya().filter(k => k.members.includes(sid));
         $('#ks').hidden = true;
         $$('[data-kosong="ks"]').forEach(e => (e.hidden = true));
         lsw.replaceChildren(...sw.map(i => new Option(nm(i), i, false, i === sid)));
