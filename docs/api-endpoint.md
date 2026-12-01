@@ -1,0 +1,166 @@
+# Daftar Endpoint API ELMA
+
+Rancangan API REST untuk menggantikan `localStorage`. Semua endpoint berada di bawah `/api`, menerima dan mengirim JSON (kecuali unggah berkas: `multipart/form-data`), dan memakai **cookie sesi** (`HttpOnly`, `SameSite=Lax`).
+
+Kode aturan seperti `[T3]` merujuk ke [aturan-bisnis.md](aturan-bisnis.md).
+
+## Ketentuan umum
+
+| Hal | Ketentuan |
+|---|---|
+| Peran | Kolom **Peran** = siapa yang boleh memanggil. Peran lain → `403`. Belum masuk → `401`. |
+| Lingkup data | Kolom **Lingkup** = data apa yang boleh disentuh. Di luar lingkup → `403` (jangan `404`, kecuali Anda sengaja menyembunyikan keberadaan data). |
+| Validasi | Isian salah → `422` dengan `{ "galat": "pesan", "kolom": "nama_kolom" }`; frontend menyorot kolom itu (`sorotKolom`). |
+| Data usang | Permintaan ubah mengirim `versi`. Versi berubah sejak dibaca → `409` [B4]; frontend memuat ulang data. |
+| Semester | `GET` untuk guru/siswa/orang tua otomatis hanya semester aktif [A2]; admin bisa `?tahun=&semester=`. |
+| Waktu | Semua waktu ISO 8601. **Waktu "sekarang" selalu dari server** (tenggat, kuis, presensi). |
+| CSRF | Endpoint yang mengubah data mewajibkan header `X-CSRF-Token` (didapat dari `/api/sesi`). |
+
+Singkatan peran: **A** admin, **G** guru, **S** siswa, **O** orang tua.
+
+## 1. Sesi dan profil
+
+| Metode | Path | Peran | Lingkup / aturan | Dipakai halaman |
+|---|---|---|---|---|
+| POST | `/api/sesi` | publik | Masuk; pesan gagal selalu sama [U7]; catat login pertama/terakhir | index |
+| GET | `/api/sesi` | semua | Pengguna aktif + token CSRF + semester aktif | semua |
+| DELETE | `/api/sesi` | semua | Keluar | semua |
+| POST | `/api/lupa-password` | publik | Selalu balas sama [U8]; bukan untuk admin | index |
+| GET | `/api/profil` | semua | Data diri sendiri | profil |
+| PUT | `/api/profil/password` | semua | [U9] | profil |
+| PUT | `/api/profil/foto` | semua | jpg/png/webp ≤ 2 MB [U10] | profil |
+| DELETE | `/api/profil/foto` | semua | — | profil |
+
+## 2. Pengguna (admin)
+
+| Metode | Path | Peran | Lingkup / aturan | Dipakai halaman |
+|---|---|---|---|---|
+| GET | `/api/pengguna?peran=&cari=` | A | Tanpa `password_hash` | pengguna |
+| POST | `/api/pengguna` | A | [U1]–[U6]; simpan `password_hash` | pengguna |
+| PUT | `/api/pengguna/{id}` | A | [U1]–[U6], kunci peran guru [U11] | pengguna |
+| DELETE | `/api/pengguna/{id}` | A | Guru pengampu ditolak [U12]; data ikut terhapus [U13]; tulisan tetap [U14] | pengguna |
+| POST | `/api/pengguna/impor` | A | CSV [U16]–[U18]; balas daftar akun dibuat + baris gagal + peringatan | pengguna |
+| GET | `/api/pengguna/minta-reset` | A | Daftar permintaan lupa password | pengguna |
+
+## 3. Rombel, mata pelajaran, semester
+
+| Metode | Path | Peran | Lingkup / aturan | Dipakai halaman |
+|---|---|---|---|---|
+| GET | `/api/rombel?tahun=` | A | — | rombel, jadwal, pengguna |
+| POST / PUT | `/api/rombel`, `/api/rombel/{id}` | A | [K1] [K2]; sinkron anggota ke mapel semester aktif [K3] | rombel |
+| DELETE | `/api/rombel/{id}` | A | Mapel tetap, jadwal terhapus [K9] | rombel |
+| POST | `/api/rombel/{id}/mapel` | A | Tambah banyak mapel sekaligus [K4] | rombel |
+| GET | `/api/mapel` | A G S | A: semua; G: yang diampu; S: yang diikuti | kelas, materi, tugas, … |
+| GET | `/api/mapel/{id}` | A G S | Ruang kelas; S hanya bila anggota | kelas |
+| POST / PUT | `/api/mapel`, `/api/mapel/{id}` | A | [K5] [K7]; ganti guru dicek bentrok [K6] | kelas |
+| DELETE | `/api/mapel` (body: daftar id) | A | Hapus satu atau banyak beserta isinya [K8] | kelas |
+| POST / DELETE | `/api/mapel/{id}/anggota/{siswa}` | A | Daftarkan / keluarkan siswa | kelas |
+| POST | `/api/mapel/{id}/anggota/{siswa}/pindah` | A | Ke mapel lain [K10] | kelas |
+| GET / PUT | `/api/pengaturan` | GET semua, PUT A | Ganti semester aktif [K11] | data |
+
+## 4. Jadwal
+
+| Metode | Path | Peran | Lingkup / aturan | Dipakai halaman |
+|---|---|---|---|---|
+| GET | `/api/jadwal` | semua | A: per rombel (`?rombel=`); G: jadwal mengajarnya; S: rombelnya; O: rombel anak | jadwal, dashboard, presensi |
+| POST / PUT | `/api/jadwal`, `/api/jadwal/{id}` | A | [J1]–[J4] | jadwal |
+| DELETE | `/api/jadwal/{id}` | A | — | jadwal |
+
+## 5. Materi
+
+| Metode | Path | Peran | Lingkup / aturan | Dipakai halaman |
+|---|---|---|---|---|
+| GET | `/api/mapel/{id}/materi` | G S | G: mapel yang diampu; S: anggota; S menerima progres dirinya | materi, kelas |
+| POST / PUT | `/api/materi`, `/api/materi/{id}` | G | Mapel yang diampu; [M1] [B1] [B2]; notifikasi [M3] | materi, tugas |
+| DELETE | `/api/materi/{id}` | G | [M4] | materi, tugas |
+| GET | `/api/materi/{id}/berkas` | G S | Unduh; S hanya anggota; mencatat "sudah dilihat" untuk S [M2] | materi, kelas |
+| PUT | `/api/materi/{id}/selesai` | S | Hanya bila sudah dilihat [M2]; `{ selesai: true/false }` | kelas |
+
+## 6. Tugas dan jawaban
+
+| Metode | Path | Peran | Lingkup / aturan | Dipakai halaman |
+|---|---|---|---|---|
+| GET | `/api/tugas` | G S | G: tugas di mapel yang diampu + jumlah jawaban; S: tugas mapelnya + jawaban dirinya | tugas, dashboard |
+| POST / PUT | `/api/tugas`, `/api/tugas/{id}` | G | [T1] [T2] **[T3]** [B1]; notifikasi [T4] | tugas |
+| DELETE | `/api/tugas/{id}` | G | [T10] | tugas |
+| GET | `/api/tugas/{id}/lampiran` | G S | S hanya anggota | tugas, kelas |
+| PUT | `/api/tugas/{id}/jawaban` | S | Kumpul / kumpul ulang: [T5]–[T9]; `terlambat` dihitung server [T7]; `versi` [B4] | tugas, kelas |
+| GET | `/api/jawaban/{id}/berkas` | G S O | G: pengampu; S: pemilik; O: orang tua pemilik | penilaian |
+| GET / POST | `/api/jawaban/{id}/komentar` | G S | Hanya pengampu dan pemilik jawaban | tugas, penilaian |
+| GET | `/api/riwayat` | S O | S: dirinya; O: anak-anaknya (`?anak=`) | riwayat |
+
+## 7. Penilaian
+
+| Metode | Path | Peran | Lingkup / aturan | Dipakai halaman |
+|---|---|---|---|---|
+| GET | `/api/tugas/{id}/jawaban` | G | Pengampu [N2]; daftar jawaban + siswa yang belum mengumpulkan | penilaian, kelas |
+| PUT | `/api/jawaban/{id}/nilai` | G | [N1] [N2]; `versi`; notifikasi [N3] | penilaian |
+| PUT | `/api/tugas/{id}/nilai` | G | Simpan banyak sekaligus [N5]; satu transaksi | penilaian |
+| GET | `/api/tugas/{id}/berkas.zip` | G | Unduh semua berkas jawaban | penilaian |
+
+## 8. Kuis
+
+| Metode | Path | Peran | Lingkup / aturan | Dipakai halaman |
+|---|---|---|---|---|
+| GET | `/api/kuis` | G S | G: mapel yang diampu; S: status dirinya. **Tanpa kunci jawaban** untuk S | kuis, tugas, dashboard |
+| POST / PUT | `/api/kuis`, `/api/kuis/{id}` | G | [Q1] [Q2]; setelah ada percobaan hanya pengaturan hasil [Q8] [Q9] | kuis |
+| DELETE | `/api/kuis/{id}` | G | [Q13] | kuis |
+| POST | `/api/kuis/{id}/mulai` | S | [Q3] [Q5]; waktu mulai dari server [Q4]; balas soal teracak **tanpa kunci** [Q11] | tugas, kuis, dashboard |
+| PUT | `/api/kuis/{id}/jawaban` | S | Simpan pilihan per soal selama waktu masih ada [Q4] | kuis |
+| POST | `/api/kuis/{id}/kumpul` | S | Hitung skor [Q7]; skor hanya dikirim bila `tampilkan_nilai` [A3] | kuis |
+| GET | `/api/kuis/{id}/hasil` | S | Skor sesuai [A3]; soal & kunci hanya setelah ditutup dan diizinkan [Q10] | kuis |
+| GET | `/api/kuis/{id}/rekap` | G | Skor semua siswa + analisis per soal; CSV | kuis |
+
+Kuis yang habis waktunya ditutup otomatis [Q6]: saat diakses berikutnya (`/mulai`, `/hasil`, `/api/kuis`), atau lewat cron.
+
+## 9. Presensi
+
+| Metode | Path | Peran | Lingkup / aturan | Dipakai halaman |
+|---|---|---|---|---|
+| GET | `/api/presensi/agenda` | G | Jadwal mengajar semester aktif + mapel yang punya riwayat [P1] | presensi |
+| GET | `/api/mapel/{id}/presensi` | G | Pengampu; riwayat pertemuan + rekap per siswa | presensi |
+| PUT | `/api/presensi` | G | Simpan satu pertemuan (mapel, jadwal, tanggal) [P2] [P3] [P4]; `versi`; notifikasi alpa [P5] | presensi |
+| DELETE | `/api/presensi/{id}` | G | Pengampu | presensi |
+| GET | `/api/presensi/siswa/{id}` | S O | S: dirinya; O: anaknya; per mapel + detail pertemuan [P7] | presensi, dashboard |
+
+## 10. Forum, pengumuman, notifikasi
+
+| Metode | Path | Peran | Lingkup / aturan | Dipakai halaman |
+|---|---|---|---|---|
+| GET | `/api/forum` | semua | Pengumuman sekolah sesuai sasaran + postingan mapel yang terlihat; penulis terhapus = "Akun dihapus" [U14] | forum, dashboard |
+| POST | `/api/forum` | A G S | A: pengumuman sekolah [F1]; G/S: postingan mapel [F2] | forum |
+| DELETE | `/api/forum/{id}` | A G S | [F4] | forum |
+| POST | `/api/forum/{id}/balasan` | A G S | [F3]; notifikasi [F5] | forum |
+| DELETE | `/api/forum/{id}/balasan/{bid}` | A G S | Pemilik balasan, guru mapel, atau admin | forum |
+| GET | `/api/notifikasi` | semua | Milik sendiri | semua (lonceng), notifikasi |
+| PUT | `/api/notifikasi/{id}/dibaca`, `/api/notifikasi/dibaca` | semua | Satu / semua milik sendiri | semua |
+
+## 11. Beranda, rapor, laporan
+
+| Metode | Path | Peran | Lingkup / aturan | Dipakai halaman |
+|---|---|---|---|---|
+| GET | `/api/beranda` | semua | Ringkasan per peran (lihat `pages/dashboard.js`); untuk O per anak | dashboard |
+| GET | `/api/rapor?siswa=&tahun=&semester=` | A G S O | A: semua; G: siswa rombel yang ia walikan; S: dirinya; O: anaknya; nilai kuis tersembunyi ditahan [Q12]; rombel semester itu [R3] | rapor |
+| PUT | `/api/rapor/catatan` | A G | Wali rombel itu atau admin [R4] | rapor |
+| GET | `/api/laporan?mode=kelas\|siswa&…` | A G O | G: mapel yang diampu; O: anaknya; filter periode tenggat | laporan |
+
+Ekspor CSV (rapor, laporan, akun baru, rekap kuis) boleh dibuat di frontend seperti sekarang (`csv()` + `selAman` [B3]) atau di server dengan aturan yang sama.
+
+## 12. Kelola data (admin)
+
+| Metode | Path | Peran | Lingkup / aturan | Dipakai halaman |
+|---|---|---|---|---|
+| GET | `/api/cadangan` | A | Unduh JSON lengkap; **tanpa** `password_hash` kecuali admin memintanya secara eksplisit | data |
+| POST | `/api/cadangan` | A | Impor JSON: [B5]; dalam satu transaksi, gagal = tidak ada yang berubah | data |
+| DELETE | `/api/data` | A | Kosongkan semua kecuali akun admin [B6] | data |
+
+## Urutan pengerjaan yang disarankan
+
+1. `sesi` dan `profil` → login nyata dengan `password_hash`.
+2. `pengguna`, `rombel`, `mapel`, `pengaturan` → data dasar.
+3. `tugas`, `jawaban`, `penilaian` → alur inti (paling sering dipakai).
+4. `materi`, `jadwal`, `presensi`.
+5. `kuis` (paling rumit: waktu server, kunci jawaban tidak boleh bocor).
+6. `forum`, `notifikasi`, `beranda`, `rapor`, `laporan`, `cadangan`.
+
+Setelah setiap kelompok selesai, jalankan `npm test` (frontend) dan uji keamanan API dengan skill Strix `api-security-testing`.
