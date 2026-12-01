@@ -179,9 +179,17 @@ P.kelas = () => {
     if (pilihRombel)
         pilihRombel.replaceChildren(
             new Option('Tanpa kelas (siswa diatur manual, mis. peminatan)', ''),
-            ...db.rombel
-                .filter(r => r.tahun === db.set.tahun)
-                .map(r => new Option(r.nama + ' · ' + r.members.length + ' siswa', r.id))
+            ...db.rombel.map(
+                r =>
+                    new Option(
+                        r.nama +
+                            ' · ' +
+                            r.members.length +
+                            ' siswa' +
+                            (r.tahun === db.set.tahun ? '' : ' · ' + r.tahun),
+                        r.id
+                    )
+            )
         );
     // kelas semester aktif dulu, lalu kelas semester lain (arsip). Guru hanya melihat dan masuk; membuat/mengubah/menghapus khusus admin.
     const isAdmin = u.r === 'admin';
@@ -307,6 +315,8 @@ P.kelas = () => {
             const r = db.rombel.find(r => r.tahun === o.tahun && r.nama.toLowerCase() === o.nama.toLowerCase());
             if (r) o.rombel = r.id;
         }
+        if (o.rombel && cariRombel(o.rombel).tahun !== o.tahun)
+            return sorotKolom($('#rb'), 'Pilih kelas dengan tahun ajaran yang sama dengan mata pelajaran.');
         // Materi awal (admin): divalidasi dulu dengan aturan yang sama seperti menu Materi, agar kelas tidak tersimpan setengah jadi
         const berkasMateri = $('#mf') && $('#mf').files[0],
             tautanMateri = $('#mu') ? $('#mu').value.trim() : '';
@@ -314,22 +324,29 @@ P.kelas = () => {
             return sorotKolom($('#mf'), 'Format atau ukuran berkas materi tidak valid (' + FMT.teks + ').');
         if (tautanMateri && !/^https?:\/\//i.test(tautanMateri))
             return sorotKolom($('#mu'), 'Tautan video harus diawali http:// atau https://.');
-        // Guru pengampu diganti: jadwal mapel ini tidak boleh bentrok dengan jam mengajar guru baru di mapel lain (semester aktif)
-        const mapelLama = id && db.classes.find(k => k.id === id);
-        if (mapelLama && o.guru && o.guru !== mapelLama.guru) {
-            const beririsan = (a, b) => a.hari === b.hari && a.mulai < b.selesai && b.mulai < a.selesai,
-                mapelDari = j => db.classes.find(k => k.id === j.k),
-                jadwalGuruBaru = db.jadwal.filter(j => {
-                    const k = mapelDari(j);
-                    return k && k.id !== id && k.guru === o.guru && aktif(k);
-                });
-            for (const j of db.jadwal.filter(j => j.k === id)) {
-                const bentrok = jadwalGuruBaru.find(x => beririsan(j, x));
+        const mapelLama = db.classes.find(k => k.id === id),
+            jadwalMapel = db.jadwal.filter(j => j.k === id);
+        if (mapelLama && jadwalMapel.length) {
+            const [tahunLama, semLama] = periodeMapel(mapelLama);
+            let kolom = '';
+            if (o.rombel !== (mapelLama.rombel || undefined) || jadwalMapel.some(j => j.r !== rombelJadwal(j, o)))
+                kolom = '#rb';
+            else if (o.tahun !== tahunLama) kolom = '#th';
+            else if (o.sem !== semLama) kolom = '#sm';
+            else if (o.guru !== mapelLama.guru) kolom = '#gr';
+            const mapel = new Map(db.classes.map(k => [k.id, k]));
+            mapel.set(id, o);
+            for (const j of jadwalMapel) {
+                const r = cariRombel(rombelJadwal(j, o));
+                if (r?.tahun !== o.tahun || !mapelUntukRombel({ ...o, members: mapelLama.members }, r))
+                    return sorotKolom($('#rb'), 'Pilih kelas yang sesuai untuk jadwal mata pelajaran ini.');
+                if (!kolom) continue;
+                const bentrok = bentrokJadwal(j, o, mapel);
                 if (bentrok) {
-                    const k = mapelDari(bentrok);
+                    const { slot, mapel: k, sekelas } = bentrok;
                     return sorotKolom(
-                        $('#gr'),
-                        `${nm(o.guru)} sudah mengajar ${k.mapel} di ${k.nama} pada ${HARI[bentrok.hari]} ${bentrok.mulai}–${bentrok.selesai}, bentrok dengan jadwal mata pelajaran ini.`
+                        $(kolom),
+                        `${sekelas ? 'Kelas ini sudah dijadwalkan untuk ' : nm(o.guru) + ' sudah mengajar '}${k.mapel} di ${k.nama} pada ${HARI[slot.hari]} ${slot.mulai}–${slot.selesai}, bentrok dengan jadwal mata pelajaran ini.`
                     );
                 }
             }
@@ -341,6 +358,7 @@ P.kelas = () => {
                 o
             );
         else db.classes.push({ id: idMapel, guru: u.r === 'guru' ? u.id : o.guru, members: [], ...o });
+        if (o.rombel) jadwalMapel.forEach(j => (j.r = o.rombel));
         if (o.rombel) db.classes.find(k => k.id === idMapel).members = [...cariRombel(o.rombel).members];
         let nm2 = 0;
         if (berkasMateri) {

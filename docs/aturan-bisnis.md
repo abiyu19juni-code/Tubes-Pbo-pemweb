@@ -43,8 +43,8 @@ Sumber: `pages/login.js`, `pages/pengguna.js`, `pages/profil.js`.
 | U9 | Ganti password sendiri: password lama harus cocok; password baru minimal 6 karakter, berbeda dari yang lama, dan diketik ulang sama | Tolak |
 | U10 | Foto profil: jpg, png, atau webp, maksimal 2 MB | Tolak |
 | U11 | **Kunci peran guru**: peran tidak bisa diubah selama ia mengampu mata pelajaran semester aktif, menjadi wali kelas tahun ini, **atau pernah menjadi wali kelas di tahun ajaran mana pun** (rapor arsip menunjuk ke akunnya) | Tolak |
-| U12 | Guru yang masih mengampu mata pelajaran (semester mana pun) **tidak bisa dihapus** | Tolak |
-| U13 | Hapus akun: keanggotaan kelas & mapel, progres materi, jawaban tugas (beserta berkasnya), percobaan kuis, catatan wali, notifikasi, foto, dan **catatan presensi** ikut terhapus; ia dilepas dari daftar anak orang tua dan dari wali kelas | Konfirmasi |
+| U12 | Guru yang masih mengampu mata pelajaran atau tercatat sebagai wali kelas **tidak bisa dihapus**, termasuk penugasan di arsip | Tolak |
+| U13 | Hapus akun: keanggotaan kelas & mapel, progres materi, jawaban tugas (beserta berkasnya), percobaan kuis, catatan wali, notifikasi, foto, dan **catatan presensi** ikut terhapus; ia dilepas dari daftar anak orang tua dan sesi aktifnya berakhir | Konfirmasi |
 | U14 | Hapus akun: **postingan, balasan, dan komentar tetap disimpan**, penulisnya ditampilkan "Akun dihapus" | — |
 | U15 | Petunjuk akun bawaan (`admin / admin123`) hanya tampil selama password admin bawaan belum diganti | — |
 
@@ -65,7 +65,7 @@ Sumber: `pages/rombel.js`, `pages/kelas.js`, `pages/data.js`.
 | K3 | Mata pelajaran yang terhubung ke rombel selalu berisi anggota rombel itu (disinkronkan hanya untuk semester aktif, agar arsip utuh) | — |
 | K4 | Tambah mapel lewat rombel: centang minimal satu, setiap mapel yang dicentang wajib punya guru pengampu dan nama | Tolak |
 | K5 | KKM 1–100 (bawaan 75) | — |
-| K6 | **Mengganti guru pengampu ditolak** bila jadwal mapel itu bentrok dengan jam mengajar guru baru di mapel lain pada semester aktif | Tolak |
+| K6 | Mengubah guru pengampu, rombel, atau periode ditolak jika jadwal mapel akan bentrok dengan jadwal guru atau rombel di periode tujuan. Jika perubahan rombel berhasil, slot yang sudah ada ikut berpindah. | Tolak saat bentrok |
 | K7 | Materi awal saat membuat mapel: berkas mengikuti aturan berkas (B1), tautan harus `http(s)://` | Tolak |
 | K8 | Hapus mapel: materi, tugas, jawaban & nilai, kuis & percobaannya, presensi, jadwal, postingan forum, notifikasi, dan berkasnya ikut terhapus | Konfirmasi |
 | K9 | Hapus rombel: mapelnya **tetap ada** (beserta nilai) tetapi tidak lagi terhubung; jadwal rombel itu ikut terhapus | Konfirmasi |
@@ -191,7 +191,7 @@ Sumber: `pages/rapor.js`, `pages/laporan.js`.
 | B2 | Tautan dari pengguna hanya `http(s)://`; skema `javascript:`, `data:`, `vbscript:` dibuang | `core/ui.js → isi` |
 | B3 | Ekspor CSV: sel yang diawali `= + - @` diberi awalan `'` (anti CSV injection) | `core/ui.js → selAman` |
 | B4 | **Simpan dari data usang ditolak** (saat ini: tab lama). Di backend: kolom `versi` per baris, tolak dengan HTTP 409 bila versinya sudah berubah | `core/data.js → pastikanTerbaru` |
-| B5 | Impor cadangan JSON memvalidasi struktur, format, keunikan ID, relasi, kecocokan jawaban kuis dengan soal, dan **nilai tidak melebihi nilai maksimal tugas**; gagal → data lama tetap utuh | `pages/data.js → validasiCadangan` |
+| B5 | Cadangan lengkap menyertakan data dan berkas yang tersedia. Impor memvalidasi struktur, relasi, nilai, jawaban kuis, dan isi paket berkas. Jika validasi atau penyimpanan gagal, data lama tetap tersedia. JSON lama tetap bisa dipulihkan sebagai data tanpa lampiran dalam paket. | `pages/data.js` |
 | B6 | Kosongkan data: semua dihapus kecuali akun admin | `pages/data.js` |
 | B7 | Password **wajib disimpan sebagai hash** (`password_hash()`), bukan teks asli seperti saat ini | — |
 
