@@ -1,0 +1,242 @@
+/* Halaman masuk dan animasi masuknya */
+
+/* ---------- login ---------- */
+body.auth {
+    --t: #0a0a0a;
+    --m: #737373;
+    --b: #e5e5e5;
+    --sf: #fff;
+    --ac: #171717;
+    --on: #fafafa;
+    --ac2: #f5f5f5;
+    --hv: #f5f5f5;
+    --bg: #f5f5f5;
+    --pa: 1;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    color: var(--t);
+}
+
+body.auth::before,
+body.auth::after {
+    right: -5%;
+    width: 58%;
+}
+
+body.auth .stage {
+    position: relative;
+    border-right: 1px solid var(--b);
+    padding: clamp(28px, 5vw, 64px);
+    justify-content: space-between;
+}
+
+.stage .brand b {
+    color: var(--t);
+    font-size: 17px;
+    letter-spacing: -0.02em;
+}
+
+.stage .brand small {
+    color: var(--m);
+}
+
+body.auth .stage .mark {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+}
+
+.pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px;
+    border: 1px solid var(--b);
+    border-radius: 99px;
+    background: #fff;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--t);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.pill i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #14b8a6;
+}
+
+body.auth .stage h1 {
+    font-size: clamp(34px, 4.2vw, 54px);
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    line-height: 1.04;
+    color: var(--t);
+    margin: 22px 0 0;
+    max-width: 470px;
+}
+
+body.auth .stage p {
+    color: var(--m);
+    font-size: 15px;
+    line-height: 1.6;
+    max-width: 410px;
+    margin: 22px 0 0;
+}
+
+.sft {
+    color: var(--m);
+    font-size: 12.5px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.sft i {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+body.auth .login {
+    margin: auto;
+    width: min(440px, 88vw);
+    background: #fff;
+    border: 1px solid #ededed;
+    border-radius: 22px;
+    padding: 36px 36px 30px;
+    gap: 14px;
+}
+
+.login h2 {
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+}
+
+.login .sub {
+    margin: -4px 0 4px;
+    line-height: 1.55;
+}
+
+.login label {
+    color: var(--t);
+    font-weight: 500;
+    font-size: 13px;
+}
+
+.login input {
+    height: 42px;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.login input:focus {
+    border-color: #a3a3a3;
+    box-shadow: 0 0 0 3px rgba(23, 23, 23, 0.08);
+}
+
+.roles button {
+    border-radius: 99px;
+}
+
+.roles button.on {
+    background: #171717;
+    color: #fff;
+    border-color: #171717;
+}
+
+.login #go {
+    height: 44px;
+    border-radius: 10px;
+    background: #171717;
+    border-color: #171717;
+    color: #fafafa;
+    font-weight: 500;
+}
+
+#go::after {
+    content: '\2192';
+    display: inline-block;
+    transition: transform 0.2s var(--ease-out);
+}
+
+#go.busy::after,
+#go.done::after {
+    content: none;
+}
+
+.login #go.done {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: #fff;
+}
+
+.login > small:last-child {
+    font-size: 12px;
+    color: var(--m);
+    line-height: 1.5;
+}
+
+.gwc {
+    background: #fff;
+    color: #0a0a0a;
+}
+
+.gwc .av {
+    background: #171717;
+    color: #fff;
+}
+
+/* motion masuk: halaman jarang dibuka, jadi boleh bertahap */
+body.auth .brand,
+.hc > *,
+.sft {
+    animation: rise 0.6s var(--ease-out) both;
+}
+
+.hc > :nth-child(1) {
+    animation-delay: 0.08s;
+}
+
+.hc > :nth-child(2) {
+    animation-delay: 0.14s;
+}
+
+.hc > :nth-child(3) {
+    animation-delay: 0.2s;
+}
+
+.sft {
+    animation-delay: 0.3s;
+}
+
+body.auth .login {
+    animation: card-in 0.6s var(--ease-out) 0.18s both;
+}
+
+body.auth .login.shake {
+    animation: shake 0.4s;
+}
+
+@media (max-width: 860px) {
+    body.auth {
+        grid-template-columns: 1fr;
+    }
+
+    body.auth .stage {
+        border-right: 0;
+        border-bottom: 1px solid var(--b);
+        gap: 28px;
+    }
+
+    body.auth .login {
+        margin: 32px auto;
+    }
+
+    body.auth::before,
+    body.auth::after {
+        width: 110%;
+    }
+}
