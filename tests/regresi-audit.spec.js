@@ -54,12 +54,13 @@ const imporCadangan = async (page, data) => {
     });
     await konfirmasi(page);
 };
-const unduhCadangan = async page => {
-    const [unduhan] = await Promise.all([page.waitForEvent('download'), page.locator('#exp').click()]);
+const bacaUnduhan = async (page, tombol) => {
+    const [unduhan] = await Promise.all([page.waitForEvent('download'), page.locator(tombol).click()]);
     const potongan = [];
     for await (const chunk of await unduhan.createReadStream()) potongan.push(chunk);
-    return JSON.parse(Buffer.concat(potongan));
+    return Buffer.concat(potongan).toString('utf8');
 };
+const unduhCadangan = async page => JSON.parse(await bacaUnduhan(page, '#exp'));
 
 test('pindah rombel mempertahankan rekam akademik tanpa memberi akses ke tugas lama', async ({ page, context }) => {
     const tenggat = new Date(Date.now() - 60_000).toISOString();
@@ -124,6 +125,18 @@ test('pindah rombel mempertahankan rekam akademik tanpa memberi akses ke tugas l
     await ortu.goto('/riwayat.html');
     await expect(ortu.locator('#rows')).toContainText('Tugas yang sudah dinilai');
     await expect(ortu.locator('#rows')).not.toContainText('Tugas kelas lama yang tidak dikumpulkan');
+    await ortu.goto('/laporan.html');
+    await ortu.locator('#lm').selectOption('siswa');
+    await ortu.locator('#lsw').selectOption('s1');
+    const laporan = ortu.locator('#rows');
+    await expect(laporan.getByRole('row').filter({ hasText: 'Tugas yang sudah dinilai' })).toContainText('87');
+    await expect(laporan).not.toContainText('Tugas kelas lama yang tidak dikumpulkan');
+    const csv = await bacaUnduhan(ortu, '#csv');
+    expect(csv).toContain('Tugas yang sudah dinilai');
+    expect(csv).toContain('87');
+    expect(csv).not.toContain('Tugas kelas lama yang tidak dikumpulkan');
+    await ortu.locator('#lsw').selectOption('s2');
+    await expect(laporan).not.toContainText('Tugas yang sudah dinilai');
     await ortu.goto('/notifikasi.html');
     await ortu.locator('#nl [data-nb=n1]').click();
     await expect(ortu.locator('#ak')).toHaveValue('s1');
@@ -145,6 +158,10 @@ test('pindah rombel mempertahankan rekam akademik tanpa memberi akses ke tugas l
     await pengampu.locator('#ts').selectOption('t1');
     await expect(pengampu.locator('#rk')).toContainText('1 dari 1 siswa mengumpulkan');
     await expect(pengampu.locator('#rows')).toContainText('Dina');
+    await pengampu.goto('/laporan.html');
+    await pengampu.locator('#lm').selectOption('siswa');
+    await expect(pengampu.locator('#lsw')).toHaveValue('s1');
+    await expect(pengampu.locator('#rows')).toContainText('Tugas yang sudah dinilai');
 });
 
 test('mengubah topik presensi lama mempertahankan siswa per pertemuan setelah pindah rombel', async ({ page, context }) => {
@@ -181,7 +198,9 @@ test('mengubah topik presensi lama mempertahankan siswa per pertemuan setelah pi
     }
     await page.goto('/data.html');
     const data = JSON.parse(await page.locator('#js').inputValue());
-    expect(data.presensi).toEqual(presensi.map(p => ({ ...p, topik: 'Topik diperbarui' })));
+    expect(data.presensi).toEqual(
+        presensi.map(p => ({ ...p, topik: 'Topik diperbarui', jam: { mulai: '07:00', selesai: '08:00' } }))
+    );
     expect(data.notif.filter(n => n.ke === 'presensi')).toHaveLength(0);
 });
 
@@ -329,9 +348,88 @@ test('cadangan presensi lama tetap dapat dipulihkan setelah jadwal dihapus atau 
     await page.goto('/data.html');
     const paket = await unduhCadangan(page);
     expect(paket.data.presensi.map(p => p.slot)).toEqual(['j1', 'j2', 'j3', null]);
+    expect(paket.data.presensi.map(p => p.jam)).toEqual([
+        { mulai: '07:00', selesai: '08:00' },
+        { mulai: '09:00', selesai: '10:00' },
+        { mulai: '07:00', selesai: '08:00' },
+        null
+    ]);
     await imporCadangan(page, paket);
     await expect(page.getByRole('status')).toContainText('Data disimpan');
     expect(JSON.parse(await page.locator('#js').inputValue()).presensi).toEqual(paket.data.presensi);
+});
+
+test('riwayat tanpa jadwal hanya mengubah presensi yang tersimpan dan mempertahankan jam asli', async ({ page, context }) => {
+    await isi(page, {
+        users: [...guru, ...siswa, orangTua],
+        rombel: [rombel('r1', 'XI A', ['s1'], 'g1')],
+        classes: [mapel('k1', 'XI A', 'Matematika', 'g1', ['s1'], 'r1')],
+        jadwal: [jadwal('j1', 'k1', 'r1')]
+    });
+    const pengampu = await context.newPage();
+    await masuk(pengampu, 'g1');
+    await pengampu.goto('/presensi.html');
+    await pengampu.locator('#pjl button').click();
+    await pengampu.locator('#tp').fill('Pertemuan jam tujuh');
+    await pengampu.locator('#simpan-presensi').click();
+    await expect(pengampu.getByRole('status')).toContainText(/Presensi .* disimpan/);
+
+    await masuk(page);
+    await page.goto('/jadwal.html');
+    await page.locator('[data-e=j1]').click();
+    await page.locator('#jm').fill('10:00');
+    await page.locator('#sl').fill('11:00');
+    await simpanForm(page);
+    await expect(page.getByRole('status')).toContainText('Jadwal disimpan');
+
+    await pengampu.goto('/presensi.html');
+    await pengampu.locator('#pjl button').click();
+    await pengampu.getByText('Riwayat pertemuan dan rekap kelas').click();
+    const pertemuan = pengampu.locator('#pr tr').filter({ hasText: 'Pertemuan jam tujuh' });
+    await expect(pertemuan).toContainText('07:00–08:00');
+
+    await page.locator('[data-d=j1]').click();
+    await konfirmasi(page);
+    await expect(page.getByRole('status')).toContainText('Jam pelajaran dihapus');
+    await pengampu.goto('/presensi.html');
+    await pengampu.locator('#pjh button').click();
+    await expect(pengampu.locator('#tg')).toBeDisabled();
+    await expect(pengampu.getByRole('button', { name: 'Buka kalender Tanggal' })).toBeHidden();
+    await expect(pertemuan).toContainText('07:00–08:00');
+    await pertemuan.getByRole('button', { name: 'Ubah' }).click();
+    await expect(pengampu.locator('#pfw')).toContainText('07:00–08:00');
+    await pengampu.locator('#tp').fill('Topik diperbarui');
+    await pengampu.locator('#simpan-presensi').click();
+    await expect(pengampu.getByRole('status')).toContainText(/Presensi .* disimpan/);
+    await expect(pengampu.locator('#pr tr')).toHaveCount(1);
+    await expect(pengampu.locator('#pr tr')).toContainText('Topik diperbarui');
+});
+
+test('catatan wali pada semester tanpa mapel tetap dapat dibuka setelah berganti semester', async ({ page, context }) => {
+    await isi(page, {
+        users: [...guru, ...siswa, { ...orangTua, anak: ['s1'] }],
+        rombel: [rombel('r1', 'XI A', ['s1'], 'g1')],
+        catatan: [{ s: 's2', tahun: '2025/2026', sem: 'Genap', isi: 'Catatan Raka' }]
+    });
+    const wali = await context.newPage();
+    await masuk(wali, 'g1');
+    await wali.goto('/rapor.html');
+    await wali.locator('#ct').fill('Rajin mengikuti kegiatan sekolah.');
+    await wali.getByRole('button', { name: 'Simpan catatan' }).click();
+    await expect(wali.getByRole('status')).toContainText('Catatan wali kelas disimpan.');
+
+    await masuk(page);
+    await gantiSemester(page, 'Genap');
+    const ortu = await context.newPage();
+    await masuk(ortu, 'o1');
+    await ortu.goto('/rapor.html');
+    await expect(ortu.locator('#sm option[value="2025/2026|Genap"]')).toHaveCount(0);
+    await ortu.locator('#sm').selectOption('2026/2027|Ganjil');
+    await expect(ortu.locator('#rp [data-teks=catatan]')).toHaveText('Rajin mengikuti kegiatan sekolah.');
+
+    await wali.reload();
+    await wali.locator('#sm').selectOption('2026/2027|Ganjil');
+    await expect(wali.locator('#ct')).toHaveValue('Rajin mengikuti kegiatan sekolah.');
 });
 
 test('pengaktifan ulang semester memulihkan anggota rombel dan mempertahankan rapor', async ({ page }) => {
