@@ -1,26 +1,26 @@
 /* Halaman Kelas: kelola kelas (admin/guru), ruang kelas siswa, dan ruang kelas guru. Tampilannya ada di kelas.html */
 /* 2 Kelola kelas */
 // Data bersama ruang kelas (kelas.html?k=ID): kepala berwarna dan kartu "Tentang kelas"
-const rkData = (k, ms) => ({
+const rkData = (k, materiMapel) => ({
     gaya: '--h:' + hueMapel(k.mapel),
     sub: k.nama + ' · ' + k.tahun,
     mapel: k.mapel,
     guru: nm(k.guru),
     tahun: k.tahun,
     nSiswa: k.members.length,
-    nMateri: ms.length
+    nMateri: materiMapel.length
 });
 // Ruang kelas guru: pantau progres tiap siswa dan buka jawaban yang perlu dinilai (penilaian tetap di halaman Penilaian)
 const ruangGuru = k => {
-    const ms = db.materi.filter(m => m.k === k.id),
-        ts = db.tugas.filter(t => t.k === k.id),
-        tid = ts.map(t => t.id),
-        sub = db.kumpul.filter(x => tid.includes(x.t)),
+    const materiMapel = db.materi.filter(m => m.k === k.id),
+        tugasMapel = db.tugas.filter(t => t.k === k.id),
+        idTugas = tugasMapel.map(t => t.id),
+        sub = db.kumpul.filter(x => idTugas.includes(x.t)),
         pend = sub.filter(x => x.st !== 'sudah dinilai').sort((a, b) => String(a.waktu).localeCompare(String(b.waktu)));
     tampil('ruang');
     isi($('#rg'), {
-        ...rkData(k, ms),
-        ringkas: `${k.members.length} siswa · ${ms.length} materi · ${ts.length} tugas`,
+        ...rkData(k, materiMapel),
+        ringkas: `${k.members.length} siswa · ${materiMapel.length} materi · ${tugasMapel.length} tugas`,
         nPend: pend.length,
         ketPend: pend.length ? 'jawaban perlu dinilai' : 'Semua jawaban sudah dinilai',
         adaPend: pend.length > 0,
@@ -32,18 +32,20 @@ const ruangGuru = k => {
         '#gp',
         't-gprogres',
         k.members.map(s => {
-            const md = ms.filter(m => m.done.includes(s)).length,
+            const md = materiMapel.filter(m => m.done.includes(s)).length,
                 mine = sub.filter(x => x.s === s),
-                nl = mine.filter(x => x.nilai != null),
-                lt = mine.filter(telat).length;
+                jawabanDinilai = mine.filter(x => x.nilai != null),
+                jumlahTelat = mine.filter(telat).length;
             return {
                 inisial: nm(s)[0],
                 nama: nm(s),
-                lebar: `width:${ms.length ? (md / ms.length) * 100 : 0}%`,
-                materi: `${md}/${ms.length}`,
-                tugas: `${mine.length}/${ts.length}`,
-                telat: lt ? lt + ' terlambat' : '',
-                rata: nl.length ? String(Math.round(nl.reduce((a, b) => a + b.nilai, 0) / nl.length)) : ''
+                lebar: `width:${materiMapel.length ? (md / materiMapel.length) * 100 : 0}%`,
+                materi: `${md}/${materiMapel.length}`,
+                tugas: `${mine.length}/${tugasMapel.length}`,
+                telat: jumlahTelat ? jumlahTelat + ' terlambat' : '',
+                rata: jawabanDinilai.length
+                    ? String(Math.round(jawabanDinilai.reduce((a, b) => a + b.nilai, 0) / jawabanDinilai.length))
+                    : ''
             };
         })
     );
@@ -53,7 +55,7 @@ const ruangGuru = k => {
         't-antre',
         pend.map(x => ({
             nama: nm(x.s),
-            info: `${ts.find(t => t.id === x.t).judul} · dikumpulkan ${d(x.waktu)}`,
+            info: `${tugasMapel.find(t => t.id === x.t).judul} · dikumpulkan ${d(x.waktu)}`,
             status: stat(x.st),
             tugas: x.t
         }))
@@ -64,37 +66,37 @@ const ruangGuru = k => {
 // Ruang kelas siswa: materi + semua tugas kelas (status, lampiran soal, tombol kumpulkan); tampilan kosong bila belum ada keduanya
 const ruang = k => {
     const u = me(),
-        ms = db.materi.filter(m => m.k === k.id),
-        dn = ms.filter(m => m.done.includes(u.id)).length,
-        pr = ms.length ? Math.round((dn / ms.length) * 100) : 0,
+        materiMapel = db.materi.filter(m => m.k === k.id),
+        dn = materiMapel.filter(m => m.done.includes(u.id)).length,
+        pr = materiMapel.length ? Math.round((dn / materiMapel.length) * 100) : 0,
         g = nm(k.guru),
-        ts = db.tugas.filter(t => t.k === k.id).sort((a, b) => a.tenggat.localeCompare(b.tenggat)),
-        jw = t => db.kumpul.find(x => x.t === t.id && x.s === u.id);
+        tugasMapel = db.tugas.filter(t => t.k === k.id).sort((a, b) => a.tenggat.localeCompare(b.tenggat)),
+        jawabanSaya = t => db.kumpul.find(x => x.t === t.id && x.s === u.id);
     tampil('ruang');
     isi($('#rs'), {
-        ...rkData(k, ms),
+        ...rkData(k, materiMapel),
         inisial: g[0],
         guruInfo: g + ' · Guru pengampu',
-        adaMateri: ms.length > 0,
+        adaMateri: materiMapel.length > 0,
         persen: pr + '%',
-        progres: `${dn} dari ${ms.length} materi selesai`,
+        progres: `${dn} dari ${materiMapel.length} materi selesai`,
         lebar: `width:${pr}%`,
-        adaIsi: ms.length + ts.length > 0
+        adaIsi: materiMapel.length + tugasMapel.length > 0
     });
     // Materi kelas -> pola #t-rmateri
     daftar(
         '#rm',
         't-rmateri',
-        ms.map(m => {
+        materiMapel.map(m => {
             const ok = m.done.includes(u.id),
-                tl = m.jenis === 'tautan';
+                jenisTautan = m.jenis === 'tautan';
             return {
                 id: m.id,
                 ok,
-                ikon: ok ? 'cek' : tl ? 'tautan' : 'materi',
+                ikon: ok ? 'cek' : jenisTautan ? 'tautan' : 'materi',
                 judul: m.judul,
-                ket: tl ? 'Tautan video' : 'Berkas · ' + m.src,
-                tautan: tl,
+                ket: jenisTautan ? 'Tautan video' : 'Berkas · ' + m.src,
+                tautan: jenisTautan,
                 src: m.src,
                 kunci: !ok && !(m.lihat || []).includes(u.id),
                 tip: ok
@@ -110,15 +112,15 @@ const ruang = k => {
     daftar(
         '#rt',
         't-rtugas',
-        ts.map(t => {
-            const x = jw(t),
-                nl = x && x.st === 'sudah dinilai';
+        tugasMapel.map(t => {
+            const x = jawabanSaya(t),
+                jawabanDinilai = x && x.st === 'sudah dinilai';
             return {
                 id: t.id,
                 sudah: !!x,
                 ikon: x ? 'cek' : 'tugas',
                 judul: t.judul,
-                info: `Tenggat ${d(t.tenggat)}${nl ? ` · Nilai ${x.nilai}/${t.max}` : ''}`,
+                info: `Tenggat ${d(t.tenggat)}${jawabanDinilai ? ` · Nilai ${x.nilai}/${t.max}` : ''}`,
                 desk: t.desk,
                 file: t.file,
                 status: statusTugas(t, x),
@@ -152,10 +154,10 @@ P.kelas = () => {
     tutupModal();
     const u = me(),
         daftarMapel = mapelSaya(),
-        sw = db.users.filter(x => x.r === 'siswa');
+        semuaSiswa = db.users.filter(x => x.r === 'siswa');
     const q = u.r !== 'admin' && new URLSearchParams(location.search).get('k'),
-        rk = q && daftarMapel.find(x => x.id === q);
-    if (rk) return u.r === 'guru' ? ruangGuru(rk) : ruang(rk);
+        mapelDibuka = q && daftarMapel.find(x => x.id === q);
+    if (mapelDibuka) return u.r === 'guru' ? ruangGuru(mapelDibuka) : ruang(mapelDibuka);
     if (q) flash('Kelas itu tidak ditemukan atau Anda tidak punya akses ke sana.');
     // Siswa: kartu kelas yang diikuti -> pola #t-kcard
     if (u.r === 'siswa') {
@@ -165,27 +167,27 @@ P.kelas = () => {
     }
     // Admin & guru: tabel kelola kelas -> pola #t-kelas, tiap siswa di dalamnya -> pola #t-chip
     tampil('kelola');
-    const gr = $('#gr');
-    if (gr) {
+    const pilihGuru = $('#gr');
+    if (pilihGuru) {
         const G = db.users.filter(x => x.r === 'guru');
-        gr.replaceChildren(
+        pilihGuru.replaceChildren(
             new Option(G.length ? 'Pilih guru pengampu' : 'Belum ada akun guru. Buat dulu di Data Pengguna', ''),
             ...G.map(g => new Option(g.n, g.id))
         );
     }
-    const rb = $('#rb');
-    if (rb)
-        rb.replaceChildren(
+    const pilihRombel = $('#rb');
+    if (pilihRombel)
+        pilihRombel.replaceChildren(
             new Option('Tanpa kelas (siswa diatur manual, mis. peminatan)', ''),
             ...db.rombel
                 .filter(r => r.tahun === db.set.tahun)
                 .map(r => new Option(r.nama + ' · ' + r.members.length + ' siswa', r.id))
         );
     // kelas semester aktif dulu, lalu kelas semester lain (arsip). Guru hanya melihat dan masuk; membuat/mengubah/menghapus khusus admin.
-    const adm = u.r === 'admin';
+    const isAdmin = u.r === 'admin';
     // Filter admin (pilihan disimpan selama sesi): kelas, guru, semester (bawaan: semester aktif), dan kata kunci mapel
     let V = daftarMapel;
-    if (adm) {
+    if (isAdmin) {
         const S = sessionStorage,
             isiSel = (id, ops, key, awal = '') => {
                 const e = $('#' + id);
@@ -201,12 +203,12 @@ P.kelas = () => {
             };
         const sem = `${db.set.sem} ${db.set.tahun}`,
             semua = [...new Set(daftarMapel.map(k => `${k.sem || db.set.sem} ${k.tahun}`))];
-        const fk = isiSel(
+        const filterKelas = isiSel(
                 'fkl',
                 [['', 'Semua kelas'], ...[...new Set(daftarMapel.map(k => k.nama))].sort().map(n => [n, n])],
                 'fkl'
             ),
-            fg = isiSel(
+            filterGuru = isiSel(
                 'fgr',
                 [
                     ['', 'Semua guru'],
@@ -217,7 +219,7 @@ P.kelas = () => {
                 ],
                 'fgr'
             ),
-            fs = isiSel(
+            filterSemester = isiSel(
                 'fsm',
                 [
                     ['', 'Semua semester'],
@@ -233,9 +235,9 @@ P.kelas = () => {
         $('#fq').oninput = () => P.kelas();
         V = daftarMapel.filter(
             k =>
-                (!fk || k.nama === fk) &&
-                (!fg || k.guru === fg) &&
-                (!fs || `${k.sem || db.set.sem} ${k.tahun}` === fs) &&
+                (!filterKelas || k.nama === filterKelas) &&
+                (!filterGuru || k.guru === filterGuru) &&
+                (!filterSemester || `${k.sem || db.set.sem} ${k.tahun}` === filterSemester) &&
                 (!q || k.mapel.toLowerCase().includes(q))
         );
         $('#fjm').textContent = `${V.length} dari ${daftarMapel.length} mata pelajaran`;
@@ -254,13 +256,13 @@ P.kelas = () => {
                 tahun: `${k.sem || db.set.sem} ${k.tahun}`,
                 aktif: aktif(k),
                 kkm: 'KKM ' + kkm(k),
-                admin: adm,
+                admin: isAdmin,
                 labelPilih: `Pilih ${k.mapel} ${k.nama}`,
                 // kelas rombel: anggota mengikuti rombel, jadi cukup ditampilkan jumlahnya (bukan 36 chip nama)
                 anggota:
                     k.rombel && cariRombel(k.rombel)
                         ? `${k.members.length} siswa · semua siswa kelas ${cariRombel(k.rombel).nama}`
-                        : !adm
+                        : !isAdmin
                           ? k.members.length + ' siswa'
                           : k.members.length
                             ? k.members.map(m =>
@@ -268,19 +270,19 @@ P.kelas = () => {
                                       id: m,
                                       kelas: k.id,
                                       nama: nm(m),
-                                      admin: adm,
+                                      admin: isAdmin,
                                       labelKeluar: 'Keluarkan ' + nm(m)
                                   })
                               )
                             : '-',
-                bisaDaftar: adm && !(k.rombel && cariRombel(k.rombel)),
+                bisaDaftar: isAdmin && !(k.rombel && cariRombel(k.rombel)),
                 calon: [
                     new Option('+ Daftarkan siswa', ''),
-                    ...sw.filter(x => !k.members.includes(x.id)).map(x => new Option(x.n, x.id))
+                    ...semuaSiswa.filter(x => !k.members.includes(x.id)).map(x => new Option(x.n, x.id))
                 ]
             }))
     );
-    if (!adm) return;
+    if (!isAdmin) return;
     // nilai bawaan form mata pelajaran baru (dipulihkan oleh form.reset()): semester aktif dan KKM 75
     $('#th').defaultValue = db.set.tahun;
     $('#kk').defaultValue = 75;
@@ -306,34 +308,43 @@ P.kelas = () => {
             if (r) o.rombel = r.id;
         }
         // Materi awal (admin): divalidasi dulu dengan aturan yang sama seperti menu Materi, agar kelas tidak tersimpan setengah jadi
-        const mf = $('#mf') && $('#mf').files[0],
-            mu = $('#mu') ? $('#mu').value.trim() : '';
-        if (mf && !berkasValid(mf)) return flash('Format atau ukuran berkas materi tidak valid (' + FMT.teks + ').');
-        if (mu && !/^https?:\/\//i.test(mu)) return flash('Tautan video harus diawali http:// atau https://.');
-        const kid = id || uid('k');
+        const berkasMateri = $('#mf') && $('#mf').files[0],
+            tautanMateri = $('#mu') ? $('#mu').value.trim() : '';
+        if (berkasMateri && !berkasValid(berkasMateri))
+            return flash('Format atau ukuran berkas materi tidak valid (' + FMT.teks + ').');
+        if (tautanMateri && !/^https?:\/\//i.test(mu))
+            return flash('Tautan video harus diawali http:// atau https://.');
+        const idMapel = id || uid('k');
         if (id)
             Object.assign(
                 db.classes.find(k => k.id === id),
                 o
             );
-        else db.classes.push({ id: kid, guru: u.r === 'guru' ? u.id : o.guru, members: [], ...o });
-        if (o.rombel) db.classes.find(k => k.id === kid).members = [...cariRombel(o.rombel).members];
+        else db.classes.push({ id: idMapel, guru: u.r === 'guru' ? u.id : o.guru, members: [], ...o });
+        if (o.rombel) db.classes.find(k => k.id === idMapel).members = [...cariRombel(o.rombel).members];
         let nm2 = 0;
-        if (mf) {
-            const mid = uid('m');
+        if (berkasMateri) {
+            const idMateri = uid('m');
             db.materi.push({
-                id: mid,
-                k: kid,
+                id: idMateri,
+                k: idMapel,
                 done: [],
-                judul: mf.name.replace(/\.[^.]+$/, ''),
+                judul: berkasMateri.name.replace(/\.[^.]+$/, ''),
                 jenis: 'berkas',
-                src: mf.name
+                src: berkasMateri.name
             });
-            fput(mid, mf);
+            fput(idMateri, berkasMateri);
             nm2++;
         }
-        if (mu) {
-            db.materi.push({ id: uid('m'), k: kid, done: [], judul: 'Video pembelajaran', jenis: 'tautan', src: mu });
+        if (tautanMateri) {
+            db.materi.push({
+                id: uid('m'),
+                k: idMapel,
+                done: [],
+                judul: 'Video pembelajaran',
+                jenis: 'tautan',
+                src: tautanMateri
+            });
             nm2++;
         }
         save();
@@ -360,25 +371,25 @@ P.kelas = () => {
             })
     );
     // memilih rombel mengisi nama kelas dengan nama rombel
-    if (rb)
-        rb.onchange = () => {
-            const r = cariRombel(rb.value);
+    if (pilihRombel)
+        pilihRombel.onchange = () => {
+            const r = cariRombel(pilihRombel.value);
             if (r) $('#nama').value = r.nama;
         };
     // Hapus satu mata pelajaran beserta isinya: jawaban siswa, berkas (materi, lampiran soal, jawaban), kuis, presensi, jadwal,
     // dan notifikasinya ikut dibersihkan agar tidak jadi data yatim
     const hapusMapel = k => {
-        const tid = db.tugas.filter(t => t.k === k).map(t => t.id),
-            qid = db.kuis.filter(q => q.k === k).map(q => q.id);
+        const idTugas = db.tugas.filter(t => t.k === k).map(t => t.id),
+            idKuis = db.kuis.filter(q => q.k === k).map(q => q.id);
         const berkas = [
             ...db.materi.filter(m => m.k === k).map(m => m.id),
-            ...tid,
-            ...db.kumpul.filter(x => x.file && tid.includes(x.t)).map(kunciBerkasJawaban)
+            ...idTugas,
+            ...db.kumpul.filter(x => x.file && idTugas.includes(x.t)).map(kunciBerkasJawaban)
         ];
         db.classes = db.classes.filter(x => x.id !== k);
         ['materi', 'tugas', 'forum', 'kuis', 'presensi', 'jadwal'].forEach(t => (db[t] = db[t].filter(x => x.k !== k)));
-        db.kumpul = db.kumpul.filter(x => !tid.includes(x.t));
-        db.kuisJ = db.kuisJ.filter(x => !qid.includes(x.q));
+        db.kumpul = db.kumpul.filter(x => !idTugas.includes(x.t));
+        db.kuisJ = db.kuisJ.filter(x => !idKuis.includes(x.q));
         db.notif = db.notif.filter(n => n.k !== k);
         return berkas;
     };
@@ -388,34 +399,34 @@ P.kelas = () => {
     // Kolom centang hanya muncul setelah admin menekan "Pilih untuk dihapus", agar tidak ada yang tercentang tanpa sengaja
     const pk = () => $$('[data-pk]'),
         dipilih = () => pk().filter(c => c.checked),
-        hb = $('#hb'),
-        pa = $('#pa'),
-        mp = $('#mp'),
-        tb = $('.kt');
+        tombolHapusBanyak = $('#hb'),
+        pilihSemua = $('#pa'),
+        tombolModePilih = $('#mp'),
+        tabelMapel = $('.kt');
     const segarPilih = () => {
         const n = dipilih().length,
             on = !!P.kelas.pilih;
-        tb.classList.toggle('pilih', on);
-        mp.textContent = on ? 'Batal' : 'Hapus mata pelajaran';
-        hb.hidden = !on;
-        hb.disabled = !n;
-        hb.textContent = n ? `Hapus (${n})` : 'Centang mapel di tabel';
-        pa.checked = n > 0 && n === pk().length;
-        pa.indeterminate = n > 0 && n < pk().length;
+        tabelMapel.classList.toggle('pilih', on);
+        tombolModePilih.textContent = on ? 'Batal' : 'Hapus mata pelajaran';
+        tombolHapusBanyak.hidden = !on;
+        tombolHapusBanyak.disabled = !n;
+        tombolHapusBanyak.textContent = n ? `Hapus (${n})` : 'Centang mapel di tabel';
+        pilihSemua.checked = n > 0 && n === pk().length;
+        pilihSemua.indeterminate = n > 0 && n < pk().length;
     };
-    mp.onclick = () => {
+    tombolModePilih.onclick = () => {
         P.kelas.pilih = !P.kelas.pilih;
         pk().forEach(c => (c.checked = false));
         segarPilih();
         if (P.kelas.pilih && pk()[0]) pk()[0].focus();
     };
     pk().forEach(c => (c.onchange = segarPilih));
-    pa.onchange = () => {
-        pk().forEach(c => (c.checked = pa.checked));
+    pilihSemua.onchange = () => {
+        pk().forEach(c => (c.checked = pilihSemua.checked));
         segarPilih();
     };
     segarPilih();
-    hb.onclick = async () => {
+    tombolHapusBanyak.onclick = async () => {
         const D = dipilih().map(c => db.classes.find(x => x.id === c.dataset.pk)),
             daftarNama =
                 D.slice(0, 5)
@@ -464,33 +475,33 @@ P.kelas = () => {
             (b.onclick = () => {
                 const s = b.dataset.mv,
                     from = db.classes.find(x => x.id === b.dataset.k),
-                    tj = db.classes.filter(x => x.id !== from.id && !x.rombel && !x.members.includes(s));
-                if (!tj.length)
+                    mapelTujuan = db.classes.filter(x => x.id !== from.id && !x.rombel && !x.members.includes(s));
+                if (!mapelTujuan.length)
                     return flash(
                         `Tidak ada kelas tujuan: ${nm(s)} sudah terdaftar di semua kelas lain, atau belum ada kelas lain.`
                     );
-                const sel = document.createElement('select');
-                sel.setAttribute('aria-label', `Kelas tujuan untuk ${nm(s)}`);
-                sel.append(
+                const pilihTujuan = document.createElement('select');
+                pilihTujuan.setAttribute('aria-label', `Kelas tujuan untuk ${nm(s)}`);
+                pilihTujuan.append(
                     new Option('Pindahkan ke...', ''),
-                    ...tj.map(x => new Option(x.nama + ' - ' + x.mapel, x.id))
+                    ...mapelTujuan.map(x => new Option(x.nama + ' - ' + x.mapel, x.id))
                 );
-                b.replaceWith(sel);
-                sel.focus();
-                sel.onchange = async () => {
-                    const to = db.classes.find(x => x.id === sel.value);
+                b.replaceWith(pilihTujuan);
+                pilihTujuan.focus();
+                pilihTujuan.onchange = async () => {
+                    const mapelTerpilih = db.classes.find(x => x.id === pilihTujuan.value);
                     if (
-                        !to ||
+                        !mapelTerpilih ||
                         !(await tanya(
-                            `Pindahkan ${nm(s)} dari ${from.nama} - ${from.mapel} ke ${to.nama} - ${to.mapel}?`
+                            `Pindahkan ${nm(s)} dari ${from.nama} - ${from.mapel} ke ${mapelTerpilih.nama} - ${mapelTerpilih.mapel}?`
                         ))
                     )
                         return P.kelas();
                     from.members = from.members.filter(m => m !== s);
-                    to.members.push(s);
+                    mapelTerpilih.members.push(s);
                     save();
                     P.kelas();
-                    flash(`${nm(s)} dipindahkan ke ${to.nama} - ${to.mapel}.`, 1);
+                    flash(`${nm(s)} dipindahkan ke ${mapelTerpilih.nama} - ${mapelTerpilih.mapel}.`, 1);
                 };
             })
     );

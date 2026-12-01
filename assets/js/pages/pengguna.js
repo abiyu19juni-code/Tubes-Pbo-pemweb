@@ -69,7 +69,7 @@ P.pengguna = () => {
         R = db.rombel.filter(r => r.tahun === db.set.tahun),
         lain = db.classes.filter(k => aktif(k) && !k.rombel),
         q = $('#cari').value.trim().toLowerCase(),
-        fr = $('#fr').value;
+        filterPeran = $('#fr').value;
     const rombelS = id => (R.find(r => r.members.includes(id)) || {}).nama;
     // Pilihan di form: anak (orang tua), rombel dan kelas di luar rombel (siswa)
     daftar(
@@ -86,9 +86,9 @@ P.pengguna = () => {
     // Cari siswa untuk dihubungkan ke orang tua (nama, NIS, atau username); centang yang tersembunyi tetap tersimpan
     $('#ca').oninput = () => {
         const v = $('#ca').value.trim().toLowerCase(),
-            L2 = $$('#anl label');
-        L2.forEach(l => (l.hidden = !!v && !l.dataset.cari.includes(v)));
-        $('#ank').hidden = !v || L2.some(l => !l.hidden);
+            labelAnak = $$('#anl label');
+        labelAnak.forEach(l => (l.hidden = !!v && !l.dataset.cari.includes(v)));
+        $('#ank').hidden = !v || labelAnak.some(l => !l.hidden);
     };
     daftar(
         '#kll',
@@ -98,12 +98,14 @@ P.pengguna = () => {
     $('#rbs').replaceChildren(new Option('Belum masuk kelas', ''), ...R.map(r => new Option(r.nama, r.id)));
     // Daftar akun, bisa dicari dan disaring per peran
     const V = L.filter(
-        x => (!fr || x.r === fr) && (!q || (x.n + ' ' + x.u + ' ' + (x.nis || '')).toLowerCase().includes(q))
+        x =>
+            (!filterPeran || x.r === filterPeran) &&
+            (!q || (x.n + ' ' + x.u + ' ' + (x.nis || '')).toLowerCase().includes(q))
     );
     $('#jmlU').textContent = `${V.length} dari ${L.length} akun`;
-    const nr = L.filter(x => x.minta).length;
-    $('#rst').hidden = !nr;
-    $('#rstj').textContent = nr + ' pengguna meminta reset password.';
+    const jumlahMintaReset = L.filter(x => x.minta).length;
+    $('#rst').hidden = !jumlahMintaReset;
+    $('#rstj').textContent = jumlahMintaReset + ' pengguna meminta reset password.';
     daftar(
         '#rows',
         't-user',
@@ -138,7 +140,7 @@ P.pengguna = () => {
             (b.onclick = async () => {
                 const x = L.find(y => y.id === b.dataset.d),
                     nk = db.classes.filter(k => k.guru === x.id).length,
-                    yt =
+                    ortuTunggal =
                         x.r === 'siswa'
                             ? L.filter(o => o.r === 'ortu' && (o.anak || []).length === 1 && o.anak[0] === x.id)
                             : [];
@@ -148,7 +150,7 @@ P.pengguna = () => {
                     );
                 if (
                     !(await tanya(
-                        `Hapus akun ${x.n} (${ROLE[x.r]})?${x.r === 'siswa' ? ' Keanggotaan kelas dan mata pelajaran, progres materi, jawaban tugas, dan skor kuisnya ikut terhapus.' : ''}${yt.length ? ` Akun orang tua ${yt.map(o => o.n).join(', ')} tidak akan terhubung ke siswa mana pun.` : ''} Tindakan ini tidak bisa dibatalkan.`
+                        `Hapus akun ${x.n} (${ROLE[x.r]})?${x.r === 'siswa' ? ' Keanggotaan kelas dan mata pelajaran, progres materi, jawaban tugas, dan skor kuisnya ikut terhapus.' : ''}${ortuTunggal.length ? ` Akun orang tua ${ortuTunggal.map(o => o.n).join(', ')} tidak akan terhubung ke siswa mana pun.` : ''} Tindakan ini tidak bisa dibatalkan.`
                     ))
                 )
                     return;
@@ -169,10 +171,11 @@ P.pengguna = () => {
         const langkah = [];
         if (db.classes.some(k => k.guru === id && aktif(k)))
             langkah.push('Alihkan guru pengampu di menu Mata Pelajaran.');
-        if (R.some(rb => rb.wali === id)) langkah.push('Alihkan wali kelas di menu Kelas & Wali Kelas.');
+        if (R.some(rombelCocok => rombelCocok.wali === id))
+            langkah.push('Alihkan wali kelas di menu Kelas & Wali Kelas.');
         return langkah.length ? 'Peran masih terkunci karena guru ini punya penugasan aktif. ' + langkah.join(' ') : '';
     };
-    const tog = () => {
+    const segarkanForm = () => {
         const r = peran.value,
             pesan = alasanUbahPeran($('#id').value),
             show = (e, on) => {
@@ -192,7 +195,7 @@ P.pengguna = () => {
     $('#tb').onclick = () => {
         bukaModal(f, 1);
         $('#pk').textContent = 'Wajib untuk akun baru, minimal 6 karakter.';
-        tog();
+        segarkanForm();
         $('#ca').dispatchEvent(new Event('input'));
     };
     $$('[data-e]').forEach(
@@ -219,25 +222,26 @@ P.pengguna = () => {
                 $('#pk').textContent = x.minta
                     ? `Meminta reset sejak ${d(x.minta)}. Isi password baru (minimal 6 karakter).`
                     : 'Minimal 6 karakter. Kosongkan jika tidak diubah.';
-                tog();
+                segarkanForm();
                 $('#ca').dispatchEvent(new Event('input'));
                 $$('#anl input').forEach(i => (i.checked = (x.anak || []).includes(i.value)));
                 $$('#kl input').forEach(i => (i.checked = lain.find(k => k.id === i.value).members.includes(x.id)));
             })
     );
-    peran.onchange = tog;
-    f.onreset = () => setTimeout(tog);
+    peran.onchange = segarkanForm;
+    f.onreset = () => setTimeout(segarkanForm);
     f.onsubmit = e => {
         e.preventDefault();
         const id = $('#id').value,
             r = $('#r').value,
             p = $('#p').value,
-            an = $$('#an input:checked').map(i => i.value),
+            anakDipilih = $$('#an input:checked').map(i => i.value),
             hub = $('#hb').value,
             un = $('#u').value.trim();
         const alasan = r !== 'guru' && alasanUbahPeran(id);
         if (alasan) return flash(alasan);
-        if (r === 'ortu' && !an.length) return flash('Akun orang tua harus dihubungkan ke minimal satu siswa.');
+        if (r === 'ortu' && !anakDipilih.length)
+            return flash('Akun orang tua harus dihubungkan ke minimal satu siswa.');
         if (r === 'ortu' && !hub) return flash('Pilih hubungan orang tua: ayah, ibu, atau wali.');
         if (!un || /\s/.test(un)) return flash('Username wajib diisi dan tidak boleh mengandung spasi.');
         if (L.some(x => x.u.toLowerCase() === un.toLowerCase() && x.id !== id)) return flash('Username sudah dipakai.');
@@ -262,7 +266,7 @@ P.pengguna = () => {
         if (o.nis && L.some(x => x.id !== id && x.r === r && x.nis === o.nis))
             return flash(`${r === 'guru' ? 'NIP' : 'NIS'} ${o.nis} sudah dipakai akun lain.`);
         if (r === 'ortu') {
-            o.anak = an;
+            o.anak = anakDipilih;
             o.hub = hub;
         }
         let x;
@@ -282,21 +286,21 @@ P.pengguna = () => {
             L.push(x);
         }
         // rombel (siswa): satu rombel per tahun ajaran; kelas di luar rombel mengikuti centang
-        const rs = r === 'siswa' ? $('#rbs').value : '';
-        R.forEach(rb => {
-            const ada = rb.members.includes(x.id);
-            if (rb.id === rs && !ada) {
-                rb.members.push(x.id);
-                syncR(rb);
-            } else if (rb.id !== rs && ada) {
-                rb.members = rb.members.filter(m => m !== x.id);
-                syncR(rb);
+        const rombelDipilih = r === 'siswa' ? $('#rbs').value : '';
+        R.forEach(rombelCocok => {
+            const sudahAnggota = rombelCocok.members.includes(x.id);
+            if (rombelCocok.id === rombelDipilih && !sudahAnggota) {
+                rombelCocok.members.push(x.id);
+                syncR(rombelCocok);
+            } else if (rombelCocok.id !== rombelDipilih && sudahAnggota) {
+                rombelCocok.members = rombelCocok.members.filter(m => m !== x.id);
+                syncR(rombelCocok);
             }
         });
-        const ck = $$('#kl input:checked').map(i => i.value);
+        const mapelDicentang = $$('#kl input:checked').map(i => i.value);
         lain.forEach(k => {
             k.members = k.members.filter(m => m !== x.id);
-            if (r === 'siswa' && ck.includes(k.id)) k.members.push(x.id);
+            if (r === 'siswa' && mapelDicentang.includes(k.id)) k.members.push(x.id);
         });
         save();
         P.pengguna();
@@ -329,13 +333,13 @@ P.pengguna = () => {
         $('#impc').focus();
     };
     $('#impf').onchange = async () => {
-        const fl = $('#impf').files[0];
-        if (!fl) return;
+        const berkasCsv = $('#impf').files[0];
+        if (!berkasCsv) return;
         $('#impf').value = '';
         $('#hi').hidden = true;
         let csvText;
         try {
-            csvText = await fl.text();
+            csvText = await berkasCsv.text();
         } catch {
             return flash('Berkas CSV tidak dapat dibaca. Pilih berkas lain dan coba lagi.');
         }
@@ -360,11 +364,12 @@ P.pengguna = () => {
         rows.sort((a, b) => (peran(a.r) === 'ortu') - (peran(b.r) === 'ortu')).forEach(({ r, no }) => {
             const n = col(r, 'nama'),
                 un = col(r, 'username'),
-                pr = peran(r),
+                peranBaris = peran(r),
                 tolak = pesan => gagal.push({ no, akun: un || n, pesan });
             if (!n || !un) return tolak('nama dan username wajib diisi');
             if (/\s/.test(un)) return tolak('username tidak boleh mengandung spasi');
-            if (!Object.hasOwn(ROLE, pr) || pr === 'admin') return tolak('peran harus siswa, guru, atau ortu');
+            if (!Object.hasOwn(ROLE, peranBaris) || peranBaris === 'admin')
+                return tolak('peran harus siswa, guru, atau ortu');
             if (db.users.some(x => x.u.toLowerCase() === un.toLowerCase())) return tolak('username sudah dipakai');
             const pw = col(r, 'password') || sandi();
             if (pw.length < 6) return tolak('password minimal 6 karakter (atau kosongkan agar dibuatkan otomatis)');
@@ -373,12 +378,12 @@ P.pengguna = () => {
                 n,
                 u: un,
                 p: pw,
-                r: pr,
+                r: peranBaris,
                 nis: col(r, 'nis'),
                 hp: col(r, 'hp'),
                 email: col(r, 'email')
             };
-            if (pr === 'ortu') {
+            if (peranBaris === 'ortu') {
                 const anak = col(r, 'anak')
                     .split(/[|/]/)
                     .map(s => s.trim().toLowerCase())
@@ -388,18 +393,18 @@ P.pengguna = () => {
                     return tolak(
                         'kolom anak harus berisi username siswa yang sudah ada (pisahkan beberapa anak dengan |)'
                     );
-                const hb = col(r, 'hubungan').toLowerCase();
+                const hubunganBaris = col(r, 'hubungan').toLowerCase();
                 x.anak = anak;
-                x.hub = ['ayah', 'ibu', 'wali'].includes(hb) ? hb : 'wali';
+                x.hub = ['ayah', 'ibu', 'wali'].includes(hubunganBaris) ? hubunganBaris : 'wali';
             }
             db.users.push(x);
-            ok.push([n, un, pw, ROLE[pr]]);
+            ok.push([n, un, pw, ROLE[peranBaris]]);
             const rn = col(r, 'rombel');
-            if (pr === 'siswa' && rn) {
-                const rb = R.find(z => z.nama.toLowerCase() === rn.toLowerCase());
-                if (rb) {
-                    rb.members.push(x.id);
-                    syncR(rb);
+            if (peranBaris === 'siswa' && rn) {
+                const rombelCocok = R.find(z => z.nama.toLowerCase() === rn.toLowerCase());
+                if (rombelCocok) {
+                    rombelCocok.members.push(x.id);
+                    syncR(rombelCocok);
                 } else
                     peringatan.push({
                         no,
@@ -432,5 +437,5 @@ P.pengguna = () => {
             );
         $('#hij').focus();
     };
-    tog();
+    segarkanForm();
 };

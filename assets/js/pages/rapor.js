@@ -20,16 +20,18 @@ ukuranRapor.observe(tabelRapor);
 ukuranRapor.observe($('table', tabelRapor));
 // Nilai satu siswa di satu mata pelajaran
 const nilaiMapel = (k, s) => {
-    const ts = db.tugas.filter(t => t.k === k.id),
-        sb = db.kumpul.filter(x => x.s === s && ts.some(t => t.id === x.t)),
-        tg = rata(sb.filter(x => x.nilai != null).map(n100)),
+    const tugasMapel = db.tugas.filter(t => t.k === k.id),
+        jawabanSiswa = db.kumpul.filter(x => x.s === s && tugasMapel.some(t => t.id === x.t)),
+        tg = rata(jawabanSiswa.filter(x => x.nilai != null).map(n100)),
         qz = rata(
             db.kuisJ
                 .filter(j => j.s === s && j.selesai && db.kuis.some(q => q.id === j.q && q.k === k.id))
                 .map(j => j.skor)
         ),
         akhir = tg != null && qz != null ? Math.round(tg * 0.6 + qz * 0.4) : (tg ?? qz),
-        bolong = ts.filter(t => new Date(t.tenggat) < new Date() && !sb.some(x => x.t === t.id)).length;
+        bolong = tugasMapel.filter(
+            t => new Date(t.tenggat) < new Date() && !jawabanSiswa.some(x => x.t === t.id)
+        ).length;
     return { tg, qz, akhir, bolong };
 };
 P.rapor = () => {
@@ -55,24 +57,24 @@ P.rapor = () => {
         sem = [...new Set([ini, ...db.classes.map(k => `${k.tahun || db.set.tahun}|${k.sem || db.set.sem}`)])]
             .sort()
             .reverse();
-    let sv = S.getItem('rs');
-    if (!sem.includes(sv)) sv = ini;
-    const [T, SM] = sv.split('|'),
-        es = $('#sm'),
+    let semesterDipilih = S.getItem('rs');
+    if (!sem.includes(semesterDipilih)) semesterDipilih = ini;
+    const [T, SM] = semesterDipilih.split('|'),
+        pilihSemester = $('#sm'),
         diSem = k => (k.tahun || db.set.tahun) === T && (k.sem || db.set.sem) === SM;
-    es.replaceChildren(
+    pilihSemester.replaceChildren(
         ...sem.map(
             x =>
                 new Option(
                     `Semester ${x.split('|')[1]} ${x.split('|')[0]}${x === ini ? ' (aktif)' : ''}`,
                     x,
                     false,
-                    x === sv
+                    x === semesterDipilih
                 )
         )
     );
-    es.onchange = () => {
-        S.setItem('rs', es.value);
+    pilihSemester.onchange = () => {
+        S.setItem('rs', pilihSemester.value);
         P.rapor();
     };
     // ----- siswa yang boleh dilihat -----
@@ -80,13 +82,13 @@ P.rapor = () => {
     if (u.r === 'ortu') L = u.anak || [];
     if (u.r === 'guru' || u.r === 'admin') {
         const R = db.rombel.filter(r => r.tahun === T && (u.r === 'admin' || r.wali === u.id)),
-            er = $('#rr');
+            pilihRombel = $('#rr');
         let r = S.getItem('rr');
         if (!R.find(x => x.id === r)) r = R[0] && R[0].id;
-        er.replaceChildren(...R.map(x => new Option(x.nama, x.id, false, x.id === r)));
-        er.hidden = R.length < 2 && u.r === 'guru';
-        er.onchange = () => {
-            S.setItem('rr', er.value);
+        pilihRombel.replaceChildren(...R.map(x => new Option(x.nama, x.id, false, x.id === r)));
+        pilihRombel.hidden = R.length < 2 && u.r === 'guru';
+        pilihRombel.onchange = () => {
+            S.setItem('rr', pilihRombel.value);
             S.removeItem('rw');
             P.rapor();
         };
@@ -98,17 +100,20 @@ P.rapor = () => {
                     : `Buat kelas tahun ajaran ${T} di menu Kelas & Wali Kelas, lalu rapor siswanya tampil di sini.`
             );
         // Rombel hanya per tahun ajaran, padahal siswa bisa pindah kelas antarsemester: rapor semester lalu memakai anggota mapel rombel itu pada semester tersebut
-        const kr = db.classes.filter(k => k.rombel === r && diSem(k));
-        L = sv !== ini && kr.length ? [...new Set(kr.flatMap(k => k.members))] : cariRombel(r).members;
+        const mapelRombel = db.classes.filter(k => k.rombel === r && diSem(k));
+        L =
+            semesterDipilih !== ini && mapelRombel.length
+                ? [...new Set(mapelRombel.flatMap(k => k.members))]
+                : cariRombel(r).members;
     }
-    const ew = $('#sw');
+    const pilihSiswa = $('#sw');
     let sid = S.getItem('rw');
     if (!L.includes(sid)) sid = L[0];
-    if (ew) {
-        ew.replaceChildren(...L.map(x => new Option(nm(x), x, false, x === sid)));
-        ew.hidden = L.length < 2;
-        ew.onchange = () => {
-            S.setItem('rw', ew.value);
+    if (pilihSiswa) {
+        pilihSiswa.replaceChildren(...L.map(x => new Option(nm(x), x, false, x === sid)));
+        pilihSiswa.hidden = L.length < 2;
+        pilihSiswa.onchange = () => {
+            S.setItem('rw', pilihSiswa.value);
             P.rapor();
         };
     }
@@ -131,11 +136,11 @@ P.rapor = () => {
             K.map(k => cariRombel(k.rombel)).find(Boolean) ||
             db.rombel.find(r => r.tahun === T && r.members.includes(sid)),
         N = K.map(k => ({ k, ...nilaiMapel(k, sid) })),
-        ak = N.map(n => n.akhir).filter(n => n != null),
+        nilaiAkhir = N.map(n => n.akhir).filter(n => n != null),
         c = { H: 0, S: 0, I: 0, A: 0 };
     db.presensi.filter(p => K.some(k => k.id === p.k) && p.data[sid]).forEach(p => c[p.data[sid]]++);
     const tot = c.H + c.S + c.I + c.A,
-        cat = db.catatan.find(z => z.s === sid && z.tahun === T && z.sem === SM),
+        catatanWali = db.catatan.find(z => z.s === sid && z.tahun === T && z.sem === SM),
         bisaCatat = u.r === 'admin' || !!(rb && rb.wali === u.id);
     isi($('#rp'), {
         judul: `Semester ${SM} · Tahun Ajaran ${T}`,
@@ -143,12 +148,12 @@ P.rapor = () => {
         nis: x.nis || '-',
         rombel: rb ? `${rb.nama} (tingkat ${rb.tingkat})` : '-',
         wali: rb && rb.wali ? nm(rb.wali) : '-',
-        rata: ak.length ? String(rata(ak)) : '-',
+        rata: nilaiAkhir.length ? String(rata(nilaiAkhir)) : '-',
         S: c.S + ' kali',
         I: c.I + ' kali',
         A: c.A + ' kali',
         hadir: tot ? `${Math.round((c.H / tot) * 100)}% dari ${tot} pertemuan` : 'belum ada presensi',
-        catatan: cat && cat.isi ? cat.isi : 'Belum ada catatan dari wali kelas.',
+        catatan: catatanWali && catatanWali.isi ? catatanWali.isi : 'Belum ada catatan dari wali kelas.',
         bisaCatat
     });
     daftar(
@@ -173,12 +178,12 @@ P.rapor = () => {
     tabelRapor.scrollLeft = 0;
     cekLebarRapor();
     if (bisaCatat) {
-        $('#ct').value = cat ? cat.isi : '';
+        $('#ct').value = catatanWali ? catatanWali.isi : '';
         $('#cf').onsubmit = e => {
             e.preventDefault();
             const v = $('#ct').value.trim(),
                 o = { isi: v, oleh: u.id, t: new Date().toISOString() };
-            if (cat) Object.assign(cat, o);
+            if (catatanWali) Object.assign(catatanWali, o);
             else db.catatan.push({ s: sid, tahun: T, sem: SM, ...o });
             save();
             flash('Catatan wali kelas disimpan.', 1);
@@ -207,7 +212,7 @@ P.rapor = () => {
                 ['Sakit', c.S],
                 ['Izin', c.I],
                 ['Tanpa keterangan', c.A],
-                ['Catatan wali kelas', cat ? cat.isi : '']
+                ['Catatan wali kelas', catatanWali ? catatanWali.isi : '']
             ])
         );
     // ringkasan rapor ke WhatsApp orang tua (wali kelas & admin), memakai nomor HP orang tua yang diisi admin

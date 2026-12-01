@@ -16,8 +16,8 @@ P.tugas = () => {
         history.replaceState(history.state, '', url);
         if (target) {
             S.setItem(g ? 'k' : 'tk', target.k);
-            const tf = S.getItem('tf');
-            if (tf && tf !== (db.kuis.includes(target) ? 'kuis' : 'tugas')) S.removeItem('tf');
+            const filterJenis = S.getItem('tf');
+            if (filterJenis && filterJenis !== (db.kuis.includes(target) ? 'kuis' : 'tugas')) S.removeItem('tf');
             if (!g) S.removeItem('ts2');
         }
     }
@@ -41,25 +41,25 @@ P.tugas = () => {
         s = { c: v };
         tutupBasi();
     }
-    const fk = $('#fk'),
-        fst = $('#fst');
-    fk.value = S.getItem('tf') || '';
-    if (fst) fst.value = S.getItem('ts2') || '';
-    fk.onchange = () => {
-        S.setItem('tf', fk.value);
+    const pilihJenis = $('#fk'),
+        pilihStatus = $('#fst');
+    pilihJenis.value = S.getItem('tf') || '';
+    if (pilihStatus) pilihStatus.value = S.getItem('ts2') || '';
+    pilihJenis.onchange = () => {
+        S.setItem('tf', pilihJenis.value);
         P.tugas();
     };
-    if (fst)
-        fst.onchange = () => {
-            S.setItem('ts2', fst.value);
+    if (pilihStatus)
+        pilihStatus.onchange = () => {
+            S.setItem('ts2', pilihStatus.value);
             P.tugas();
         };
-    const kls = id => db.classes.find(k => k.id === id) || { members: [], mapel: '-' },
-        ks = s.c ? [s.c] : daftarMapel.map(k => k.id),
+    const cariKelas = id => db.classes.find(k => k.id === id) || { members: [], mapel: '-' },
+        idMapelTampil = s.c ? [s.c] : daftarMapel.map(k => k.id),
         semua = !g && !s.c;
-    const jenis = j => !fk.value || fk.value === j;
+    const jenis = j => !pilihJenis.value || pilihJenis.value === j;
     // ----- materi (guru; siswa tetap memakai menu Materi) -----
-    const M = (g && jenis('materi') ? db.materi.filter(m => ks.includes(m.k)) : []).map(m => ({
+    const M = (g && jenis('materi') ? db.materi.filter(m => idMapelTampil.includes(m.k)) : []).map(m => ({
         tpl: 't-mt',
         urut: '',
         id: m.id,
@@ -67,10 +67,10 @@ P.tugas = () => {
         src: m.src,
         tautan: m.jenis === 'tautan',
         info: m.jenis === 'tautan' ? 'Tautan video' : 'Berkas · ' + m.src,
-        status: `${m.done.length}/${kls(m.k).members.length} siswa selesai`
+        status: `${m.done.length}/${cariKelas(m.k).members.length} siswa selesai`
     }));
     // ----- tugas -----
-    const T = (!jenis('tugas') ? [] : db.tugas.filter(t => ks.includes(t.k))).map(t => {
+    const T = (!jenis('tugas') ? [] : db.tugas.filter(t => idMapelTampil.includes(t.k))).map(t => {
         const x = db.kumpul.find(k => k.t === t.id && k.s === u.id),
             nk = x && (x.kom || []).length;
         return {
@@ -81,10 +81,10 @@ P.tugas = () => {
             judul: t.judul,
             desk: t.desk,
             file: t.file,
-            mapel: semua ? mp(kls(t.k).mapel) : '',
+            mapel: semua ? mp(cariKelas(t.k).mapel) : '',
             tenggat: d(t.tenggat),
             status: g
-                ? `${db.kumpul.filter(k => k.t === t.id).length}/${kls(t.k).members.length} siswa`
+                ? `${db.kumpul.filter(k => k.t === t.id).length}/${cariKelas(t.k).members.length} siswa`
                 : statusTugas(t, x),
             waktuKumpul: !g && x?.waktu ? 'Dikumpulkan ' + d(x.waktu) : '',
             guru: g,
@@ -97,7 +97,7 @@ P.tugas = () => {
         };
     });
     // ----- kuis -----
-    const Q = (!jenis('kuis') ? [] : db.kuis.filter(q => ks.includes(q.k))).map(q => {
+    const Q = (!jenis('kuis') ? [] : db.kuis.filter(q => idMapelTampil.includes(q.k))).map(q => {
         const x = kuisSiswa(q, u, now);
         return {
             tpl: 't-kq',
@@ -105,11 +105,11 @@ P.tugas = () => {
             selesai: x.st === 'selesai' || x.st === 'terlewat',
             id: q.id,
             judul: q.judul,
-            mapel: semua ? mp(kls(q.k).mapel) : '',
+            mapel: semua ? mp(cariKelas(q.k).mapel) : '',
             info: `${q.soal.length} soal · ${q.durasi} menit · dibuka ${d(q.buka)}`,
             tenggat: 'Ditutup ' + d(q.tutup),
             status: g
-                ? `${db.kuisJ.filter(j => j.q === q.id && j.selesai).length}/${kls(q.k).members.length} siswa`
+                ? `${db.kuisJ.filter(j => j.q === q.id && j.selesai).length}/${cariKelas(q.k).members.length} siswa`
                 : x.status,
             guru: g,
             aksiH: 'h:' + q.id,
@@ -121,7 +121,7 @@ P.tugas = () => {
     });
     // siswa: yang perlu dikerjakan di atas (tenggat terdekat dulu), lalu yang sudah selesai
     const R = [...M, ...T, ...Q]
-        .filter(r => g || !fst.value || (fst.value === 'selesai') === r.selesai)
+        .filter(r => g || !pilihStatus.value || (pilihStatus.value === 'selesai') === r.selesai)
         .sort((a, b) => (g ? 0 : a.selesai - b.selesai) || a.urut.localeCompare(b.urut));
     $('#rows').replaceChildren(...R.map(r => pola(r.tpl, r)));
     $$('[data-kosong="rows"]').forEach(e => (e.hidden = R.length > 0));
@@ -146,30 +146,30 @@ P.tugas = () => {
     if ($('#uf')) $('#uf').hidden = true;
     // ----- guru: tambah / ubah / hapus materi di halaman ini (aturan sama dengan halaman Materi) -----
     if (g) {
-        const fm = $('#fm'),
-            tg = () => {
+        const formMateri = $('#fm'),
+            aturJenisMateri = () => {
                 const b = $('#mjn').value === 'berkas';
                 $('#mdz').hidden = !b;
                 $('#murw').hidden = b;
             };
         dzBind($('#mdz'));
-        $('#mjn').onchange = tg;
-        fm.onreset = () => setTimeout(tg);
+        $('#mjn').onchange = aturJenisMateri;
+        formMateri.onreset = () => setTimeout(aturJenisMateri);
         $('#bm').onclick = () => {
-            bukaModal(fm, 1);
-            tg();
+            bukaModal(formMateri, 1);
+            aturJenisMateri();
         };
         $$('[data-me]').forEach(
             b =>
                 (b.onclick = () => {
                     const m = db.materi.find(x => x.id === b.dataset.me);
-                    bukaModal(fm, 1);
+                    bukaModal(formMateri, 1);
                     $('#mid').value = m.id;
                     $('#mj').value = m.judul;
                     $('#mjn').value = m.jenis;
                     $('#mur').value = m.jenis === 'tautan' ? m.src : '';
                     $('#mdz span').textContent = m.jenis === 'berkas' ? m.src : '';
-                    tg();
+                    aturJenisMateri();
                 })
         );
         $$('[data-md]').forEach(
@@ -183,11 +183,11 @@ P.tugas = () => {
                     flash('Materi dihapus.', 1);
                 })
         );
-        fm.onsubmit = async e => {
+        formMateri.onsubmit = async e => {
             e.preventDefault();
             if (!s.c) return;
             const id = $('#mid').value,
-                old = id && db.materi.find(x => x.id === id),
+                materiLama = id && db.materi.find(x => x.id === id),
                 t = $('#mjn').value,
                 f = $('#mfl').files[0];
             let src;
@@ -196,33 +196,33 @@ P.tugas = () => {
                     const pesan = masalahBerkas(f);
                     if (pesan) return flash(pesan);
                     src = f.name;
-                } else if (old && old.jenis === 'berkas') src = old.src;
+                } else if (materiLama && materiLama.jenis === 'berkas') src = materiLama.src;
                 else return flash('Pilih berkas materi terlebih dahulu.');
             } else {
                 src = $('#mur').value.trim();
                 if (!/^https?:\/\//i.test(src)) return flash('Masukkan tautan yang diawali http:// atau https://.');
             }
             const o = { judul: $('#mj').value.trim(), jenis: t, src },
-                mid = old ? old.id : uid('m');
-            const simpan = $('button:not([type="button"])', fm);
+                idMateri = materiLama ? materiLama.id : uid('m');
+            const simpan = $('button:not([type="button"])', formMateri);
             if (simpan.disabled) return;
             pastikanTerbaru(); // sebelum berkas lama di IndexedDB ditimpa
             simpan.disabled = true;
             try {
-                if (f && t === 'berkas') await fput(mid, f);
+                if (f && t === 'berkas') await fput(idMateri, f);
             } catch {
                 return flash('Berkas materi gagal disimpan. Coba unggah lagi.');
             } finally {
                 simpan.disabled = false;
             }
-            if (old) Object.assign(old, o);
+            if (materiLama) Object.assign(materiLama, o);
             else {
-                db.materi.push({ id: mid, k: s.c, done: [], ...o });
-                kls(s.c).members.forEach(m => notify(m, 'Materi baru: ' + o.judul, 'materi', s.c));
+                db.materi.push({ id: idMateri, k: s.c, done: [], ...o });
+                cariKelas(s.c).members.forEach(m => notify(m, 'Materi baru: ' + o.judul, 'materi', s.c));
             }
             save();
             P.tugas();
-            flash(old ? 'Materi diperbarui.' : 'Materi ditambahkan dan siswa diberi notifikasi.', 1);
+            flash(materiLama ? 'Materi diperbarui.' : 'Materi ditambahkan dan siswa diberi notifikasi.', 1);
         };
     }
     $$('[data-o]').forEach(
@@ -250,15 +250,15 @@ P.tugas = () => {
                 o.file = f.name;
             }
             pastikanTerbaru();
-            const tid = id || uid('t');
-            if (f) fput(tid, f);
+            const idTugas = id || uid('t');
+            if (f) fput(idTugas, f);
             if (id)
                 Object.assign(
                     db.tugas.find(t => t.id === id),
                     o
                 );
             else {
-                db.tugas.push({ id: tid, k: s.c, ...o });
+                db.tugas.push({ id: idTugas, k: s.c, ...o });
                 db.classes
                     .find(k => k.id === s.c)
                     .members.forEach(m => notify(m, 'Tugas baru: ' + o.judul, 'tugas', s.c));
@@ -305,21 +305,21 @@ P.tugas = () => {
         b =>
             (b.onclick = () => {
                 const t = db.tugas.find(x => x.id === b.dataset.u),
-                    uf = $('#uf'),
+                    formJawaban = $('#uf'),
                     lama = db.kumpul.find(k => k.t === t.id && k.s === u.id);
                 const alasan = alasanKunciJawaban(t, lama);
                 if (alasan) return flash(alasan);
-                uf.reset();
+                formJawaban.reset();
                 $('#dz span').textContent = lama && lama.file ? 'Berkas sebelumnya: ' + lama.file : '';
                 $('#jt').value = lama ? lama.teks || '' : '';
                 $('#jl').value = lama ? lama.link || '' : '';
                 $('#ufj').textContent = (lama ? 'Kumpulkan ulang: ' : 'Kumpulkan: ') + t.judul;
-                uf.hidden = false;
+                formJawaban.hidden = false;
                 dzBind($('#dz'));
-                uf.scrollIntoView({ block: 'nearest' });
+                formJawaban.scrollIntoView({ block: 'nearest' });
                 $('#jt').focus();
-                $('#ufx').onclick = () => (uf.hidden = true);
-                uf.onsubmit = async e => {
+                $('#ufx').onclick = () => (formJawaban.hidden = true);
+                formJawaban.onsubmit = async e => {
                     e.preventDefault();
                     pastikanTerbaru(); // "lama" dibaca saat formulir dibuka; guru bisa sudah menilainya dari tab lain
                     const now = new Date(),
@@ -350,7 +350,7 @@ P.tugas = () => {
                         nilai: null,
                         fb: ''
                     };
-                    const kirim = $('button[type="submit"]', uf);
+                    const kirim = $('button[type="submit"]', formJawaban);
                     if (kirim.disabled) return;
                     kirim.disabled = true;
                     // Tulis berkas baru dengan kunci terpisah hingga perubahan jawaban berhasil disimpan.
