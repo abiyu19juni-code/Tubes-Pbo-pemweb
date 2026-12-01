@@ -2,14 +2,23 @@
 const ROLE = { siswa: 'siswa', guru: 'guru', ortu: 'orang tua', admin: 'admin' };
 // CSV dari Excel: mendukung tanda kutip dan pemisah koma atau titik koma (Excel berbahasa Indonesia memakai titik koma)
 const bacaCSV = t => {
-    t = t.replace(/^﻿/, ''); const h = t.split(/\r?\n/)[0], sep = (h.match(/;/g) || []).length > (h.match(/,/g) || []).length ? ';' : ',', R = [[]]; let f = '', q = false;
+    t = t.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+    const h = t.split('\n')[0], sep = (h.match(/;/g) || []).length > (h.match(/,/g) || []).length ? ';' : ',', rows = [];
+    let r = [], f = '', q = false, baris = 1, no = 1;
+    const selesai = () => {
+        r.push(f);
+        if (r.some(x => x.trim())) rows.push({ r, no });
+        r = []; f = ''; no = baris
+    };
     for (let i = 0; i < t.length; i++) {
         const c = t[i];
+        if (c === '\n') baris++;
         if (q) { if (c === '"' && t[i + 1] === '"') { f += '"'; i++ } else if (c === '"') q = false; else f += c }
-        else if (c === '"') q = true; else if (c === sep) { R[R.length - 1].push(f); f = '' }
-        else if (c === '\n' || c === '\r') { if (c === '\r' && t[i + 1] === '\n') i++; R[R.length - 1].push(f); f = ''; R.push([]) } else f += c
+        else if (c === '"' && !f) q = true; else if (c === sep) { r.push(f); f = '' }
+        else if (c === '\n') selesai(); else f += c
     }
-    R[R.length - 1].push(f); return R.filter(r => r.some(x => x.trim()))
+    if (!q) selesai();
+    return { rows, rusak: q ? no : null }
 };
 // shortcut: password acak dibuat di browser; backend nanti wajib menyimpan hash-nya, bukan teks asli
 const sandi = () => Math.random().toString(36).slice(2, 6) + (1000 + Math.floor(Math.random() * 9000));
@@ -88,18 +97,24 @@ P.pengguna = () => {
     // ----- Impor CSV -----
     $('#contoh').onclick = e => { e.preventDefault(); unduh('contoh-impor-pengguna.csv', csv([['nama', 'username', 'password', 'peran', 'nis', 'rombel', 'anak', 'hubungan', 'hp', 'email'], ['Budi Hartono', 'budih', '', 'siswa', '2425001', R[0] ? R[0].nama : 'XI IPA 1', '', '', '', ''], ['Siti Aminah', 'sitia', '', 'ortu', '', '', 'budih', 'ibu', '081234567890', ''], ['Dra. Wati Lestari', 'wati', '', 'guru', '197501012000032001', '', '', '', '', 'wati@sekolah.sch.id']])) };
     $('#impc').onclick = () => $('#impf').click();
-    $('#hix').onclick = () => $('#hi').hidden = true;
+    $('#hix').onclick = () => { $('#hi').hidden = true; $('#impc').focus() };
     $('#impf').onchange = async () => {
-        const fl = $('#impf').files[0]; if (!fl) return; const rows = bacaCSV(await fl.text()); $('#impf').value = '';
-        const h = (rows.shift() || []).map(x => x.trim().toLowerCase()), col = (r, k) => (r[h.indexOf(k)] || '').trim();
+        const fl = $('#impf').files[0]; if (!fl) return;
+        $('#impf').value = ''; $('#hi').hidden = true;
+        let csvText;
+        try { csvText = await fl.text() } catch { return flash('Berkas CSV tidak dapat dibaca. Pilih berkas lain dan coba lagi.') }
+        const { rows, rusak } = bacaCSV(csvText);
+        const h = (rows.shift()?.r || []).map(x => x.trim().toLowerCase()), col = (r, k) => (r[h.indexOf(k)] || '').trim();
+        if (!h.length && rusak) return flash(`Baris ${rusak}: tanda kutip pembuka tidak ditutup. Perbaiki berkas lalu coba lagi.`);
         if (!['nama', 'username', 'peran'].every(k => h.includes(k))) return flash('Kolom wajib: nama, username, peran. Unduh contoh CSV untuk format lengkapnya.');
-        const ok = [], gagal = [];
+        const ok = [], gagal = [], peringatan = [], peran = r => col(r, 'peran').toLowerCase().replace('orang tua', 'ortu');
+        if (rusak) gagal.push({ no: rusak, akun: '', pesan: 'Tanda kutip pembuka tidak ditutup. Periksa baris ini dan baris setelahnya.' });
         // siswa diproses lebih dulu agar kolom "anak" milik orang tua bisa merujuk siswa di berkas yang sama
-        rows.map((r, i) => ({ r, no: i + 2 })).sort((a, b) => (col(a.r, 'peran').toLowerCase() === 'ortu') - (col(b.r, 'peran').toLowerCase() === 'ortu')).forEach(({ r, no }) => {
-            const n = col(r, 'nama'), un = col(r, 'username'), pr = col(r, 'peran').toLowerCase().replace('orang tua', 'ortu'), tolak = a => gagal.push(`Baris ${no} (${un || n || 'kosong'}): ${a}`);
+        rows.sort((a, b) => (peran(a.r) === 'ortu') - (peran(b.r) === 'ortu')).forEach(({ r, no }) => {
+            const n = col(r, 'nama'), un = col(r, 'username'), pr = peran(r), tolak = pesan => gagal.push({ no, akun: un || n, pesan });
             if (!n || !un) return tolak('nama dan username wajib diisi');
             if (/\s/.test(un)) return tolak('username tidak boleh mengandung spasi');
-            if (!ROLE[pr] || pr === 'admin') return tolak('peran harus siswa, guru, atau ortu');
+            if (!Object.hasOwn(ROLE, pr) || pr === 'admin') return tolak('peran harus siswa, guru, atau ortu');
             if (db.users.some(x => x.u.toLowerCase() === un.toLowerCase())) return tolak('username sudah dipakai');
             const pw = col(r, 'password') || sandi(); if (pw.length < 6) return tolak('password minimal 6 karakter (atau kosongkan agar dibuatkan otomatis)');
             const x = { id: uid('u'), n, u: un, p: pw, r: pr, nis: col(r, 'nis'), hp: col(r, 'hp'), email: col(r, 'email') };
@@ -109,13 +124,14 @@ P.pengguna = () => {
                 const hb = col(r, 'hubungan').toLowerCase(); x.anak = anak; x.hub = ['ayah', 'ibu', 'wali'].includes(hb) ? hb : 'wali'
             }
             db.users.push(x); ok.push([n, un, pw, ROLE[pr]]);
-            const rn = col(r, 'rombel'); if (pr === 'siswa' && rn) { const rb = R.find(z => z.nama.toLowerCase() === rn.toLowerCase()); if (rb) { rb.members.push(x.id); syncR(rb) } else gagal.push(`Baris ${no} (${un}): akun dibuat, tetapi kelas "${rn}" tidak ditemukan`) }
+            const rn = col(r, 'rombel'); if (pr === 'siswa' && rn) { const rb = R.find(z => z.nama.toLowerCase() === rn.toLowerCase()); if (rb) { rb.members.push(x.id); syncR(rb) } else peringatan.push({ no, akun: un, pesan: `Kelas “${rn}” tidak ditemukan. Atur kelas melalui Ubah pengguna.` }) }
         });
         save(); P.pengguna(); $('#hi').hidden = false;
-        $('#hij').textContent = `${ok.length} akun dibuat${gagal.length ? `, ${gagal.length} catatan perlu diperiksa` : ''}.`;
-        daftar('#hil', 't-li', gagal.map(t => ({ t })));
+        $('#hij').textContent = `${ok.length} akun dibuat. ${gagal.length} baris gagal.`;
+        const tampilCatatan = (id, catatan) => daftar(id, 't-li', catatan.sort((a, b) => a.no - b.no).map(x => ({ baris: 'Baris ' + x.no + (x.akun ? ' · ' + x.akun : ''), pesan: x.pesan })));
+        tampilCatatan('#hil', gagal); tampilCatatan('#hip', peringatan);
         $('#hiu').hidden = !ok.length; $('#hiu').onclick = () => unduh('akun-baru-' + new Date().toISOString().slice(0, 10) + '.csv', csv([['Nama', 'Username', 'Password', 'Peran'], ...ok]));
-        flash(`${ok.length} akun berhasil diimpor.`, ok.length > 0)
+        $('#hij').focus()
     };
     tog()
 };
