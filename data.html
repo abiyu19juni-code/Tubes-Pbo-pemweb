@@ -4,6 +4,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>Kelola Data | ELMA</title>
     <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/style.css">
@@ -11,6 +13,7 @@
 
 <!-- class "memuat" menyembunyikan halaman sampai JavaScript selesai menyesuaikannya dengan pengguna -->
 <body data-page="data" class="memuat">
+    <a class="lewati" href="#isi">Lewati ke konten utama</a>
     <div class="app">
 
         <!-- ===== Sidebar: menu yang bukan untuk role pengguna dibuang oleh shell() di core/layout.js ===== -->
@@ -49,7 +52,7 @@
             <!-- ===== Bar atas ===== -->
             <div class="top">
                 <button class="ib" id="mt" aria-label="Tampilkan atau sembunyikan menu" title="Tampilkan atau sembunyikan menu (Ctrl B)"><i data-ic="menu"></i></button>
-                <b class="pt"><i data-ic="data"></i>Kelola Data</b>
+                <b class="pt"><i data-ic="data"></i><span>Kelola Data</span></b>
                 <button class="srch" id="qs" aria-label="Cari"><i data-ic="cari"></i><span>Cari materi, tugas, atau halaman</span><kbd>Ctrl K</kbd></button>
                 <span style="flex:1"></span>
                 <button class="ib" id="dk" aria-label="Ganti tema" title="Ganti tema"><i data-ic="bulan"></i></button>
@@ -64,7 +67,7 @@
             </div>
 
             <!-- ===== Isi halaman ===== -->
-            <main>
+            <main id="isi" tabindex="-1">
                 <div id="c">
                     <div class="head">
                         <h1>Kelola Data</h1>
@@ -75,7 +78,7 @@
                     <div class="cards" id="jml"></div>
 
                     <form class="card" id="sf">
-                        <h3>Tahun ajaran &amp; semester aktif</h3>
+                        <h3 aria-level="2">Tahun ajaran &amp; semester aktif</h3>
                         <p class="mut">Guru, siswa, dan orang tua hanya melihat kelas semester aktif. Saat semester berganti, ubah di sini lalu buat mata pelajaran semester baru lewat menu Kelas &amp; Wali Kelas.</p>
                         <div class="flt">
                             <label>Tahun ajaran <input id="st" pattern="\d{4}/\d{4}" title="Format: 2026/2027" required style="width:120px"></label>
@@ -86,19 +89,19 @@
                     </form>
                     <div class="g2">
                         <div class="card">
-                            <h3>Reset</h3>
+                            <h3 aria-level="2">Reset</h3>
                             <p class="mut">Kosongkan menghapus semua data kecuali akun admin, sehingga website kembali seperti pertama kali dijalankan.</p>
                             <p><button class="d" id="kos">Kosongkan semua data</button></p>
                         </div>
                         <div class="card">
-                            <h3>Cadangan</h3>
+                            <h3 aria-level="2">Cadangan</h3>
                             <p class="mut">Simpan seluruh data ke berkas JSON, atau ganti data dari berkas cadangan.</p>
                             <p><button class="s" id="exp">Unduh JSON</button> <button class="s" id="impb">Impor JSON</button><input type="file" id="imp" accept=".json,application/json" hidden></p>
                         </div>
                     </div>
 
                     <div class="card">
-                        <h3>Edit data langsung (JSON)</h3>
+                        <h3 aria-level="2">Edit data langsung (JSON)</h3>
                         <p class="mut">Tambah atau ubah data apa saja, lalu klik Simpan. Ikuti format data yang sudah ada. Data biasa lebih aman ditambah lewat menu Data Pengguna, Kelas, Materi, dan Tugas.</p>
                         <textarea id="js" spellcheck="false" aria-label="Data JSON" style="width:100%;min-height:360px;font-family:Consolas,monospace;font-size:12px"></textarea>
                         <p><button id="sv">Simpan JSON</button></p>

@@ -1,0 +1,329 @@
+/* Animasi Beranda dan animasi global (hormati prefers-reduced-motion) */
+
+/* ---------- motion dashboard (CSS saja; aturan global prefers-reduced-motion mematikan semuanya) ---------- */
+@keyframes grow-h {
+    from {
+        height: 0;
+    }
+}
+
+@keyframes grow-w {
+    from {
+        width: 0;
+    }
+}
+
+@keyframes ping {
+    from {
+        transform: scale(1);
+        opacity: 0.7;
+    }
+
+    to {
+        transform: scale(2.6);
+        opacity: 0;
+    }
+}
+
+/* grafik batang & batang progres: lihat blok "motion global" (tumbuh saat pertama terlihat di layar) */
+/* bagian Kelas saya: judul lalu kartu masuk bertahap */
+[data-page='dashboard'] .ksec > .sec {
+    animation: rise 0.28s var(--ease-out) 0.18s both;
+}
+
+[data-page='dashboard'] .kgrid > * {
+    animation: rise 0.4s var(--ease-out) 0.2s both;
+}
+
+[data-page='dashboard'] .kgrid > :nth-child(2) {
+    animation-delay: 0.26s;
+}
+
+[data-page='dashboard'] .kgrid > :nth-child(3) {
+    animation-delay: 0.32s;
+}
+
+[data-page='dashboard'] .kgrid > :nth-child(4) {
+    animation-delay: 0.38s;
+}
+
+[data-page='dashboard'] .kgrid > :nth-child(n + 5) {
+    animation-delay: 0.44s;
+}
+
+/* ubin ikon ringkasan muncul memantul setelah kartunya */
+[data-page='dashboard'] .card.st i {
+    animation: pop 0.45s var(--ease-out) 0.2s both;
+}
+
+[data-page='dashboard'] .cards > :nth-child(2) i {
+    animation-delay: 0.24s;
+}
+
+[data-page='dashboard'] .cards > :nth-child(3) i {
+    animation-delay: 0.28s;
+}
+
+[data-page='dashboard'] .cards > :nth-child(4) i {
+    animation-delay: 0.32s;
+}
+
+/* lencana tenggat di kalender */
+.cal u {
+    animation: pop 0.35s var(--ease-out) 0.15s both;
+}
+
+/* titik notifikasi belum dibaca: riak tiga kali lalu diam */
+.ib u::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: 50%;
+    background: var(--gold);
+    animation: ping 1.6s ease-out 0.6s 3 both;
+}
+
+/* ---------- motion global: masuk halaman, grafik saat terlihat, modal, toast, menu, mikro-interaksi ---------- */
+@keyframes menu-in {
+    from {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.97);
+    }
+}
+
+@keyframes modal-in {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -46%) scale(0.97);
+    }
+}
+
+@keyframes toast-in {
+    from {
+        opacity: 0;
+        transform: translate(-50%, 16px) scale(0.96);
+    }
+}
+
+@keyframes toast-out {
+    to {
+        opacity: 0;
+        transform: translate(-50%, 8px);
+    }
+}
+
+@keyframes bar-in {
+    from {
+        transform: scaleY(0);
+    }
+}
+
+@keyframes drift {
+    to {
+        transform: translate(-18px, 14px) scale(1.06);
+    }
+}
+
+/* isi halaman (selain Beranda yang punya urutan sendiri) masuk bertahap, hanya saat halaman dibuka, bukan tiap render ulang */
+body.enter:not([data-page='dashboard']) #c > :not(#err):not(.modal) {
+    animation: rise 0.38s var(--ease-out) both;
+}
+
+body.enter #c > :nth-child(3) {
+    animation-delay: 0.05s;
+}
+
+body.enter #c > :nth-child(4) {
+    animation-delay: 0.1s;
+}
+
+body.enter #c > :nth-child(5) {
+    animation-delay: 0.15s;
+}
+
+body.enter #c > :nth-child(n + 6) {
+    animation-delay: 0.2s;
+}
+
+body.enter:not([data-page='dashboard']) tr {
+    animation: fade 0.4s ease-out both;
+}
+
+body.enter tr:nth-child(2) {
+    animation-delay: 0.12s;
+}
+
+body.enter tr:nth-child(3) {
+    animation-delay: 0.16s;
+}
+
+body.enter tr:nth-child(4) {
+    animation-delay: 0.2s;
+}
+
+body.enter tr:nth-child(5) {
+    animation-delay: 0.24s;
+}
+
+body.enter tr:nth-child(n + 6) {
+    animation-delay: 0.28s;
+}
+
+/* grafik batang tumbuh dari bawah bergantian, progres terisi dari kiri: dimulai saat elemen terlihat (kelas .seen dari app.js) */
+.bar i {
+    transition: height 0.8s var(--ease-out);
+}
+
+.chart:not(.seen) .bar i {
+    height: 0 !important;
+}
+
+.bar:nth-child(2) i {
+    transition-delay: 0.07s;
+}
+
+.bar:nth-child(3) i {
+    transition-delay: 0.14s;
+}
+
+.bar:nth-child(4) i {
+    transition-delay: 0.21s;
+}
+
+.bar:nth-child(5) i {
+    transition-delay: 0.28s;
+}
+
+.bar:nth-child(n + 6) i {
+    transition-delay: 0.35s;
+}
+
+.bar em {
+    transition: opacity 0.3s ease 0.5s;
+}
+
+.chart:not(.seen) .bar em {
+    opacity: 0;
+}
+
+.pb i {
+    transition: width 0.9s var(--ease-out) 0.1s;
+}
+
+.pb:not(.seen) i {
+    width: 0 !important;
+}
+
+/* modal, pencarian, popover notifikasi, toast */
+.box.modal.show {
+    animation: modal-in 0.24s var(--ease-out);
+}
+
+.qo {
+    animation: fade 0.18s ease-out;
+}
+
+.qb {
+    animation: menu-in 0.22s var(--ease-out);
+}
+
+.pop:not([hidden]) {
+    transform-origin: top right;
+    animation: menu-in 0.18s var(--ease-out);
+}
+
+.toast {
+    animation:
+        toast-in 0.32s var(--ease-out),
+        toast-out 0.25s ease-in 3.2s forwards;
+}
+
+/* menu samping: penanda aktif tumbuh, ikon bergeser halus saat disorot */
+nav a {
+    position: relative;
+    transition:
+        background-color 0.15s ease,
+        color 0.15s ease;
+}
+
+nav a svg {
+    transition:
+        transform 0.2s var(--ease-out),
+        color 0.15s ease;
+}
+
+nav a.on::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 9px;
+    bottom: 9px;
+    width: 3px;
+    border-radius: 3px;
+    background: var(--br);
+    animation: bar-in 0.35s var(--ease-out) 0.1s both;
+}
+
+/* kartu & baris: respons halus saat disorot (hanya perangkat dengan kursor) */
+.card.st,
+.list .row,
+.mi,
+.ql a,
+.sec h2 ~ a {
+    transition:
+        transform 0.2s var(--ease-out),
+        box-shadow 0.2s ease,
+        background-color 0.15s ease,
+        border-color 0.2s ease;
+}
+
+.cv {
+    transition: filter 0.3s ease;
+}
+
+.kc .in {
+    transition:
+        background-color 0.2s ease,
+        color 0.2s ease,
+        transform 0.2s var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    nav a:hover svg {
+        transform: translateX(2px);
+    }
+
+    .card.st:hover {
+        transform: translateY(-2px);
+        border-color: color-mix(in srgb, var(--t) 18%, var(--b));
+        box-shadow: 0 14px 28px -20px rgba(0, 0, 0, 0.35);
+    }
+
+    .list .row:hover,
+    .mi:hover {
+        background: var(--hv);
+    }
+
+    a.kc:hover .cv {
+        filter: saturate(1.15) brightness(1.04);
+    }
+
+    a.kc:hover .in {
+        transform: translateX(2px);
+    }
+}
+
+/* lingkaran dekorasi di banner ruang kelas bergerak sangat pelan */
+.rk::before {
+    animation: drift 14s ease-in-out infinite alternate;
+}
+
+.rk::after {
+    animation: drift 18s ease-in-out -6s infinite alternate-reverse;
+}
+
+/* ganti tema: transisi silang lembut lewat View Transitions */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 0.35s;
+}

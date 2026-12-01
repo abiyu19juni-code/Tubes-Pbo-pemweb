@@ -1,58 +1,199 @@
 /* Halaman Kelas & Wali Kelas (admin): rombongan belajar, wali kelas, anggota siswa, dan pembuatan mata pelajaran sekaligus. Tampilannya ada di rombel.html */
 // Mapel umum SMA (Kurikulum Merdeka); mapel lain bisa diketik di dua baris kosong pada form
-const MAPEL = ['Pendidikan Agama', 'PPKn', 'Bahasa Indonesia', 'Matematika', 'Bahasa Inggris', 'Sejarah', 'PJOK', 'Seni Budaya', 'Informatika', 'Fisika', 'Kimia', 'Biologi', 'Ekonomi', 'Geografi', 'Sosiologi'];
+const MAPEL = [
+    'Pendidikan Agama',
+    'PPKn',
+    'Bahasa Indonesia',
+    'Matematika',
+    'Bahasa Inggris',
+    'Sejarah',
+    'PJOK',
+    'Seni Budaya',
+    'Informatika',
+    'Fisika',
+    'Kimia',
+    'Biologi',
+    'Ekonomi',
+    'Geografi',
+    'Sosiologi'
+];
 P.rombel = () => {
-    tutupModal(); const R = db.rombel.filter(r => r.tahun === db.set.tahun), G = db.users.filter(x => x.r === 'guru'), S = db.users.filter(x => x.r === 'siswa');
-    const opsG = (pilih, kosong) => [new Option(kosong, ''), ...G.map(g => new Option(g.n, g.id, false, g.id === pilih))];
+    tutupModal();
+    const R = db.rombel.filter(r => r.tahun === db.set.tahun),
+        G = db.users.filter(x => x.r === 'guru'),
+        S = db.users.filter(x => x.r === 'siswa');
+    const opsG = (pilih, kosong) => [
+        new Option(kosong, ''),
+        ...G.map(g => new Option(g.n, g.id, false, g.id === pilih))
+    ];
     isi($('#c'), { tahun: db.set.tahun });
-    daftar('#rows', 't-rombel', R.map(r => {
-        const ks = db.classes.filter(k => k.rombel === r.id && aktif(k));
-        return { id: r.id, nama: r.nama, info: `Tingkat ${r.tingkat} · ${r.tahun}`, wali: r.wali ? nm(r.wali) : '', tanpaWali: !r.wali, nSiswa: r.members.length + ' siswa', mapel: ks.length ? ks.map(k => mp(k.mapel)) : 'Belum ada', labelMapel: 'Tambah mata pelajaran untuk ' + r.nama }
-    }));
+    daftar(
+        '#rows',
+        't-rombel',
+        R.map(r => {
+            const ks = db.classes.filter(k => k.rombel === r.id && aktif(k));
+            return {
+                id: r.id,
+                nama: r.nama,
+                info: `Tingkat ${r.tingkat} · ${r.tahun}`,
+                wali: r.wali ? nm(r.wali) : '',
+                tanpaWali: !r.wali,
+                nSiswa: r.members.length + ' siswa',
+                mapel: ks.length ? ks.map(k => mp(k.mapel)) : 'Belum ada',
+                labelMapel: 'Tambah mata pelajaran untuk ' + r.nama
+            };
+        })
+    );
 
     // ----- Form rombel -----
-    const f = $('#f'), swl = $('#swl'), hitung = () => $('#nsel').textContent = $$('input:checked', swl).length + ' dipilih';
+    const f = $('#f'),
+        swl = $('#swl'),
+        hitung = () => ($('#nsel').textContent = $$('input:checked', swl).length + ' dipilih');
     // satu siswa hanya di satu rombel per tahun ajaran; siswa rombel lain tetap bisa dipilih (dipindahkan saat disimpan)
     const isiSiswa = ids => {
-        daftar(swl, 't-cek', S.map(s => { const lain = R.find(r => r.id !== $('#id').value && r.members.includes(s.id)); return { id: s.id, on: ids.includes(s.id), teks: s.n + (s.nis ? ' · ' + s.nis : '') + (lain ? ` (sekarang di ${lain.nama})` : ''), cari: (s.n + ' ' + (s.nis || '')).toLowerCase() } }));
-        $('#cr').value = ''; hitung()
+        daftar(
+            swl,
+            't-cek',
+            S.map(s => {
+                const lain = R.find(r => r.id !== $('#id').value && r.members.includes(s.id));
+                return {
+                    id: s.id,
+                    on: ids.includes(s.id),
+                    teks: s.n + (s.nis ? ' · ' + s.nis : '') + (lain ? ` (sekarang di ${lain.nama})` : ''),
+                    cari: (s.n + ' ' + (s.nis || '')).toLowerCase()
+                };
+            })
+        );
+        $('#cr').value = '';
+        hitung();
     };
     swl.onchange = hitung;
-    $('#cr').oninput = () => { const q = $('#cr').value.trim().toLowerCase(); $$('label', swl).forEach(l => l.hidden = !l.dataset.cari.includes(q)) };
-    $('#tb').onclick = () => { bukaModal(f, 1); $('#wl').replaceChildren(...opsG('', 'Belum ditentukan')); isiSiswa([]) };
-    $$('[data-e]').forEach(b => b.onclick = () => { const r = rbl(b.dataset.e); bukaModal(f, 1); $('#id').value = r.id; $('#nama').value = r.nama; $('#tk').value = r.tingkat; $('#wl').replaceChildren(...opsG(r.wali, 'Belum ditentukan')); isiSiswa(r.members) });
-    f.onsubmit = e => {
-        e.preventDefault(); const id = $('#id').value, nama = $('#nama').value.trim(), mem = $$('input:checked', swl).map(i => i.value);
-        if (R.some(r => r.id !== id && r.nama.toLowerCase() === nama.toLowerCase())) return flash('Nama kelas itu sudah dipakai di tahun ajaran ini.');
-        R.filter(r => r.id !== id).forEach(r => { const n = r.members.length; r.members = r.members.filter(m => !mem.includes(m)); if (r.members.length !== n) syncR(r) });
-        const o = { nama, tingkat: $('#tk').value, wali: $('#wl').value, members: mem }, lama = id && rbl(id).wali;
-        let r; if (id) Object.assign(r = rbl(id), o); else db.rombel.push(r = { id: uid('r'), tahun: db.set.tahun, ...o });
-        if (o.wali && o.wali !== lama) notify(o.wali, `Anda menjadi wali kelas ${nama}`, 'rapor');
-        syncR(r); save(); P.rombel(); flash(`Kelas ${nama} disimpan dengan ${mem.length} siswa.`, 1)
+    $('#cr').oninput = () => {
+        const q = $('#cr').value.trim().toLowerCase();
+        $$('label', swl).forEach(l => (l.hidden = !l.dataset.cari.includes(q)));
     };
-    $$('[data-d]').forEach(b => b.onclick = async () => {
-        const r = rbl(b.dataset.d), n = db.classes.filter(k => k.rombel === r.id).length;
-        if (!await tanya(`Hapus kelas ${r.nama}?${n ? ` ${n} mata pelajarannya tetap ada beserta nilainya, tetapi tidak lagi terhubung ke kelas.` : ''} Jadwal pelajaran kelas ini ikut terhapus.`)) return;
-        db.rombel = db.rombel.filter(x => x.id !== r.id); db.classes.forEach(k => { if (k.rombel === r.id) delete k.rombel }); db.jadwal = db.jadwal.filter(j => j.r !== r.id);
-        save(); P.rombel(); flash('Kelas dihapus.', 1)
-    });
+    $('#tb').onclick = () => {
+        bukaModal(f, 1);
+        $('#wl').replaceChildren(...opsG('', 'Belum ditentukan'));
+        isiSiswa([]);
+    };
+    $$('[data-e]').forEach(
+        b =>
+            (b.onclick = () => {
+                const r = cariRombel(b.dataset.e);
+                bukaModal(f, 1);
+                $('#id').value = r.id;
+                $('#nama').value = r.nama;
+                $('#tk').value = r.tingkat;
+                $('#wl').replaceChildren(...opsG(r.wali, 'Belum ditentukan'));
+                isiSiswa(r.members);
+            })
+    );
+    f.onsubmit = e => {
+        e.preventDefault();
+        const id = $('#id').value,
+            nama = $('#nama').value.trim(),
+            mem = $$('input:checked', swl).map(i => i.value);
+        if (R.some(r => r.id !== id && r.nama.toLowerCase() === nama.toLowerCase()))
+            return flash('Nama kelas itu sudah dipakai di tahun ajaran ini.');
+        R.filter(r => r.id !== id).forEach(r => {
+            const n = r.members.length;
+            r.members = r.members.filter(m => !mem.includes(m));
+            if (r.members.length !== n) syncR(r);
+        });
+        const o = { nama, tingkat: $('#tk').value, wali: $('#wl').value, members: mem },
+            lama = id && cariRombel(id).wali;
+        let r;
+        if (id) Object.assign((r = cariRombel(id)), o);
+        else db.rombel.push((r = { id: uid('r'), tahun: db.set.tahun, ...o }));
+        if (o.wali && o.wali !== lama) notify(o.wali, `Anda menjadi wali kelas ${nama}`, 'rapor');
+        syncR(r);
+        save();
+        P.rombel();
+        flash(`Kelas ${nama} disimpan dengan ${mem.length} siswa.`, 1);
+    };
+    $$('[data-d]').forEach(
+        b =>
+            (b.onclick = async () => {
+                const r = cariRombel(b.dataset.d),
+                    n = db.classes.filter(k => k.rombel === r.id).length;
+                if (
+                    !(await tanya(
+                        `Hapus kelas ${r.nama}?${n ? ` ${n} mata pelajarannya tetap ada beserta nilainya, tetapi tidak lagi terhubung ke kelas.` : ''} Jadwal pelajaran kelas ini ikut terhapus.`
+                    ))
+                )
+                    return;
+                db.rombel = db.rombel.filter(x => x.id !== r.id);
+                db.classes.forEach(k => {
+                    if (k.rombel === r.id) delete k.rombel;
+                });
+                db.jadwal = db.jadwal.filter(j => j.r !== r.id);
+                save();
+                P.rombel();
+                flash('Kelas dihapus.', 1);
+            })
+    );
 
     // ----- Tambah banyak mapel sekaligus -----
-    const fm = $('#fm'); let rm;
-    $$('[data-m]').forEach(b => b.onclick = () => {
-        rm = rbl(b.dataset.m); bukaModal(fm, 1); $('#fmj').textContent = `Mata pelajaran ${rm.nama} · Semester ${db.set.sem} ${db.set.tahun}`;
-        const ada = db.classes.filter(k => k.rombel === rm.id && aktif(k)).map(k => k.mapel.toLowerCase());
-        daftar('#mpl', 't-mpl', [...MAPEL, '', ''].map((m, i) => ({ i, mapel: m, lain: !m, ada: !!m && ada.includes(m.toLowerCase()), labelCek: 'Buat kelas ' + (m || 'mapel lain'), labelGuru: 'Guru pengampu ' + (m || 'mapel lain'), guru: opsG('', G.length ? 'Pilih guru' : 'Belum ada akun guru') })))
-    });
+    const fm = $('#fm');
+    let rm;
+    $$('[data-m]').forEach(
+        b =>
+            (b.onclick = () => {
+                rm = cariRombel(b.dataset.m);
+                bukaModal(fm, 1);
+                $('#fmj').textContent = `Mata pelajaran ${rm.nama} · Semester ${db.set.sem} ${db.set.tahun}`;
+                const ada = db.classes.filter(k => k.rombel === rm.id && aktif(k)).map(k => k.mapel.toLowerCase());
+                daftar(
+                    '#mpl',
+                    't-mpl',
+                    [...MAPEL, '', ''].map((m, i) => ({
+                        i,
+                        mapel: m,
+                        lain: !m,
+                        ada: !!m && ada.includes(m.toLowerCase()),
+                        labelCek: 'Buat kelas ' + (m || 'mapel lain'),
+                        labelGuru: 'Guru pengampu ' + (m || 'mapel lain'),
+                        guru: opsG('', G.length ? 'Pilih guru' : 'Belum ada akun guru')
+                    }))
+                );
+            })
+    );
     // memilih guru atau mengetik nama mapel lain otomatis mencentang barisnya
-    $('#mpl').oninput = $('#mpl').onchange = e => { const tr = e.target.closest('tr'), c = $('[data-i]', tr); if (!c.disabled && e.target !== c && e.target.value) c.checked = true };
+    $('#mpl').oninput = $('#mpl').onchange = e => {
+        const tr = e.target.closest('tr'),
+            c = $('[data-i]', tr);
+        if (!c.disabled && e.target !== c && e.target.value) c.checked = true;
+    };
     fm.onsubmit = e => {
         e.preventDefault();
-        const L = $$('#mpl tr').map(tr => { const c = $('[data-i]', tr), l = $('[data-l]', tr); return { c, g: $('[data-g]', tr).value, nama: l ? l.value.trim() : MAPEL[c.dataset.i] } }).filter(x => x.c.checked && !x.c.disabled);
+        const L = $$('#mpl tr')
+            .map(tr => {
+                const c = $('[data-i]', tr),
+                    l = $('[data-l]', tr);
+                return { c, g: $('[data-g]', tr).value, nama: l ? l.value.trim() : MAPEL[c.dataset.i] };
+            })
+            .filter(x => x.c.checked && !x.c.disabled);
         if (!L.length) return flash('Centang minimal satu mata pelajaran.');
-        const x = L.find(x => !x.nama || !x.g); if (x) return flash(x.nama ? `Pilih guru pengampu untuk ${x.nama}.` : 'Isi nama mapel lain yang dicentang.');
+        const x = L.find(x => !x.nama || !x.g);
+        if (x) return flash(x.nama ? `Pilih guru pengampu untuk ${x.nama}.` : 'Isi nama mapel lain yang dicentang.');
         const nk = Math.min(100, Math.max(1, +$('#fmk').value || 75));
-        L.forEach(x => { db.classes.push({ id: uid('k'), nama: rm.nama, mapel: x.nama, guru: x.g, tahun: db.set.tahun, sem: db.set.sem, kkm: nk, rombel: rm.id, members: [...rm.members] }); notify(x.g, `Anda mengampu ${x.nama} di ${rm.nama}`, 'kelas') });
-        save(); P.rombel(); flash(`${L.length} mata pelajaran dibuat untuk ${rm.nama}.`, 1)
-    }
+        L.forEach(x => {
+            db.classes.push({
+                id: uid('k'),
+                nama: rm.nama,
+                mapel: x.nama,
+                guru: x.g,
+                tahun: db.set.tahun,
+                sem: db.set.sem,
+                kkm: nk,
+                rombel: rm.id,
+                members: [...rm.members]
+            });
+            notify(x.g, `Anda mengampu ${x.nama} di ${rm.nama}`, 'kelas');
+        });
+        save();
+        P.rombel();
+        flash(`${L.length} mata pelajaran dibuat untuk ${rm.nama}.`, 1);
+    };
 };
