@@ -246,6 +246,16 @@ P.tugas = () => {
             // Tenggat baru (atau yang diubah) harus di masa depan; tugas lama yang tenggatnya tidak diubah tetap bisa disunting
             if (new Date(o.tenggat) <= new Date() && (!id || db.tugas.find(t => t.id === id).tenggat !== o.tenggat))
                 return sorotKolom($('#tg'), 'Tenggat harus setelah waktu sekarang.');
+            // nilai yang sudah diberikan tidak boleh melebihi nilai maksimal baru (rapor memakai nilai/max × 100)
+            const nilaiTertinggi = Math.max(
+                0,
+                ...db.kumpul.filter(x => id && x.t === id && x.nilai != null).map(x => x.nilai)
+            );
+            if (o.max < nilaiTertinggi)
+                return sorotKolom(
+                    $('#mx'),
+                    `Nilai maksimal tidak boleh di bawah ${nilaiTertinggi}, nilai tertinggi yang sudah diberikan untuk tugas ini.`
+                );
             if (f) {
                 if (!berkasValid(f))
                     return sorotKolom($('#tf'), 'Format atau ukuran lampiran tidak valid (' + FMT.teks + ').');
