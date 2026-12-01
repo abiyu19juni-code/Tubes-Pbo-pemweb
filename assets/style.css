@@ -5047,11 +5047,16 @@ body.memuat .app {
 .rapn { text-align: right }
 .rapn b { display: block; font-size: 34px; line-height: 1 }
 .rapi { grid-template-columns: max-content 1fr max-content 1fr; gap: 4px 16px }
+.rap-tabel { margin: 0 }
 .rapb h3 { margin: 0 0 6px }
 .rapc { white-space: pre-line; margin: 0 }
 #cf { display: flex; flex-direction: column; gap: 8px }
 #cf textarea { min-height: 90px }
 @media (max-width: 640px) { .rapi { grid-template-columns: max-content 1fr } }
+@media screen and (max-width: 640px) {
+    .rap-tabel th, .rap-tabel td { padding-inline: 8px }
+    .rap-mapel { max-width: 140px; overflow-wrap: anywhere }
+}
 @media print {
     .noprint, .flt, #rk0, .pw { display: none !important }
     .rap { border: 0; box-shadow: none; padding: 0 }
