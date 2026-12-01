@@ -55,6 +55,183 @@ const imporCadangan = async (page, data) => {
     await konfirmasi(page);
 };
 
+test('pindah rombel mempertahankan rekam akademik tanpa memberi akses ke tugas lama', async ({ page, context }) => {
+    const tenggat = new Date(Date.now() - 60_000).toISOString();
+    await isi(page, {
+        users: [...guru, ...siswa, orangTua],
+        rombel: [rombel('r1', 'XI A', ['s1'], 'g1'), rombel('r2', 'XI B', ['s2'], 'g2')],
+        classes: [
+            mapel('k1', 'XI A', 'Matematika', 'g1', ['s1'], 'r1'),
+            mapel('k2', 'XI B', 'Fisika', 'g2', ['s2'], 'r2'),
+            mapel('k3', 'XI A', 'Kimia', 'g1', ['s1'], 'r1'),
+            mapel('k4', 'XI A', 'Biologi', 'g1', ['s1'], 'r1')
+        ],
+        tugas: [
+            { id: 't1', k: 'k1', judul: 'Tugas yang sudah dinilai', tenggat, max: 100 },
+            { id: 't2', k: 'k1', judul: 'Tugas kelas lama yang tidak dikumpulkan', tenggat, max: 100 }
+        ],
+        kumpul: [{ id: 'p1', t: 't1', s: 's1', waktu, st: 'sudah dinilai', nilai: 87 }],
+        kuis: [
+            {
+                id: 'q1',
+                k: 'k3',
+                judul: 'Kuis Kimia',
+                buka: waktu,
+                tutup: tenggat,
+                durasi: 20,
+                tampilkanNilai: false,
+                soal: [{ q: 'Satuan jumlah zat?', o: ['mol', 'kg', 'm', 's'], a: 0 }]
+            }
+        ],
+        kuisJ: [{ id: 'j1', q: 'q1', s: 's1', mulai: waktu, selesai: tenggat, jawab: [0], urut: [0], skor: 100 }],
+        presensi: [{ id: 'ps1', k: 'k4', tgl: '2026-11-02', data: { s1: 'H' } }]
+    });
+    await masuk(page);
+    await page.goto('/rombel.html');
+    await page.locator('[data-e=r2]').click();
+    await page.locator('#swl input[value=s1]').check();
+    await simpanForm(page);
+    await expect(page.getByRole('status')).toContainText('XI B disimpan dengan 2 siswa');
+
+    const ortu = await context.newPage();
+    await masuk(ortu, 'o1');
+    await ortu.goto('/rapor.html');
+    await expect(ortu.locator('#rp dd[data-teks=rombel]')).toContainText('XI B');
+    await expect(ortu.locator('#rp dd[data-teks=wali]')).toHaveText('Pak Budi');
+    await expect(ortu.locator('#rp dd[data-teks=hadir]')).toHaveText('100% dari 1 pertemuan');
+    const matematika = ortu.locator('#rows tr').filter({ hasText: 'Matematika' });
+    await expect(matematika).toContainText('87');
+    await expect(matematika).not.toContainText('tugas tidak dikumpulkan');
+    await expect(ortu.locator('#rows tr').filter({ hasText: 'Biologi' })).toBeVisible();
+    await expect(ortu.locator('#rows tr').filter({ hasText: 'Kimia' })).toContainText(
+        'Ada nilai kuis yang belum ditampilkan'
+    );
+    await ortu.goto('/riwayat.html');
+    await expect(ortu.locator('#rows')).toContainText('Tugas yang sudah dinilai');
+    await expect(ortu.locator('#rows')).not.toContainText('Tugas kelas lama yang tidak dikumpulkan');
+
+    const tabSiswa = await context.newPage();
+    await masuk(tabSiswa, 's1');
+    await tabSiswa.goto('/tugas.html');
+    await expect(tabSiswa.locator('#rows')).not.toContainText('Tugas yang sudah dinilai');
+    await tabSiswa.goto('/riwayat.html');
+    await expect(tabSiswa.locator('#rows')).toContainText('87');
+});
+
+test('impor menolak satu siswa di dua rombel pada periode yang sama, termasuk data lama', async ({ page }) => {
+    await isi(
+        page,
+        {
+            users: [...guru, ...siswa],
+            rombel: [rombel('r1', 'XI A', ['s1'], 'g1'), rombel('r2', 'XI B', ['s2'], 'g2')],
+            classes: [
+                mapel('k1', 'XI A', 'Matematika', 'g1', ['s1'], 'r1'),
+                mapel('k2', 'XI B', 'Fisika', 'g2', ['s2'], 'r2')
+            ]
+        },
+        { ...set, sem: 'Genap' }
+    );
+    await masuk(page);
+    await page.goto('/data.html');
+    const tersimpan = await page.locator('#js').inputValue(),
+        cadangan = JSON.parse(tersimpan);
+    cadangan.rombel[0].anggotaSemester = { Ganjil: ['s1'] };
+    cadangan.rombel[1].anggotaSemester = { Ganjil: ['s1', 's2'] };
+    await imporCadangan(page, cadangan);
+    await expect(page.getByRole('alert')).toContainText('tercatat di rombel XI A dan XI B pada semester Ganjil');
+
+    const lama = JSON.parse(tersimpan);
+    lama.classes[1].members.push('s1');
+    await imporCadangan(page, lama);
+    await expect(page.getByRole('alert')).toContainText('tercatat di rombel XI A dan XI B pada semester Ganjil');
+    await page.reload();
+    await expect(page.locator('#js')).toHaveValue(tersimpan);
+
+    cadangan.rombel[1].anggotaSemester = { Ganjil: ['s2'], Genap: ['s1', 's2'] };
+    await imporCadangan(page, cadangan);
+    await expect(page.getByRole('status')).toContainText('Data disimpan');
+
+    const aktif = JSON.parse(tersimpan);
+    aktif.set.sem = 'Ganjil';
+    aktif.rombel[0].anggotaSemester = { Ganjil: ['s1'] };
+    aktif.rombel[0].members = [];
+    aktif.rombel[1].members = ['s1', 's2'];
+    aktif.classes[0].members = [];
+    aktif.classes[1].members = ['s1', 's2'];
+    await imporCadangan(page, aktif);
+    await expect(page.getByRole('status')).toContainText('Data disimpan');
+
+    aktif.rombel[0].members.push('s1');
+    await imporCadangan(page, aktif);
+    await expect(page.getByRole('alert')).toContainText(
+        'tercatat di rombel XI A dan XI B pada daftar anggota saat ini'
+    );
+});
+
+test('impor memvalidasi skor kuis selesai dengan perhitungan yang sama seperti layar kuis', async ({ page }) => {
+    const tutup = '2026-11-02T01:30:00.000Z';
+    await isi(page, {
+        users: [...guru, ...siswa],
+        classes: [mapel('k1', 'XI A', 'Matematika', 'g1', ['s1'])],
+        kuis: [
+            {
+                id: 'q1',
+                k: 'k1',
+                judul: 'Kuis hitung',
+                buka: waktu,
+                tutup,
+                durasi: 20,
+                soal: [{ q: '1 + 1?', o: ['2', '3', '4', '5'], a: 0 }]
+            }
+        ],
+        kuisJ: [{ id: 'j1', q: 'q1', s: 's1', mulai: waktu, selesai: tutup, jawab: [0], urut: [0], skor: 100 }]
+    });
+    await masuk(page);
+    await page.goto('/data.html');
+    const tersimpan = await page.locator('#js').inputValue(),
+        cadangan = JSON.parse(tersimpan);
+    cadangan.kuisJ[0].skor = 20;
+    await imporCadangan(page, cadangan);
+    await expect(page.getByRole('alert')).toContainText('Jawaban dan kunci menghasilkan skor 100');
+    await page.reload();
+    await expect(page.locator('#js')).toHaveValue(tersimpan);
+
+    delete cadangan.kuisJ[0].skor;
+    await imporCadangan(page, cadangan);
+    await expect(page.getByRole('status')).toContainText('Data disimpan');
+    expect(JSON.parse(await page.locator('#js').inputValue()).kuisJ[0].skor).toBe(100);
+});
+
+test('impor menolak presensi sesi ganda dan tetap menerima dua sesi yang berbeda pada satu tanggal', async ({
+    page
+}) => {
+    await isi(page, {
+        users: [...guru, ...siswa],
+        rombel: [rombel('r1', 'XI A', ['s1'], 'g1')],
+        classes: [mapel('k1', 'XI A', 'Matematika', 'g1', ['s1'], 'r1')],
+        jadwal: [jadwal('j2', 'k1', 'r1', '09:00', '10:00'), jadwal('j1', 'k1', 'r1')],
+        presensi: [{ id: 'ps1', k: 'k1', slot: 'j1', tgl: '2026-11-02', data: { s1: 'H' } }]
+    });
+    await masuk(page);
+    await page.goto('/data.html');
+    const tersimpan = await page.locator('#js').inputValue(),
+        cadangan = JSON.parse(tersimpan);
+    cadangan.presensi.push({ ...cadangan.presensi[0], id: 'ps2', data: { s1: 'A' } });
+    await imporCadangan(page, cadangan);
+    await expect(page.getByRole('alert')).toContainText('Presensi ganda untuk mapel, tanggal, dan sesi yang sama');
+
+    delete cadangan.presensi[1].slot;
+    await imporCadangan(page, cadangan);
+    await expect(page.getByRole('alert')).toContainText('Presensi ganda untuk mapel, tanggal, dan sesi yang sama');
+    await page.reload();
+    await expect(page.locator('#js')).toHaveValue(tersimpan);
+
+    cadangan.presensi[1].slot = 'j2';
+    await imporCadangan(page, cadangan);
+    await expect(page.getByRole('status')).toContainText('Data disimpan');
+    expect(JSON.parse(await page.locator('#js').inputValue()).presensi).toHaveLength(2);
+});
+
 test('pengaktifan ulang semester memulihkan anggota rombel dan mempertahankan rapor', async ({ page }) => {
     await isi(page, {
         users: [...guru, ...siswa],

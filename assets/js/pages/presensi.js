@@ -240,10 +240,7 @@ const presensiGuru = u => {
     const terbaru = new Date();
     if (slot) terbaru.setDate(terbaru.getDate() - ((terbaru.getDay() - slot.hari + 7) % 7));
     const tgl = pilihanPresensi.tgl || (slot ? terbaru.toLocaleDateString('sv') : L[0].tgl);
-    const hariTanggal = s => new Date(s + 'T00:00').getDay();
-    // Catatan lama hanya menyimpan kelas dan tanggal. Kaitkan ke jadwal pertama pada hari itu.
-    const terkait = p =>
-        !slot || (p.slot || jadwal.find(j => j.k === k.id && j.hari === hariTanggal(p.tgl))?.id) === slot.id;
+    const terkait = p => !slot || slotPresensi(p, jadwal) === slot.id;
     const pertemuanIni = L.find(p => p.id === pilihanPresensi.edit) || L.find(p => p.tgl === tgl && terkait(p));
 
     form.berubah = false;

@@ -180,7 +180,7 @@ Sumber: `pages/rapor.js`, `pages/laporan.js`.
 |---|---|---|
 | R1 | Nilai akhir mapel = `60% rata-rata tugas + 40% rata-rata kuis`; bila salah satu kosong, pakai yang ada | — |
 | R2 | Predikat menurut KKM: di bawah KKM = D; rentang KKM–100 dibagi tiga: C, B, A | — |
-| R3 | Rapor semester lalu memakai **kelas pada semester itu** (bukan rombel siswa sekarang) | — |
+| R3 | Rapor memakai rombel pada semester yang dipilih. Jika siswa pindah rombel, nilai kuis, pengumpulan tugas, dan presensi yang sudah tercatat tetap tampil pada periode asal. Riwayat tetap menampilkan tugas yang pernah dikumpulkan. | — |
 | R3a | Identitas dan hak akses wali kelas pada rapor arsip mengikuti penugasan semester tersebut. Penugasan disalin saat semester aktif diganti. | — |
 | R4 | Catatan wali kelas hanya ditulis oleh wali rombel itu atau admin; satu catatan per siswa per semester | 403 |
 | R5 | Ringkasan WhatsApp ke orang tua: hanya wali kelas/admin, hanya bila orang tua punya nomor HP, tanpa nilai kuis tersembunyi | — |
@@ -193,7 +193,7 @@ Sumber: `pages/rapor.js`, `pages/laporan.js`.
 | B2 | Tautan dari pengguna hanya `http(s)://`; skema `javascript:`, `data:`, `vbscript:` dibuang | `core/ui.js → isi` |
 | B3 | Ekspor CSV: sel yang diawali `= + - @` diberi awalan `'` (anti CSV injection) | `core/ui.js → selAman` |
 | B4 | **Simpan dari data usang ditolak** (saat ini: tab lama). Di backend: kolom `versi` per baris, tolak dengan HTTP 409 bila versinya sudah berubah | `core/data.js → pastikanTerbaru` |
-| B5 | Cadangan lengkap menyertakan data dan berkas yang tersedia. Impor memvalidasi struktur, relasi, nilai, keunikan pengumpulan tugas dan percobaan kuis per siswa, serta isi paket berkas. Jika validasi atau penyimpanan gagal, data lama tetap tersedia. Pemulihan melaporkan jumlah berkas yang dipulihkan dan lampiran yang hilang. JSON lama tetap bisa dipulihkan sebagai data tanpa lampiran dalam paket. | `pages/data.js` |
+| B5 | Cadangan lengkap menyertakan data dan berkas yang tersedia. Impor memvalidasi struktur, relasi, nilai, serta keunikan anggota rombel, pengumpulan tugas, percobaan kuis, dan sesi presensi. Skor kuis selesai harus cocok dengan jawaban dan kunci. Jika validasi atau penyimpanan gagal, data lama tetap tersedia. Pemulihan melaporkan jumlah berkas yang dipulihkan dan lampiran yang hilang. JSON lama tetap bisa dipulihkan sebagai data tanpa lampiran dalam paket. | `pages/data.js` |
 | B6 | Kosongkan data: semua dihapus kecuali akun admin | `pages/data.js` |
 | B7 | Password **wajib disimpan sebagai hash** (`password_hash()`), bukan teks asli seperti saat ini | — |
 

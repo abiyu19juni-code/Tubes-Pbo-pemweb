@@ -7,10 +7,9 @@ const kelasQ = q => db.classes.find(k => k.id === q.k) || { mapel: '-', nama: '-
 const tinjauanKuisDiizinkan = q => q.izinkanTinjauan !== false; // kuis lama mengizinkan tinjauan setelah ditutup
 // waktu habis = mulai + durasi, tetapi tidak melewati jam tutup kuis
 const batas = (q, j) => Math.min(new Date(j.mulai).getTime() + q.durasi * 6e4, new Date(q.tutup).getTime());
-const benarQ = (q, j) => q.soal.filter((s, i) => j.jawab[i] === s.a).length;
 const akhiri = (q, j) => {
     j.selesai = new Date(Math.min(Date.now(), batas(q, j))).toISOString();
-    j.skor = Math.round((benarQ(q, j) / q.soal.length) * 100);
+    j.skor = skorKuis(q, j);
 };
 const statusKuis = (q, j, now) =>
     j && j.selesai
