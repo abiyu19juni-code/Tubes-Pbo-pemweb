@@ -99,12 +99,7 @@ P.rapor = () => {
                     ? `Anda belum menjadi wali kelas pada semester ${SM} ${T}. Nilai siswa di kelas yang Anda ampu bisa dilihat di menu Laporan.`
                     : `Buat kelas tahun ajaran ${T} di menu Kelas & Wali Kelas, lalu rapor siswanya tampil di sini.`
             );
-        // Rombel hanya per tahun ajaran, padahal siswa bisa pindah kelas antarsemester: rapor semester lalu memakai anggota mapel rombel itu pada semester tersebut
-        const mapelRombel = db.classes.filter(k => k.rombel === r && diSem(k));
-        L =
-            semesterDipilih !== ini && mapelRombel.length
-                ? [...new Set(mapelRombel.flatMap(k => k.members))]
-                : cariRombel(r).members;
+        L = anggotaPerSemester(cariRombel(r), SM);
     }
     const pilihSiswa = $('#sw');
     let sid = S.getItem('rw');
@@ -134,7 +129,7 @@ P.rapor = () => {
         // kelas diambil dari mapel semester itu (bukan keanggotaan rombel sekarang) agar rapor arsip tidak berganti kelas saat siswa pindah
         rb =
             K.map(k => cariRombel(k.rombel)).find(Boolean) ||
-            db.rombel.find(r => r.tahun === T && r.members.includes(sid)),
+            db.rombel.find(r => r.tahun === T && anggotaPerSemester(r, SM).includes(sid)),
         N = K.map(k => ({ k, ...nilaiMapel(k, sid, u.r === 'guru' || u.r === 'admin') })),
         nilaiAkhir = N.map(n => n.akhir).filter(n => n != null),
         c = { H: 0, S: 0, I: 0, A: 0 };

@@ -46,6 +46,8 @@ const hapusAkun = x => {
         if (o.anak) o.anak = o.anak.filter(a => a !== x.id);
     });
     db.rombel.forEach(r => {
+        for (const [sem, anggota] of Object.entries(r.anggotaSemester || {}))
+            r.anggotaSemester[sem] = anggota.filter(m => m !== x.id);
         if (r.members.includes(x.id)) {
             r.members = r.members.filter(m => m !== x.id);
             syncR(r);

@@ -61,12 +61,12 @@ Sumber: `pages/rombel.js`, `pages/kelas.js`, `pages/data.js`.
 | # | Aturan | Jenis |
 |---|---|---|
 | K1 | Nama rombel unik per tahun ajaran | Tolak |
-| K2 | Satu siswa hanya di **satu rombel** per tahun ajaran | — |
+| K2 | Satu siswa hanya di **satu rombel** per semester. Pergantian semester menyimpan daftar anggota periode asal dan memulihkan daftar periode tujuan ketika tersedia. | — |
 | K3 | Mata pelajaran yang terhubung ke rombel selalu berisi anggota rombel itu (disinkronkan hanya untuk semester aktif, agar arsip utuh) | — |
 | K4 | Tambah mapel lewat rombel: centang minimal satu, setiap mapel yang dicentang wajib punya guru pengampu dan nama | Tolak |
 | K5 | KKM 1–100 (bawaan 75) | — |
 | K6 | Mengubah guru pengampu, rombel, atau periode ditolak jika jadwal mapel akan bentrok dengan jadwal guru atau rombel di periode tujuan. Jika perubahan rombel berhasil, slot yang sudah ada ikut berpindah. | Tolak saat bentrok |
-| K6a | Tahun ajaran dan semester mapel yang sudah memiliki pengumpulan tugas, percobaan kuis, riwayat materi, atau presensi tetap tersimpan di periode asal. Periode tujuan memakai mapel baru. | Tolak perubahan periode |
+| K6a | Tahun ajaran, semester, dan rombel mapel yang sudah memiliki pengumpulan tugas, percobaan kuis, riwayat materi, atau presensi tetap tercatat di tempat asal. Kelas atau periode tujuan memakai mapel baru. | Tolak perpindahan |
 | K7 | Materi awal saat membuat mapel: berkas mengikuti aturan berkas (B1), tautan harus `http(s)://` | Tolak |
 | K8 | Hapus mapel: materi, tugas, jawaban & nilai, kuis & percobaannya, presensi, jadwal, postingan forum, notifikasi, dan berkasnya ikut terhapus | Konfirmasi |
 | K9 | Hapus rombel: mapelnya **tetap ada** (beserta nilai) tetapi tidak lagi terhubung; jadwal rombel itu ikut terhapus | Konfirmasi |
@@ -193,7 +193,7 @@ Sumber: `pages/rapor.js`, `pages/laporan.js`.
 | B2 | Tautan dari pengguna hanya `http(s)://`; skema `javascript:`, `data:`, `vbscript:` dibuang | `core/ui.js → isi` |
 | B3 | Ekspor CSV: sel yang diawali `= + - @` diberi awalan `'` (anti CSV injection) | `core/ui.js → selAman` |
 | B4 | **Simpan dari data usang ditolak** (saat ini: tab lama). Di backend: kolom `versi` per baris, tolak dengan HTTP 409 bila versinya sudah berubah | `core/data.js → pastikanTerbaru` |
-| B5 | Cadangan lengkap menyertakan data dan berkas yang tersedia. Impor memvalidasi struktur, relasi, nilai, keunikan pasangan tugas dan siswa, jawaban kuis, dan isi paket berkas. Jika validasi atau penyimpanan gagal, data lama tetap tersedia. Pemulihan melaporkan jumlah berkas yang dipulihkan dan lampiran yang hilang. JSON lama tetap bisa dipulihkan sebagai data tanpa lampiran dalam paket. | `pages/data.js` |
+| B5 | Cadangan lengkap menyertakan data dan berkas yang tersedia. Impor memvalidasi struktur, relasi, nilai, keunikan pengumpulan tugas dan percobaan kuis per siswa, serta isi paket berkas. Jika validasi atau penyimpanan gagal, data lama tetap tersedia. Pemulihan melaporkan jumlah berkas yang dipulihkan dan lampiran yang hilang. JSON lama tetap bisa dipulihkan sebagai data tanpa lampiran dalam paket. | `pages/data.js` |
 | B6 | Kosongkan data: semua dihapus kecuali akun admin | `pages/data.js` |
 | B7 | Password **wajib disimpan sebagai hash** (`password_hash()`), bukan teks asli seperti saat ini | — |
 

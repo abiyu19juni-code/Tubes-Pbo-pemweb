@@ -102,10 +102,15 @@ P.rombel = () => {
             if (r.members.length !== n) syncR(r);
         });
         const o = { nama, tingkat: $('#tk').value, wali: $('#wl').value, members: mem },
-            lama = id && cariRombel(id).wali;
+            rombelLama = id && cariRombel(id),
+            lama = rombelLama?.wali,
+            anggotaBerubah =
+                !rombelLama ||
+                rombelLama.members.length !== mem.length ||
+                mem.some(m => !rombelLama.members.includes(m));
         let r;
         if (id) {
-            r = cariRombel(id);
+            r = rombelLama;
             // Cadangan lama yang sudah berada di Genap belum menyimpan wali Ganjil.
             if (
                 o.wali !== lama &&
@@ -117,7 +122,7 @@ P.rombel = () => {
             Object.assign(r, o);
         } else db.rombel.push((r = { id: uid('r'), tahun: db.set.tahun, ...o }));
         if (o.wali && o.wali !== lama) notify(o.wali, `Anda menjadi wali kelas ${nama}`, 'rapor');
-        syncR(r);
+        if (anggotaBerubah) syncR(r);
         save();
         P.rombel();
         flash(`Kelas ${nama} disimpan dengan ${mem.length} siswa.`, 1);
