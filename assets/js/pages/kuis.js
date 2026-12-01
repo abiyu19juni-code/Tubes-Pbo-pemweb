@@ -1,6 +1,5 @@
 /* Halaman Kuis (dibuka dari menu Tugas & Kuis): guru membuat soal pilihan ganda berbatas waktu dan melihat hasilnya.
    Siswa mengerjakan lewat layar penuh di core/kuis.js. Tampilannya ada di kuis.html */
-const dtl = t => new Date(t - new Date(t).getTimezoneOffset() * 6e4).toISOString().slice(0, 16); // Date -> nilai input datetime-local
 
 // ----- Hasil kuis untuk guru: rekap tiap siswa dan analisis soal -----
 const hasil = q => {
@@ -140,8 +139,8 @@ P.kuis = () => {
         aturMode();
         bukaModal(f, 1);
         sl.replaceChildren(soalBaru());
-        $('#bk').value = dtl(new Date());
-        $('#tt').value = dtl(new Date(Date.now() + 7 * 864e5));
+        $('#bk').value = waktuInputLokal(new Date());
+        $('#tt').value = waktuInputLokal(Date.now() + 7 * 864e5);
     };
     const ubah = q => {
         const terkunci = sudahDikerjakan(q);
@@ -155,8 +154,8 @@ P.kuis = () => {
             return;
         }
         $('#j').value = q.judul;
-        $('#bk').value = q.buka;
-        $('#tt').value = q.tutup;
+        $('#bk').value = waktuInputLokal(q.buka);
+        $('#tt').value = waktuInputLokal(q.tutup);
         $('#dr').value = q.durasi;
         $('#ac').checked = !!q.acak;
         sl.replaceChildren(...q.soal.map(soalBaru));
@@ -220,14 +219,15 @@ P.kuis = () => {
         }
         const o = {
             judul: $('#j').value.trim(),
-            buka: $('#bk').value,
-            tutup: $('#tt').value,
+            buka: waktuDariInput($('#bk').value, kuis?.buka),
+            tutup: waktuDariInput($('#tt').value, kuis?.tutup),
             durasi: Math.min(300, Math.max(1, +$('#dr').value || 30)),
             acak: $('#ac').checked,
             ...pengaturan,
             soal: soal.map(x => ({ ...x, a: +x.a }))
         };
-        if (o.buka >= o.tutup) return sorotKolom($('#tt'), 'Waktu ditutup harus setelah waktu dibuka.');
+        if (new Date(o.buka) >= new Date(o.tutup))
+            return sorotKolom($('#tt'), 'Waktu ditutup harus setelah waktu dibuka.');
         pastikanTerbaru();
         if (kuis) Object.assign(kuis, o);
         else {

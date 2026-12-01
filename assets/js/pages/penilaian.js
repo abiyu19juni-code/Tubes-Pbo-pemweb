@@ -3,7 +3,9 @@ const drafPenilaian = new Map();
 // Simpan nilai satu jawaban lalu kabari siswa dan orang tuanya
 const beriNilai = (x, t, v, fb) => {
     const baru = x.nilai !== +v,
-        fbBaru = !!fb && fb !== (x.fb || '');
+        fbBerubah = fb !== (x.fb || ''),
+        fbBaru = !!fb && fbBerubah;
+    if (baru || fbBerubah) x.dinilaiPada = new Date().toISOString();
     x.nilai = +v;
     x.fb = fb;
     x.st = 'sudah dinilai';
