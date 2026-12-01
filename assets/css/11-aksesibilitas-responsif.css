@@ -1,0 +1,149 @@
+/* WCAG 2.2 AA (skip link, target sentuh, toast) dan tampilan HP */
+
+/* ---------- Aksesibilitas (WCAG 2.2 AA) ---------- */
+/* Tautan "lewati ke konten": tersembunyi sampai difokus dengan Tab */
+.lewati {
+    position: absolute;
+    left: 12px;
+    top: -60px;
+    z-index: 1000;
+    padding: 10px 16px;
+    border-radius: 10px;
+    background: var(--t);
+    color: var(--bg);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.lewati:focus {
+    top: 12px;
+}
+
+/* main menerima fokus dari tautan lewati; cincin fokus tidak perlu di area seluas halaman */
+#isi:focus {
+    outline: none;
+}
+
+/* Target sentuh minimal 24 px (SC 2.5.8) tanpa menggeser tata letak: padding vertikal pada tautan sebaris */
+.sec > a,
+#contoh,
+a.back,
+.ct b > a,
+td.nw > a {
+    padding-block: 4px;
+}
+
+/* Toast: teks + tombol tutup; pesan error bertahan ~7,5 detik (selaras dengan waktu di flash()) */
+.toast {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.toast-x {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    margin: -4px -6px -4px 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    opacity: 0.75;
+}
+
+.toast-x:hover,
+.toast-x:focus-visible {
+    opacity: 1;
+    background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.toast.bad {
+    animation:
+        toast-in 0.32s var(--ease-out),
+        toast-out 0.25s ease-in 7.2s forwards;
+}
+
+/* ---------- Responsif HP ---------- */
+/* Bilah atas: tombol tidak boleh menyusut; judul halaman yang mengalah dan dipotong dengan "…" */
+.top > * {
+    flex-shrink: 0;
+}
+
+.top > .pt {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.pt > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Baris daftar (tugas, antrean nilai, dst.): di layar sempit tombol aksi turun ke baris berikutnya */
+@media (max-width: 480px) {
+    .row {
+        flex-wrap: wrap;
+    }
+
+    .row > :first-child {
+        min-width: 0;
+        flex: 1 1 160px;
+    }
+
+    .row > .ac {
+        flex-wrap: wrap;
+        margin-left: auto;
+    }
+}
+
+/* Tabel .tumpuk (Tugas, Riwayat): di layar sempit tiap baris jadi kartu, sel diberi label kolom dari data-label */
+@media (max-width: 600px) {
+    table.tumpuk thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+
+    table.tumpuk tbody,
+    table.tumpuk tr,
+    table.tumpuk td {
+        display: block;
+    }
+
+    table.tumpuk tr {
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--b);
+    }
+
+    table.tumpuk td {
+        padding: 3px 0;
+        border: 0;
+    }
+
+    table.tumpuk td[data-label]:not(:first-child, :last-child)::before {
+        content: attr(data-label) ': ';
+        color: var(--m);
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    table.tumpuk td:last-child:not(:empty) {
+        padding-top: 8px;
+    }
+}
+
+/* Dropdown/kolom selebar teks opsi terpanjang bisa melebihi layar HP (mis. judul tugas panjang di Penilaian) */
+select,
+input,
+textarea {
+    max-width: 100%;
+}

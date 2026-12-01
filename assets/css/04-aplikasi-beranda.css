@@ -1,0 +1,714 @@
+/* Kerangka aplikasi (sidebar, bilah atas) dan Beranda */
+
+/* ---------- app & dashboard ---------- */
+aside,
+[data-th='dark'] aside {
+    background: var(--sf);
+    border-right: 1px solid var(--b);
+    color: var(--t);
+}
+
+.brand b {
+    color: var(--t);
+}
+
+.brand small {
+    color: var(--m);
+}
+
+.mark {
+    background: var(--t);
+    color: var(--sf);
+    border-radius: 50%;
+}
+
+nav a {
+    color: var(--m);
+}
+
+nav a svg {
+    color: var(--m);
+}
+
+nav a:hover {
+    background: var(--hv);
+    color: var(--t);
+}
+
+.me {
+    border-top-color: var(--b);
+}
+
+.me b {
+    color: var(--t);
+}
+
+.me small,
+.me button {
+    color: var(--m);
+}
+
+.me button:hover {
+    background: var(--hv);
+    color: var(--bad);
+}
+
+.me .av {
+    background: var(--t);
+    color: var(--sf);
+}
+
+.top {
+    border-bottom: 1px solid var(--b);
+}
+
+.top .ib,
+.srch {
+    border-radius: 10px;
+    background: var(--sf);
+}
+
+.card,
+.list,
+.wrap,
+.post,
+.chart,
+.kc,
+.box:not(.modal) {
+    background: var(--sf);
+    border: 1px solid var(--b);
+    border-radius: var(--r);
+    box-shadow:
+        0 1px 2px rgba(0, 0, 0, 0.04),
+        0 12px 32px -20px rgba(0, 0, 0, 0.15);
+}
+
+button,
+input,
+select,
+textarea,
+.hb {
+    border-radius: 10px;
+}
+
+.tag,
+.mp {
+    border-radius: 99px;
+}
+
+.sec a,
+td a {
+    color: var(--t);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--b);
+}
+
+.hero2 > div:first-child > small:first-child {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: 99px;
+    font-size: 12.5px;
+}
+
+.hero2 > div:first-child > small:first-child::before {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #14b8a6;
+}
+
+.hero2 h1 {
+    font-weight: 600;
+}
+
+.hero2 .glass {
+    background: var(--sf);
+}
+
+.cd div {
+    border: 1px solid var(--b);
+    border-radius: 10px;
+}
+
+/* motion dashboard: sering dibuka, jadi singkat dan halus (<300ms, stagger 40ms) */
+[data-page='dashboard'] .hero2,
+[data-page='dashboard'] .cards > *,
+[data-page='dashboard'] .g2 > .col > * {
+    animation: rise 0.28s var(--ease-out) both;
+}
+
+[data-page='dashboard'] .cards > :nth-child(1) {
+    animation-delay: 0.04s;
+}
+
+[data-page='dashboard'] .cards > :nth-child(2) {
+    animation-delay: 0.08s;
+}
+
+[data-page='dashboard'] .cards > :nth-child(3) {
+    animation-delay: 0.12s;
+}
+
+[data-page='dashboard'] .cards > :nth-child(4) {
+    animation-delay: 0.16s;
+}
+
+[data-page='dashboard'] .g2 > .col > * {
+    animation-delay: 0.2s;
+}
+
+/* umpan balik tekan tombol */
+button,
+.hb {
+    transition:
+        transform 0.16s var(--ease-out),
+        background-color 0.2s ease,
+        border-color 0.2s ease,
+        color 0.2s ease;
+}
+
+#go {
+    transition:
+        transform 0.16s var(--ease-out),
+        background-color 0.2s ease,
+        border-color 0.2s ease;
+}
+
+button:not(#eye):active,
+.hb:active {
+    transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    #go:hover::after {
+        transform: translateX(3px);
+    }
+
+    .kc:hover {
+        transform: translateY(-2px);
+    }
+}
+
+/* reduced motion: tetap ada fade lembut, tanpa gerakan posisi */
+@media (prefers-reduced-motion: reduce) {
+    body.auth .brand,
+    .hc > *,
+    .sft,
+    body.auth .login,
+    [data-page='dashboard'] .hero2,
+    [data-page='dashboard'] .cards > *,
+    [data-page='dashboard'] .g2 > .col > * {
+        animation: fade 0.2s ease both !important;
+    }
+}
+
+/* balasan diskusi & filter laporan */
+.rp {
+    margin: 8px 0 0 14px;
+    padding: 6px 10px;
+    border-left: 2px solid var(--b);
+    font-size: 13px;
+}
+
+.rp small {
+    display: block;
+    color: var(--m);
+    font-size: 11.5px;
+}
+
+.rf {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.rf input {
+    flex: 1;
+    min-width: 0;
+    height: 32px;
+}
+
+.rf button {
+    height: 32px;
+}
+
+.flt {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: center;
+    margin: 8px 0;
+}
+
+.flt label {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    color: var(--m);
+}
+
+/* kotak centang di form modal tidak ikut melebar */
+.modal input[type='checkbox'] {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    margin: 0;
+}
+
+#an label,
+#kl label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+/* ---------- gaya dashboard: sidebar terang + kartu ikon (rancangan docs/dashboard-design) ---------- */
+:root {
+    --bg: #f7f7f8;
+    --b: #eaeaec;
+    --t: #18181b;
+    --m: #63636b;
+    --hv: #f4f4f5;
+    --ac2: #f4f4f5;
+    --br: #4f46e5;
+    --br2: #eef0ff;
+    --r: 14px;
+}
+
+[data-th='dark'] {
+    --bg: #0a0a0a;
+    --b: #262626;
+    --t: #fafafa;
+    --m: #a3a3a3;
+    --hv: #1f1f1f;
+    --ac2: #262626;
+    --br: #a5b4fc;
+    --br2: #23254a;
+}
+
+body:not(.auth)::before,
+body:not(.auth)::after {
+    content: none;
+}
+
+/* sidebar */
+aside {
+    padding: 12px;
+}
+
+aside .brand {
+    padding: 6px 8px 10px;
+    gap: 10px;
+}
+
+aside .brand b {
+    font-size: 15px;
+}
+
+aside .mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--br);
+    color: #fff;
+}
+
+[data-th='dark'] aside .mark {
+    color: #0a0a0a;
+}
+
+.ws {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 10px;
+    border-radius: 10px;
+    background: var(--hv);
+    min-width: 0;
+}
+
+.ws .av {
+    width: 32px;
+    height: 32px;
+    background: var(--t);
+    color: var(--sf);
+    text-transform: uppercase;
+}
+
+.ws div {
+    min-width: 0;
+}
+
+.ws b,
+.ws small {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ws b {
+    font-size: 13px;
+    line-height: 1.3;
+    white-space: normal;
+}
+
+.ws small {
+    color: var(--m);
+    font-size: 11.5px;
+}
+
+nav {
+    padding: 0;
+}
+
+nav::before {
+    content: 'Menu';
+    display: block;
+    padding: 14px 10px 4px;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--m);
+}
+
+nav a {
+    height: 36px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    margin-bottom: 2px;
+}
+
+nav a.on {
+    background: var(--hv);
+    color: var(--t);
+}
+
+nav a.on svg {
+    color: var(--br);
+}
+
+.nb {
+    margin-left: auto;
+    font-style: normal;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 0 7px;
+    border-radius: 99px;
+    background: var(--br2);
+    color: var(--br);
+}
+
+.me {
+    padding: 12px 8px 4px;
+}
+
+.me .av {
+    width: 32px;
+    height: 32px;
+}
+
+/* topbar */
+.top {
+    background: var(--sf);
+    backdrop-filter: none;
+    padding: 12px clamp(16px, 2.5vw, 32px);
+    gap: 12px;
+}
+
+.pt {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    margin-right: 8px;
+    white-space: nowrap;
+}
+
+.srch {
+    max-width: 340px;
+    background: var(--hd);
+    border-radius: 8px;
+}
+
+.srch:hover {
+    background: var(--hd);
+}
+
+.srch kbd {
+    background: var(--sf);
+    border-radius: 5px;
+}
+
+.top .ib {
+    border-radius: 8px;
+}
+
+main {
+    padding: 28px clamp(16px, 2.5vw, 32px) 40px;
+}
+
+/* kartu datar */
+.card,
+.list,
+.wrap,
+.post,
+.chart,
+.box:not(.modal) {
+    box-shadow: none;
+}
+
+.sec {
+    margin-bottom: 14px;
+}
+
+.sec h2 {
+    font-size: 17px;
+}
+
+.sec h2 small {
+    display: block;
+    margin-top: 2px;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--m);
+}
+
+.sec h2 ~ a {
+    padding: 6px 12px;
+    border: 1px solid var(--b);
+    border-radius: 99px;
+    background: var(--sf);
+    font-size: 12.5px;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.sec h2 ~ a:hover {
+    background: var(--hv);
+    text-decoration: none;
+}
+
+.sec h3 ~ a {
+    color: var(--br);
+    font-size: 12.5px;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+/* sapaan + tenggat */
+.hero2 {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    margin-bottom: 28px;
+}
+
+.hero2 > div:first-child > small:first-child {
+    border: 0;
+    padding: 0;
+    background: none;
+    color: var(--m);
+    font-weight: 500;
+}
+
+.hero2 > div:first-child > small:first-child::before {
+    content: none;
+}
+
+.hero2 h1 {
+    margin: 6px 0;
+    font-size: 26px;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+}
+
+.hero2 p {
+    font-size: 14px;
+    max-width: none;
+}
+
+.hero2 .hb {
+    margin-top: 12px;
+}
+
+.hero2 .glass {
+    border-radius: 14px;
+    padding: 16px;
+    box-shadow: none;
+    gap: 4px;
+}
+
+.hero2 .glass > small {
+    font-size: 12px;
+}
+
+.cd div {
+    background: var(--hd);
+}
+
+.cd b {
+    font-size: 18px;
+}
+
+/* ringkasan: ubin ikon di atas, angka, lalu label */
+.cards {
+    gap: 16px;
+}
+
+.card.st {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 18px;
+    border-left: 1px solid var(--b);
+}
+
+.card.st i {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    margin-bottom: 10px;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    background: var(--t);
+    color: var(--sf);
+    opacity: 1;
+}
+
+.card.st i svg {
+    width: 18px;
+    height: 18px;
+}
+
+.card.st b {
+    font-size: 24px;
+}
+
+.card.st span {
+    font-size: 13px;
+}
+
+/* kelas: sampul berwarna, isi tanpa bingkai */
+.ksec {
+    margin-top: 28px;
+}
+
+.kgrid {
+    gap: 16px;
+}
+
+.kc,
+.kc:hover {
+    box-shadow: none;
+}
+
+[data-th='dark'] .kc {
+    --c4: hsl(var(--h) 32% 27%);
+}
+
+.cv {
+    align-items: flex-end;
+    position: relative;
+}
+
+.cv::before,
+.cv::after {
+    position: absolute;
+    z-index: -1;
+    border-radius: 50%;
+    background: var(--c3);
+}
+
+.cv::before {
+    width: 140px;
+    height: 140px;
+    right: -20px;
+    top: -40px;
+    opacity: 0.25;
+}
+
+.cv::after {
+    width: 70px;
+    height: 70px;
+    right: 28px;
+    bottom: -8px;
+    opacity: 0.3;
+}
+
+.bd b {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.kc .pb {
+    background: var(--b);
+}
+
+/* bawah */
+.g2 {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 24px;
+    margin-top: 28px;
+}
+
+.col {
+    gap: 28px;
+}
+
+.col:last-child {
+    gap: 16px;
+}
+
+/* role tanpa tugas/grafik: kolom kiri kosong, isi kanan dijajarkan */
+.g2:has(> .col:first-child:empty) {
+    grid-template-columns: 1fr;
+}
+
+.g2 > .col:first-child:empty {
+    display: none;
+}
+
+.g2:has(> .col:first-child:empty) > .col {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    align-items: start;
+}
+
+.bar i {
+    border-radius: 6px 6px 2px 2px;
+}
+
+.cal .td {
+    background: var(--t);
+    color: var(--sf);
+}
+
+@media (max-width: 1020px) {
+    .hero2,
+    .g2 {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* pesan di form login: tanpa latar, teks merah */
+#m p {
+    background: none;
+    padding: 0;
+    color: #b91c1c;
+}
+
+/* langkah login yang selesai: class "ok" tidak ikut gaya kotak pesan */
+.gwc li.ok {
+    background: none;
+    padding: 0;
+    border-radius: 0;
+}

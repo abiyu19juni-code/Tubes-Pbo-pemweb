@@ -1,0 +1,667 @@
+/* Beranda per peran, form modal, dialog, profil, pendukung mesin templat */
+
+/* ---------- dashboard per peran: pintasan, kartu anak, nilai, pemeriksaan data, komposisi ---------- */
+.qa {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.qa a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--b);
+    border-radius: 14px;
+    background: var(--sf);
+    color: var(--t);
+    text-decoration: none;
+    transition:
+        transform 0.2s var(--ease-out),
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.qa i {
+    width: 36px;
+    height: 36px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    background: var(--br2);
+    color: var(--br);
+}
+
+.qa b {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+.qa small {
+    display: block;
+    color: var(--m);
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .qa a:hover {
+        transform: translateY(-2px);
+        border-color: var(--br);
+        box-shadow: 0 14px 28px -20px rgba(0, 0, 0, 0.35);
+    }
+}
+
+.agrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: 16px;
+}
+
+.ak {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.akh b {
+    overflow-wrap: anywhere;
+}
+.ak-presensi {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    border-top: 1px solid var(--b);
+    padding-top: 8px;
+}
+.ak-presensi small {
+    color: var(--m);
+}
+
+.akh {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.akh .av {
+    width: 40px;
+    height: 40px;
+    font-size: 15px;
+    background: var(--br2);
+    color: var(--br);
+    text-transform: uppercase;
+}
+
+.akh b {
+    display: block;
+    font-size: 15px;
+}
+
+.akh small,
+.ak > small {
+    color: var(--m);
+}
+
+.akm {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+    gap: 8px;
+    margin: 6px 0;
+}
+
+.akm div {
+    padding: 10px 12px;
+    border: 1px solid var(--b);
+    border-radius: 10px;
+    background: var(--hd);
+}
+
+.akm b {
+    display: block;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.akm small {
+    color: var(--m);
+    font-size: 11.5px;
+}
+
+.akm b.w {
+    color: var(--bad);
+}
+
+.card > .akm:last-child {
+    margin-bottom: 0;
+}
+
+.ak .pb {
+    margin: 0;
+    background: var(--b);
+}
+
+.ak .pb i {
+    background: var(--br);
+}
+
+.mpl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.nv {
+    flex: none;
+    min-width: 46px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: var(--okb);
+    color: var(--ok);
+    font-size: 18px;
+    font-weight: 600;
+    text-align: center;
+}
+
+.fb {
+    margin: 6px 0 0;
+    color: var(--m);
+    font-size: 12.5px;
+    font-style: italic;
+}
+
+.ck {
+    display: grid;
+}
+
+.ck a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 0;
+    border-top: 1px solid var(--b);
+    color: var(--t);
+    text-decoration: none;
+}
+
+.ck a:first-child {
+    border-top: 0;
+    padding-top: 0;
+}
+
+.ck a:last-child {
+    padding-bottom: 0;
+}
+
+.ck i {
+    width: 26px;
+    height: 26px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--okb);
+    color: var(--ok);
+}
+
+.ck i svg {
+    width: 14px;
+    height: 14px;
+}
+
+.ck span {
+    flex: 1;
+}
+
+.ck b {
+    color: var(--m);
+}
+
+.ck a.w i {
+    background: var(--wrb);
+    color: var(--wr);
+}
+
+.ck a.w b {
+    color: var(--wr);
+}
+
+.ck a:hover span {
+    text-decoration: underline;
+}
+
+.stk {
+    display: flex;
+    gap: 2px;
+    height: 10px;
+    border-radius: 99px;
+    overflow: hidden;
+    background: var(--b);
+}
+
+.stk i {
+    min-width: 6px;
+}
+
+.lg {
+    display: grid;
+    gap: 6px;
+    margin-top: 12px;
+}
+
+.lg span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.lg i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.lg b {
+    margin-left: auto;
+}
+
+[data-page='dashboard'] .qa > *,
+[data-page='dashboard'] .agrid > * {
+    animation: rise 0.32s var(--ease-out) 0.06s both;
+}
+
+[data-page='dashboard'] .qa > :nth-child(2),
+[data-page='dashboard'] .agrid > :nth-child(2) {
+    animation-delay: 0.1s;
+}
+
+[data-page='dashboard'] .qa > :nth-child(3),
+[data-page='dashboard'] .agrid > :nth-child(3) {
+    animation-delay: 0.14s;
+}
+
+[data-page='dashboard'] .qa > :nth-child(n + 4),
+[data-page='dashboard'] .agrid > :nth-child(n + 4) {
+    animation-delay: 0.18s;
+}
+
+/* baris umpan balik guru: teks di kiri, nilai di kanan */
+.fbr {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+/* ---------- form modal: label tetap di atas kolom; kolom tersembunyi ikut menyembunyikan labelnya ---------- */
+.modal .fl,
+.modal > label:not(.dz) {
+    display: grid;
+    gap: 5px;
+    align-items: start;
+    color: var(--t);
+    font-size: 12.5px;
+    font-weight: 500;
+}
+
+.fl i {
+    color: var(--bad);
+    font-style: normal;
+}
+
+.fl small {
+    color: var(--m);
+    font-weight: 400;
+}
+
+.modal .fl:has(> [hidden]),
+.modal .fl:has(> [style*='display: none']) {
+    display: none;
+}
+
+/* dialog konfirmasi (pengganti confirm bawaan browser) */
+.dlg {
+    width: min(420px, 100%);
+    padding: 20px 20px 16px;
+}
+
+.dlg h2 {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.4;
+}
+
+.dlg p {
+    margin: 6px 0 0;
+    color: var(--m);
+}
+
+.dlg div {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 18px;
+}
+
+.dlg .bh {
+    background: var(--bad);
+    border-color: var(--bad);
+    color: var(--sf);
+}
+
+/* Notifikasi bisa diklik: buka halaman terkait */
+a.pi,
+a.post {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+a.pi:hover,
+a.post:hover {
+    background: var(--hv);
+}
+
+/* Tombol tautan (.hb) di tabel dan baris daftar: ukuran dan tebal huruf sama dengan tombol biasa di sebelahnya */
+td .hb {
+    height: 26px;
+    padding: 0 10px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.ac .hb {
+    font-weight: 500;
+}
+
+td .ac small {
+    font-size: 12px;
+}
+/* Form modal: jangan pecah jadi beberapa kolom saat layar pendek (penyebab tombol Batal terdorong ke samping); cukup gulir ke bawah */
+.box.modal.show {
+    flex-wrap: nowrap;
+    width: min(560px, 94vw);
+    max-height: 92vh;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.box.modal.show > * {
+    flex-shrink: 0;
+}
+
+/* ---------- Profil pengguna ---------- */
+.sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+}
+
+.av {
+    overflow: hidden;
+}
+
+.av.ft img,
+.av img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* kartu nama di bawah sidebar = tautan ke profil */
+.mel {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+    color: inherit;
+    text-decoration: none;
+    border-radius: 8px;
+    margin: -6px;
+    padding: 6px;
+}
+
+.mel:hover,
+.mel.on {
+    background: var(--hv);
+}
+
+.pfh {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px 24px;
+    align-items: center;
+    padding: 28px;
+}
+
+.pfa {
+    position: relative;
+    grid-row: span 2;
+}
+
+.pfa .av {
+    width: 96px;
+    height: 96px;
+    font-size: 30px;
+    background: var(--hv);
+    color: var(--t);
+    border: 1px solid var(--b);
+}
+
+.pfc {
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--t);
+    color: var(--sf);
+    border: 3px solid var(--sf);
+    cursor: pointer;
+}
+
+.pfc .i {
+    width: 15px;
+    height: 15px;
+}
+
+.pfn h1 {
+    margin: 0 0 4px;
+    font-size: clamp(22px, 2.6vw, 30px);
+    letter-spacing: -0.02em;
+}
+
+.pfn small {
+    color: var(--m);
+}
+
+.pfb {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.pfb .hb,
+.pfb button {
+    height: 32px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.pfs {
+    grid-column: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.pfs div {
+    min-width: 120px;
+    padding: 10px 14px;
+    border: 1px solid var(--b);
+    border-radius: 10px;
+    background: var(--hv);
+}
+
+.pfs b {
+    display: block;
+    font-size: 20px;
+}
+
+.pfs small {
+    color: var(--m);
+    font-size: 12px;
+}
+
+.pfd,
+.pfl {
+    margin-bottom: 12px;
+}
+
+.pfd dd {
+    text-align: left;
+}
+
+.pfl {
+    grid-template-columns: 1fr;
+}
+
+.pfl dt {
+    font-size: 12px;
+}
+
+.pfl dd {
+    text-align: left;
+    margin-bottom: 6px;
+}
+
+.pfl dd small {
+    display: block;
+    color: var(--m);
+    font-weight: 400;
+    font-size: 12px;
+}
+
+.pfk .row {
+    color: inherit;
+    text-decoration: none;
+}
+
+.pfk .row:hover {
+    background: var(--hv);
+}
+
+.pfk .row .i {
+    transform: rotate(180deg);
+    color: var(--m);
+    flex: none;
+}
+
+@media (max-width: 640px) {
+    .pfh {
+        grid-template-columns: 1fr;
+        justify-items: start;
+        padding: 20px;
+    }
+
+    .pfa {
+        grid-row: auto;
+    }
+
+    .pfs {
+        grid-column: 1;
+    }
+}
+
+.pfb [hidden] {
+    display: none;
+}
+
+/* avatar berfoto: tanpa padding agar foto memenuhi lingkaran */
+.av.ft {
+    padding: 0 !important;
+    background: none !important;
+}
+
+.av.ft img {
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 50%;
+}
+
+/* ---------- UI ditulis di HTML: aturan pendukung mesin templat ---------- */
+/* atribut hidden selalu menang atas display milik class (flex/grid) */
+[hidden] {
+    display: none !important;
+}
+
+/* halaman disembunyikan sampai JavaScript selesai menyesuaikannya dengan pengguna (menu, role, data) */
+body.memuat .app {
+    visibility: hidden;
+}
+
+/* popup lonceng memuat semua notifikasi (tidak ada lagi halaman Notifikasi): daftarnya bisa digulir */
+#ppl {
+    max-height: min(60vh, 420px);
+    overflow-y: auto;
+}
+
+.list:empty {
+    display: none;
+}
+
+/* kelompok kotak centang di form (anak terhubung, kelas diikuti) */
+.cks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    border: 1px solid var(--b);
+    border-radius: 8px;
+}
+
+/* halaman Notifikasi: notifikasi yang belum dibaca diberi garis di kiri */
+.post.un {
+    border-left: 4px solid var(--ac);
+}
+
+/* Tombol hapus balasan forum: kecil, sebaris dengan waktu balasan */
+.rp button.d {
+    height: auto;
+    min-height: 24px;
+    margin-left: 8px;
+    padding: 0 6px;
+    border: 0;
+    background: none;
+    font-size: inherit;
+}
+
+/* Tabel kelola kelas: nama kelas dan tahun ajaran tidak dipecah per kata (mis. "XI IPA 1" jadi 3 baris) */
+.kt td.nw {
+    white-space: nowrap;
+}
+
+/* 6 kolom dengan tombol & chip: jarak sel dirapatkan agar muat tanpa geser ke samping di layar laptop */
+.kt th,
+.kt td {
+    padding-left: 10px;
+    padding-right: 10px;
+}

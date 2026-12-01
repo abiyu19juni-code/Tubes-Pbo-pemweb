@@ -1,0 +1,675 @@
+/* Lapisan desain ulang yang menimpa dasar: minimalis + warna mapel, gaya sekolah, shadcn, latar */
+
+/* minimalis bersih + warna per mapel */
+:root {
+    --sh: #fff;
+    --ok: #166534;
+    --okb: #e7f6ec;
+    --bad: #b91c1c;
+    --badb: #fdecec;
+    --wr: #92600a;
+    --wrb: #fef3d6;
+    --gold: #e0a100;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ac: #171717;
+    --on: #fafafa;
+    --sf: #fff;
+    --hd: #fafafa;
+    --pa: 0.55;
+    --dot: #dcdce1;
+}
+
+[data-th='dark'] {
+    --sh: #111113;
+    --ok: #4ade80;
+    --okb: #12301f;
+    --bad: #fca5a5;
+    --badb: #3a1515;
+    --wr: #f5c451;
+    --wrb: #38290a;
+    --gold: #f5c451;
+}
+
+body {
+    font-size: 14px;
+}
+
+.mp,
+.kc {
+    --c1: hsl(var(--h) 85% 94%);
+    --c2: hsl(var(--h) 60% 24%);
+    --c3: hsl(var(--h) 62% 46%);
+}
+
+[data-th='dark'] .mp,
+[data-th='dark'] .kc {
+    --c1: hsl(var(--h) 32% 20%);
+    --c2: hsl(var(--h) 75% 80%);
+    --c3: hsl(var(--h) 65% 60%);
+}
+
+.mp {
+    display: inline-block;
+    padding: 1px 9px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--c1);
+    color: var(--c2);
+}
+
+aside {
+    top: 0;
+    height: 100vh;
+    border-right: 1px solid var(--b);
+}
+
+.brand {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 18px 16px 14px;
+}
+
+.brand b {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.brand small {
+    font-size: 12px;
+}
+
+nav a {
+    border-left: 0;
+}
+
+nav a.on {
+    font-weight: 600;
+}
+
+.me small {
+    color: var(--m);
+}
+
+.me button {
+    color: var(--m);
+}
+
+.top {
+    height: auto;
+    color: var(--t);
+}
+
+.top .ib {
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--b);
+    background: var(--sf);
+    color: var(--t);
+}
+
+.top .ib:hover {
+    background: var(--hv);
+    border-color: var(--m);
+}
+
+.srch {
+    border: 1px solid var(--b);
+    color: var(--m);
+    height: 36px;
+}
+
+.srch:hover {
+    border-color: var(--m);
+}
+
+.srch kbd {
+    border-color: var(--b);
+    color: var(--m);
+}
+
+.ib u {
+    border-color: var(--sf);
+    background: var(--gold);
+}
+
+h1 {
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+h2 {
+    font-size: 15px;
+}
+
+.card,
+.list,
+.wrap,
+.post,
+.chart,
+.box,
+.glass {
+    border-radius: 12px;
+}
+
+button,
+input,
+select {
+    height: 36px;
+    border-radius: 8px;
+}
+
+button {
+    font-weight: 500;
+}
+
+.hb {
+    height: 36px;
+    border-radius: 8px;
+    border-color: var(--ac);
+}
+
+.tag {
+    border-radius: 99px;
+}
+
+th {
+    background: transparent;
+    font-weight: 500;
+}
+
+th,
+td {
+    padding: 12px 16px;
+}
+
+.hero2 {
+    display: grid;
+    gap: 24px;
+    align-items: center;
+}
+
+.hero2 small {
+    color: var(--m);
+}
+
+.hero2 p {
+    margin: 0;
+    color: var(--m);
+}
+
+.glass {
+    border: 1px solid var(--b);
+}
+
+.kc {
+    border-left: 1px solid var(--b);
+    border-radius: 12px;
+    overflow: hidden;
+    transition:
+        border-color 0.15s,
+        transform 0.15s;
+}
+
+.kc:hover {
+    border-color: var(--c3);
+    transform: translateY(-1px);
+}
+
+.cv {
+    color: var(--c2);
+    font-weight: 600;
+    font-size: 15px;
+}
+
+.kc .pb i {
+    background: var(--c3);
+}
+
+.stage {
+    color: #fff;
+}
+
+.stage p,
+.stage .brand small {
+    color: #a1a1aa;
+}
+
+.chips {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 22px;
+    max-width: 440px;
+}
+
+.stage .mp {
+    --c1: hsl(var(--h) 32% 22%);
+    --c2: hsl(var(--h) 80% 82%);
+}
+
+@media (max-width: 1020px) {
+    .hero2 {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 860px) {
+    aside,
+    .app.hide aside {
+        top: 0;
+    }
+}
+
+/* sistem sekolah: datar dan formal */
+aside {
+    background: #1b2f4b;
+    border: 0;
+    color: #fff;
+}
+
+[data-th='dark'] aside {
+    background: #0a1018;
+}
+
+nav a.on,
+nav a.on svg {
+    color: #fff;
+}
+
+.ta {
+    color: var(--m);
+    font-size: 12.5px;
+    white-space: nowrap;
+}
+
+.card,
+.list,
+.wrap,
+.post,
+.chart,
+.glass,
+.kc,
+.box,
+.hero2 {
+    border-radius: 8px;
+    box-shadow: none;
+}
+
+.glass {
+    background: var(--hd);
+}
+
+button,
+input,
+select,
+.hb {
+    border-radius: 6px;
+}
+
+.stage {
+    background: #1b2f4b;
+}
+
+.stage .mark {
+    background: #fff;
+    color: #1b2f4b;
+}
+
+.an {
+    padding: 10px 0;
+    border-top: 1px solid var(--b);
+}
+
+.an:first-of-type {
+    border-top: 0;
+    padding-top: 0;
+}
+
+.an small {
+    display: block;
+    color: var(--m);
+    margin-top: 1px;
+}
+
+.an p {
+    margin: 4px 0 0;
+}
+
+@media (max-width: 700px) {
+    .ta {
+        display: none;
+    }
+}
+
+/* login gateway */
+/* Catatan: transisi antarhalaman bawaan browser (@view-transition) dan animasi fade pada seluruh body sengaja tidak dipakai.
+   Keduanya bisa membuat halaman tertahan kosong (hanya latar bertitik) saat pindah halaman. Animasi masuk ditangani body.enter pada isi halaman. */
+body.leave {
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.login {
+    animation: up 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.login .sub {
+    color: var(--m);
+}
+
+.pwf {
+    position: relative;
+    display: block;
+}
+
+.pwf input {
+    width: 100%;
+    padding-right: 42px;
+}
+
+.pwf button {
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 28px !important;
+    width: 32px;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--m);
+}
+
+.pwf button:hover {
+    color: var(--t);
+    background: var(--hv);
+    filter: none;
+}
+
+.login input[aria-invalid='true'] {
+    border-color: var(--bad);
+    box-shadow: 0 0 0 3px var(--badb);
+}
+
+.login .caps {
+    color: var(--wr);
+    font-size: 12px;
+    margin-top: -6px;
+}
+
+#go .sp {
+    display: none;
+    width: 14px;
+    height: 14px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+}
+
+#go.busy .sp {
+    display: inline-block;
+}
+
+#go:disabled {
+    cursor: progress;
+}
+
+#go.done {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: #fff;
+}
+
+#m p {
+    margin: 0;
+    animation: up 0.25s;
+}
+
+.shake {
+    animation: shake 0.4s;
+}
+
+.gw {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: grid;
+    place-items: center;
+    background: rgba(15, 25, 40, 0.55);
+    backdrop-filter: blur(6px);
+    animation: fade 0.25s;
+}
+
+.gwc {
+    border-radius: 12px;
+    padding: 28px;
+    width: min(340px, 88vw);
+    display: grid;
+    gap: 6px;
+    justify-items: center;
+    text-align: center;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    animation: pop 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.gwc .av {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 22px;
+    font-weight: 600;
+    margin-bottom: 6px;
+}
+
+.gwc b {
+    font-size: 16px;
+}
+
+.gwc small {
+    color: var(--m);
+}
+
+.gwc ol {
+    list-style: none;
+    padding: 0;
+    margin: 10px 0 4px;
+    display: grid;
+    gap: 8px;
+    width: 100%;
+    text-align: left;
+}
+
+.gwc li {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    font-size: 13px;
+    color: var(--m);
+    opacity: 0.45;
+    transition:
+        opacity 0.2s,
+        color 0.2s;
+}
+
+.gwc li::before {
+    content: '';
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 2px solid var(--b);
+    transition: 0.2s;
+}
+
+.gwc li.on,
+.gwc li.ok {
+    opacity: 1;
+    color: var(--t);
+}
+
+.gwc li.on::before {
+    border-color: var(--ac);
+    border-right-color: transparent;
+    animation: spin 0.7s linear infinite;
+}
+
+.gwc li.ok::before {
+    background: var(--ok);
+    border-color: var(--ok);
+}
+
+.gbar {
+    width: 100%;
+    height: 4px;
+    border-radius: 9px;
+    background: var(--bg);
+    overflow: hidden;
+}
+
+.gbar i {
+    display: block;
+    height: 100%;
+    background: var(--ac);
+    animation: fill 1.1s ease-out forwards;
+    transform-origin: left;
+}
+
+@keyframes fade {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes up {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+}
+
+@keyframes pop {
+    from {
+        opacity: 0;
+        transform: scale(0.94) translateY(8px);
+    }
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes fill {
+    from {
+        transform: scaleX(0);
+    }
+}
+
+@keyframes shake {
+    20%,
+    60% {
+        transform: translateX(-6px);
+    }
+
+    40%,
+    80% {
+        transform: translateX(6px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
+    }
+}
+
+/* template shadcnspace: putih bersih, latar pastel, tombol hitam + motion */
+[data-th='dark'] {
+    --ac: #fafafa;
+    --on: #0a0a0a;
+    --sf: #141414;
+    --hd: #171717;
+    --pa: 0.12;
+}
+
+body {
+    font-family: Inter, 'Public Sans', system-ui, sans-serif;
+    letter-spacing: -0.005em;
+}
+
+@keyframes gradient-blob-1 {
+    0%,
+    100% {
+        transform: translate(0, 0) scale(1);
+    }
+
+    50% {
+        transform: translate(5%, 5%) scale(1.1);
+    }
+}
+
+@keyframes gradient-blob-2 {
+    0%,
+    100% {
+        transform: translate(0, 0) scale(1);
+    }
+
+    50% {
+        transform: translate(-5%, 5%) scale(1.05);
+    }
+}
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+}
+
+@keyframes card-in {
+    from {
+        opacity: 0;
+        transform: translateY(16px) scale(0.97);
+    }
+}
+
+/* latar pastel bergerak (dipakai login & app) */
+body::before,
+body::after {
+    content: '';
+    position: fixed;
+    z-index: -1;
+    pointer-events: none;
+    opacity: var(--pa);
+}
+
+body::before {
+    top: -10%;
+    right: -10%;
+    width: 70%;
+    height: 65%;
+    background: radial-gradient(40% 45% at 30% 40%, #fbcfd8, transparent 70%),
+        radial-gradient(40% 45% at 75% 35%, #fde68a, transparent 70%);
+    animation: gradient-blob-1 16s ease-in-out infinite;
+}
+
+body::after {
+    bottom: -15%;
+    right: -10%;
+    width: 70%;
+    height: 65%;
+    background: radial-gradient(40% 45% at 35% 55%, #bbf0d9, transparent 70%),
+        radial-gradient(40% 45% at 75% 50%, #bae3f7, transparent 70%);
+    animation: gradient-blob-2 18s ease-in-out infinite;
+}
