@@ -314,6 +314,26 @@ P.kelas = () => {
             return sorotKolom($('#mf'), 'Format atau ukuran berkas materi tidak valid (' + FMT.teks + ').');
         if (tautanMateri && !/^https?:\/\//i.test(tautanMateri))
             return sorotKolom($('#mu'), 'Tautan video harus diawali http:// atau https://.');
+        // Guru pengampu diganti: jadwal mapel ini tidak boleh bentrok dengan jam mengajar guru baru di mapel lain (semester aktif)
+        const mapelLama = id && db.classes.find(k => k.id === id);
+        if (mapelLama && o.guru && o.guru !== mapelLama.guru) {
+            const beririsan = (a, b) => a.hari === b.hari && a.mulai < b.selesai && b.mulai < a.selesai,
+                mapelDari = j => db.classes.find(k => k.id === j.k),
+                jadwalGuruBaru = db.jadwal.filter(j => {
+                    const k = mapelDari(j);
+                    return k && k.id !== id && k.guru === o.guru && aktif(k);
+                });
+            for (const j of db.jadwal.filter(j => j.k === id)) {
+                const bentrok = jadwalGuruBaru.find(x => beririsan(j, x));
+                if (bentrok) {
+                    const k = mapelDari(bentrok);
+                    return sorotKolom(
+                        $('#gr'),
+                        `${nm(o.guru)} sudah mengajar ${k.mapel} di ${k.nama} pada ${HARI[bentrok.hari]} ${bentrok.mulai}–${bentrok.selesai}, bentrok dengan jadwal mata pelajaran ini.`
+                    );
+                }
+            }
+        }
         const idMapel = id || uid('k');
         if (id)
             Object.assign(
