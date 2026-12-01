@@ -13,6 +13,7 @@
 
 <!-- class "memuat" menyembunyikan halaman sampai JavaScript selesai menyesuaikannya dengan pengguna -->
 <body data-page="notifikasi" class="memuat">
+    <a class="lewati" href="#isi">Lewati ke konten utama</a>
     <div class="app">
 
         <!-- ===== Sidebar: menu yang bukan untuk role pengguna dibuang oleh shell() di core/layout.js ===== -->
@@ -66,7 +67,7 @@
             </div>
 
             <!-- ===== Isi halaman ===== -->
-            <main>
+            <main id="isi" tabindex="-1">
                 <div id="c">
                     <!-- Halaman ini tidak ada di menu sidebar: dibuka lewat tombol lonceng > "Lihat semua" -->
                     <h1>Notifikasi</h1>
