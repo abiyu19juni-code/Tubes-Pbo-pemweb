@@ -160,7 +160,13 @@ P.rapor = () => {
         c = { H: 0, S: 0, I: 0, A: 0 };
     db.presensi.filter(p => K.some(k => k.id === p.k) && p.data[sid]).forEach(p => c[p.data[sid]]++);
     const tot = c.H + c.S + c.I + c.A,
-        catatanWali = db.catatan.find(z => z.s === sid && z.tahun === T && z.sem === SM),
+        cocokCatatan = z => z.s === sid && z.tahun === T && z.sem === SM,
+        catatanWali = db.catatan
+            .filter(cocokCatatan)
+            .reduce(
+                (terbaru, z) => (!terbaru || (Date.parse(z.t) || 0) >= (Date.parse(terbaru.t) || 0) ? z : terbaru),
+                null
+            ),
         wali = waliPerSemester(rb, SM),
         bisaCatat = u.r === 'admin' || (u.r === 'guru' && wali?.id === u.id);
     isi($('#rp'), {
@@ -206,11 +212,19 @@ P.rapor = () => {
         $('#ct').value = catatanWali ? catatanWali.isi : '';
         $('#cf').onsubmit = e => {
             e.preventDefault();
-            const v = $('#ct').value.trim(),
-                o = { isi: v, oleh: u.id, t: new Date().toISOString() };
-            if (catatanWali) Object.assign(catatanWali, o);
-            else db.catatan.push({ s: sid, tahun: T, sem: SM, ...o });
+            pastikanTerbaru();
+            db.catatan = db.catatan.filter(z => !cocokCatatan(z));
+            db.catatan.push({
+                ...catatanWali,
+                s: sid,
+                tahun: T,
+                sem: SM,
+                isi: $('#ct').value.trim(),
+                oleh: u.id,
+                t: new Date().toISOString()
+            });
             save();
+            P.rapor();
             flash('Catatan wali kelas disimpan.', 1);
         };
     }
