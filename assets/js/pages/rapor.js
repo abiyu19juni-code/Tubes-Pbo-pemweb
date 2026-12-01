@@ -18,6 +18,16 @@ const cekLebarRapor = () => {
 const ukuranRapor = new ResizeObserver(cekLebarRapor);
 ukuranRapor.observe(tabelRapor);
 ukuranRapor.observe($('table', tabelRapor));
+// Rekam akademik tetap tersedia setelah keanggotaan siswa berubah.
+const mapelRekamSiswa = sid => {
+    const tugasSiswa = new Set(db.kumpul.filter(x => x.s === sid).map(x => x.t)),
+        kuisSiswa = new Set(db.kuisJ.filter(x => x.s === sid && x.selesai).map(x => x.q));
+    return new Set([
+        ...db.tugas.filter(t => tugasSiswa.has(t.id)).map(t => t.k),
+        ...db.kuis.filter(q => kuisSiswa.has(q.id)).map(q => q.k),
+        ...db.presensi.filter(p => Object.hasOwn(p.data, sid)).map(p => p.k)
+    ]);
+};
 // Nilai satu siswa di satu mata pelajaran
 const nilaiMapel = (k, s, tampilkanNilaiTersembunyi) => {
     const tugasMapel = db.tugas.filter(t => t.k === k.id),
@@ -29,9 +39,9 @@ const nilaiMapel = (k, s, tampilkanNilaiTersembunyi) => {
         ditahan = !tampilkanNilaiTersembunyi && nilaiTersembunyi,
         qz = ditahan ? null : rata(jawabanKuis.map(j => j.skor)),
         akhir = ditahan ? null : tg != null && qz != null ? Math.round(tg * 0.6 + qz * 0.4) : (tg ?? qz),
-        bolong = tugasMapel.filter(
-            t => new Date(t.tenggat) < new Date() && !jawabanSiswa.some(x => x.t === t.id)
-        ).length;
+        bolong = k.members.includes(s)
+            ? tugasMapel.filter(t => new Date(t.tenggat) < new Date() && !jawabanSiswa.some(x => x.t === t.id)).length
+            : 0;
     return { tg, qz, akhir, bolong, nilaiTersembunyi, ditahan };
 };
 P.rapor = () => {
@@ -125,11 +135,15 @@ P.rapor = () => {
 
     // ----- isi rapor -----
     const x = db.users.find(y => y.id === sid) || {},
-        K = db.classes.filter(k => k.members.includes(sid) && diSem(k)).sort((a, b) => a.mapel.localeCompare(b.mapel)),
-        // kelas diambil dari mapel semester itu (bukan keanggotaan rombel sekarang) agar rapor arsip tidak berganti kelas saat siswa pindah
+        rekam = mapelRekamSiswa(sid),
+        K = db.classes
+            .filter(k => diSem(k) && (k.members.includes(sid) || rekam.has(k.id)))
+            .sort((a, b) => a.mapel.localeCompare(b.mapel)),
         rb =
-            K.map(k => cariRombel(k.rombel)).find(Boolean) ||
-            db.rombel.find(r => r.tahun === T && anggotaPerSemester(r, SM).includes(sid)),
+            db.rombel.find(r => r.tahun === T && anggotaPerSemester(r, SM).includes(sid)) ||
+            K.filter(k => k.members.includes(sid))
+                .map(k => cariRombel(k.rombel))
+                .find(Boolean),
         N = K.map(k => ({ k, ...nilaiMapel(k, sid, u.r === 'guru' || u.r === 'admin') })),
         nilaiAkhir = N.map(n => n.akhir).filter(n => n != null),
         c = { H: 0, S: 0, I: 0, A: 0 };

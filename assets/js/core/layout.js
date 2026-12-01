@@ -48,12 +48,13 @@ const waliPerSemester = (r, sem) => {
 };
 const simpanWaliSemester = (r, sem) => ((r.waliSemester ??= {})[sem] = waliSaatIni(r));
 const pernahWali = (r, id) => r.wali === id || Object.values(r.waliSemester || {}).some(wali => wali?.id === id);
-const anggotaTercatat = (r, sem) => {
+const anggotaTercatat = (r, sem, data = db) => {
     if (r.anggotaSemester?.[sem]) return r.anggotaSemester[sem];
     // Data lama menyimpan anggota tiap periode di mata pelajaran yang terhubung.
-    const mapel = db.classes.filter(k => {
-        const [tahun, semester] = periodeMapel(k);
-        return k.rombel === r.id && tahun === r.tahun && semester === sem;
+    const mapel = data.classes.filter(k => {
+        if (k.rombel !== r.id) return false;
+        const [tahun, semester] = periodeMapel(k, data.set);
+        return tahun === r.tahun && semester === sem;
     });
     if (mapel.length) return [...new Set(mapel.flatMap(k => k.members))];
 };
@@ -76,7 +77,15 @@ const mapelUntukRombel = (k, r) =>
         ? k.rombel === r.id
         : k.nama.trim().toLowerCase() === r.nama.toLowerCase() || k.members.some(m => r.members.includes(m));
 const rombelJadwal = (j, k) => k.rombel || j.r;
-const periodeMapel = k => [k.tahun || db.set.tahun, k.sem || db.set.sem];
+const periodeMapel = (k, set = db.set) => [k.tahun || set.tahun, k.sem || set.sem];
+// Catatan lama tanpa sesi mengikuti jadwal pertama mapel pada hari yang sama.
+const slotPresensi = (p, jadwal) => {
+    if (p.slot) return p.slot;
+    const hari = new Date(p.tgl + 'T00:00').getDay();
+    let pertama;
+    for (const j of jadwal) if (j.k === p.k && j.hari === hari && (!pertama || j.mulai < pertama.mulai)) pertama = j;
+    return pertama?.id;
+};
 const bentrokJadwal = (slot, mapel, daftarMapel) => {
     const [tahun, sem] = periodeMapel(mapel),
         rombel = rombelJadwal(slot, mapel);
