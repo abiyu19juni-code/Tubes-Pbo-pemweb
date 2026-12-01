@@ -19,9 +19,10 @@ const masalahBerkas = f => !FMT.re.test(f.name)
     ? `Format “${f.name}” tidak didukung. Pilih berkas ${FMT.teks}.`
     : f.size > 10 * 1048576 ? `Berkas “${f.name}” melebihi 10 MB. Pilih berkas yang lebih kecil.` : '';
 const IDB = () => new Promise((r, j) => { const q = indexedDB.open('lms_files', 1); q.onupgradeneeded = () => q.result.createObjectStore('f'); q.onsuccess = () => r(q.result); q.onerror = j });
-const fput = (k, v) => IDB().then(d => new Promise((r, j) => { const t = d.transaction('f', 'readwrite'); t.objectStore('f').put(v, k); t.oncomplete = r; t.onerror = j }));
+const fput = (k, v) => IDB().then(d => new Promise((r, j) => { const t = d.transaction('f', 'readwrite'); t.objectStore('f').put(v, k); t.oncomplete = r; t.onerror = t.onabort = j }));
 const fget = k => IDB().then(d => new Promise((r, j) => { const q = d.transaction('f').objectStore('f').get(k); q.onsuccess = () => r(q.result); q.onerror = j }));
-const fdel = k => IDB().then(d => { d.transaction('f', 'readwrite').objectStore('f').delete(k) }).catch(() => { });
+const fdel = k => IDB().then(d => new Promise((r, j) => { const t = d.transaction('f', 'readwrite'); t.objectStore('f').delete(k); t.oncomplete = r; t.onerror = t.onabort = j })).catch(() => { });
+const kunciBerkasJawaban = jawaban => jawaban.fileId || jawaban.id;
 const openF = async (id, name) => { try { const b = await fget(id); if (!b) return flash('Berkas ini tidak tersimpan di browser ini (misalnya data hasil impor JSON). Unggah ulang agar bisa dibuka.'); const u = URL.createObjectURL(b); if (/\.pdf$/i.test(name)) window.open(u, '_blank'); else { const a = document.createElement('a'); a.href = u; a.download = name; a.click() } } catch (e) { flash('Berkas tidak dapat dibuka.') } };
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
 let dbTersimpan = localStorage.getItem(K);// isi penyimpanan saat tab ini terakhir membaca/menulis, untuk mendeteksi perubahan dari tab lain
@@ -32,13 +33,14 @@ const aktif = k => (k.tahun || db.set.tahun) === db.set.tahun && (k.sem || db.se
 // Tiap tab memegang salinan data sendiri. Bila tab lain sudah menyimpan perubahan, salinan ini basi: menyimpannya akan
 // menghapus perubahan tab lain (mis. nilai dari guru). Jadi penyimpanan dibatalkan, halaman dimuat ulang dengan data terbaru.
 // shortcut: seluruh data ditolak, bukan digabung per baris; backend nanti wajib memeriksa versi data di server
+const dataTerbaru = () => localStorage.getItem(K) === dbTersimpan;
 const pastikanTerbaru = () => {
-    if (localStorage.getItem(K) === dbTersimpan) return;
+    if (dataTerbaru()) return;
     sessionStorage.setItem('msg', 'Data baru saja diubah di tab atau jendela lain, jadi perubahan terakhir Anda belum disimpan. Halaman sudah memuat data terbaru; silakan ulangi.');
     location.reload();
     throw new Error('Penyimpanan dibatalkan: data di tab ini sudah usang')
 };
-const save = () => { pastikanTerbaru(); dbTersimpan = JSON.stringify(db); localStorage.setItem(K, dbTersimpan) };
+const save = () => { pastikanTerbaru(); const baru = JSON.stringify(db); localStorage.setItem(K, baru); dbTersimpan = baru };
 const me = () => JSON.parse(sessionStorage.getItem('me') || 'null');
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const nm = id => (db.users.find(u => u.id === id) || {}).n || '-';
