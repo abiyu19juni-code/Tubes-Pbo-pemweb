@@ -6,7 +6,7 @@ P.forum = () => {
     const u = me(),
         adm = u.r === 'admin',
         mod = u.r === 'guru' || adm,
-        l = myK().filter(aktif),
+        daftarMapel = mapelSaya().filter(aktif),
         S = sessionStorage;
     isi($('#c'), {
         ket:
@@ -22,7 +22,7 @@ P.forum = () => {
     const sumber = [
         ['', 'Semua sumber'],
         ['sekolah', 'Pengumuman sekolah'],
-        ...l.map(k => [k.id, k.mapel + ' · ' + k.nama])
+        ...daftarMapel.map(k => [k.id, k.mapel + ' · ' + k.nama])
     ];
     if (!sumber.some(x => x[0] === sv)) sv = '';
     fs.replaceChildren(...sumber.map(([v, t]) => new Option(t, v, false, v === sv)));
@@ -37,7 +37,7 @@ P.forum = () => {
     };
     fq.oninput = () => P.forum();
     const q = fq.value.trim().toLowerCase(),
-        kls = id => l.find(k => k.id === id);
+        kls = id => daftarMapel.find(k => k.id === id);
     // ----- daftar gabungan -----
     const L = [...umum().map(p => ({ ...p, sekolah: true, tipe: 'pengumuman' })), ...db.forum.filter(p => kls(p.k))]
         .filter(
@@ -135,13 +135,13 @@ P.forum = () => {
         $('#unw').hidden = !sk;
         $('#tpw').hidden = sk || !mod;
     };
-    $('#tb').hidden = !adm && !l.length;
+    $('#tb').hidden = !adm && !daftarMapel.length;
     $('#tb').onclick = () => {
         bukaModal(f, 1);
         tj.replaceChildren(
             ...[
                 ...(adm ? [['sekolah', 'Pengumuman sekolah (semua kelas)']] : []),
-                ...l.map(k => [k.id, k.mapel + ' · ' + k.nama])
+                ...daftarMapel.map(k => [k.id, k.mapel + ' · ' + k.nama])
             ].map(([v, t]) => new Option(t, v))
         );
         if (sv && [...tj.options].some(o => o.value === sv)) tj.value = sv;

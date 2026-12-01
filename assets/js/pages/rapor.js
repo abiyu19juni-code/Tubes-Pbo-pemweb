@@ -99,7 +99,7 @@ P.rapor = () => {
             );
         // Rombel hanya per tahun ajaran, padahal siswa bisa pindah kelas antarsemester: rapor semester lalu memakai anggota mapel rombel itu pada semester tersebut
         const kr = db.classes.filter(k => k.rombel === r && diSem(k));
-        L = sv !== ini && kr.length ? [...new Set(kr.flatMap(k => k.members))] : rbl(r).members;
+        L = sv !== ini && kr.length ? [...new Set(kr.flatMap(k => k.members))] : cariRombel(r).members;
     }
     const ew = $('#sw');
     let sid = S.getItem('rw');
@@ -127,7 +127,9 @@ P.rapor = () => {
     const x = db.users.find(y => y.id === sid) || {},
         K = db.classes.filter(k => k.members.includes(sid) && diSem(k)).sort((a, b) => a.mapel.localeCompare(b.mapel)),
         // kelas diambil dari mapel semester itu (bukan keanggotaan rombel sekarang) agar rapor arsip tidak berganti kelas saat siswa pindah
-        rb = K.map(k => rbl(k.rombel)).find(Boolean) || db.rombel.find(r => r.tahun === T && r.members.includes(sid)),
+        rb =
+            K.map(k => cariRombel(k.rombel)).find(Boolean) ||
+            db.rombel.find(r => r.tahun === T && r.members.includes(sid)),
         N = K.map(k => ({ k, ...nilaiMapel(k, sid) })),
         ak = N.map(n => n.akhir).filter(n => n != null),
         c = { H: 0, S: 0, I: 0, A: 0 };
@@ -212,7 +214,7 @@ P.rapor = () => {
     const o = (u.r === 'guru' || u.r === 'admin') && ortuDari(sid).find(y => y.hp),
         link =
             o &&
-            wa(
+            tautanWhatsApp(
                 o.hp,
                 `Yth. ${o.n}, berikut ringkasan rapor ${x.n} semester ${SM} ${T}: ` +
                     (N.filter(n => n.akhir != null)

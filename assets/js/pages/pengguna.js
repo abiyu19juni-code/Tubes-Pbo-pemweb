@@ -255,7 +255,7 @@ P.pengguna = () => {
             email: $('#em').value.trim(),
             alamat: $('#al').value.trim()
         };
-        if (o.hp && !wa(o.hp, '')) return flash('Nomor HP tidak valid. Contoh: 081234567890.');
+        if (o.hp && !tautanWhatsApp(o.hp, '')) return flash('Nomor HP tidak valid. Contoh: 081234567890.');
         if (o.tgl && o.tgl > new Date().toLocaleDateString('sv'))
             return flash('Tanggal lahir tidak boleh di masa depan.');
         o.ttl = undefined; // format lama (teks bebas) diganti tempat + tanggal terpisah

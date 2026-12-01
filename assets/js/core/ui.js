@@ -16,12 +16,12 @@ const reveal = () => $$('.chart,.pb').forEach(e => (io ? io.observe(e) : e.class
 // Kurung fokus Tab di dalam el dan panggil tutup() saat Escape; mengembalikan fungsi pelepas yang memulihkan fokus semula
 // Didengarkan di dokumen (bukan di el) supaya Esc tetap bekerja saat fokus lepas ke area kosong; hanya dialog teratas yang aktif,
 // dan dialog yang elemennya sudah hilang karena halaman dirender ulang dibuang dari tumpukan
-const TR = [];
+const tumpukanDialog = [];
 document.addEventListener(
     'keydown',
     e => {
-        while (TR.length && !TR[TR.length - 1].el.isConnected) TR.pop();
-        const t = TR[TR.length - 1];
+        while (tumpukanDialog.length && !tumpukanDialog[tumpukanDialog.length - 1].el.isConnected) tumpukanDialog.pop();
+        const t = tumpukanDialog[tumpukanDialog.length - 1];
         if (t) t.k(e);
     },
     true
@@ -54,10 +54,10 @@ const trap = (el, tutup) => {
                 }
             }
         };
-    TR.push(t);
+    tumpukanDialog.push(t);
     return () => {
-        const i = TR.indexOf(t);
-        if (i >= 0) TR.splice(i, 1);
+        const i = tumpukanDialog.indexOf(t);
+        if (i >= 0) tumpukanDialog.splice(i, 1);
         if (prev && prev.isConnected) prev.focus();
     };
 };
@@ -278,7 +278,7 @@ const fotoAv = () =>
     );
 const ic = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
 const HUE = [221, 172, 262, 24, 340];
-const MHM = {
+const HUE_MAPEL = {
     matematika: 215,
     'bahasa indonesia': 8,
     fisika: 265,
@@ -290,15 +290,15 @@ const MHM = {
     sejarah: 40,
     ekonomi: 95
 };
-const MH = m => {
+const hueMapel = m => {
     const k = String(m).toLowerCase();
-    if (MHM[k] != null) return MHM[k];
+    if (HUE_MAPEL[k] != null) return HUE_MAPEL[k];
     let h = 0;
     for (const c of k) h = (h * 31 + c.charCodeAt(0)) % 360;
     return h;
 };
 // Komponen kecil yang dipakai di banyak tempat; bentuknya ada di <template> pada tiap halaman
-const mp = m => pola('t-mp', { teks: m, gaya: '--h:' + MH(m) });
+const mp = m => pola('t-mp', { teks: m, gaya: '--h:' + hueMapel(m) });
 const tag = (teks, jenis) => pola('t-tag', { teks, kls: 'tag' + (jenis ? ' ' + jenis : '') });
 const stat = x => tag(x || 'belum dikumpulkan', x === 'sudah dinilai' ? 'dinilai' : x);
 // Terlambat dihitung dari waktu kumpul vs tenggat, bukan dari st, supaya tetap tercatat setelah jawaban dinilai
@@ -313,7 +313,7 @@ const statK = x =>
           ? [stat(x.st), ' ', tag('terlambat', 'terlambat')]
           : stat(x?.st);
 // Status tugas t bagi satu siswa (x = jawabannya bila ada): tanpa jawaban dan tenggat sudah lewat = terlewat. Dipakai semua halaman agar sama.
-const stT = (t, x) => (x ? statK(x) : new Date(t.tenggat) < new Date() ? tag('terlewat', 'terlambat') : stat());
+const statusTugas = (t, x) => (x ? statK(x) : new Date(t.tenggat) < new Date() ? tag('terlewat', 'terlambat') : stat());
 const alasanKunciJawaban = (tugas, jawaban, waktu = Date.now()) => {
     if (!jawaban) return '';
     if (jawaban.st === 'sudah dinilai') return 'Jawaban ini sudah dinilai dan tidak bisa diubah.';
@@ -351,7 +351,7 @@ const kkm = k => +(k && k.kkm) || 75;
 const tuntas = (n, k) =>
     n == null ? '' : n >= kkm(k) ? tag('tuntas', 'dinilai') : tag('di bawah KKM ' + kkm(k), 'terlambat');
 // Tautan WhatsApp (nomor 08xx / +62xx -> 62xx) dengan pesan terisi; null bila nomor tidak valid
-const wa = (hp, pesan) => {
+const tautanWhatsApp = (hp, pesan) => {
     const n = String(hp || '')
         .replace(/\D/g, '')
         .replace(/^0/, '62');
@@ -447,7 +447,7 @@ const kcard = k => {
     return {
         link: sis || u.r === 'guru' ? 'kelas.html?k=' + encodeURIComponent(k.id) : null,
         bisaMasuk: sis || u.r === 'guru',
-        gaya: '--h:' + MH(k.mapel),
+        gaya: '--h:' + hueMapel(k.mapel),
         tahun: k.tahun,
         mapel: k.mapel,
         nama: k.nama,

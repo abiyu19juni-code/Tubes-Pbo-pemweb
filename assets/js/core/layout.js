@@ -21,7 +21,7 @@ const MENU = {
 // Halaman tanpa menu sendiri ditandai di menu induknya (kuis -> Tugas & Kuis, riwayat -> Rapor & Nilai)
 const INDUK = { kuis: 'tugas', riwayat: 'rapor', notifikasi: '' };
 // Mata pelajaran pengguna ini. Selain admin, hanya kelas semester aktif yang tampil (kelas semester lalu tetap ada untuk rapor).
-const myK = () => {
+const mapelSaya = () => {
     const u = me();
     return db.classes.filter(
         k =>
@@ -36,13 +36,13 @@ const myK = () => {
     );
 };
 // Rombel: mata pelajaran yang terhubung ke rombel selalu berisi siswa rombel itu, jadi siswa cukup didaftarkan sekali
-const rbl = id => db.rombel.find(r => r.id === id);
+const cariRombel = id => db.rombel.find(r => r.id === id);
 // hanya kelas semester aktif: anggota kelas semester lalu dibiarkan apa adanya agar rapor lama tetap utuh
 const syncR = r => db.classes.filter(k => k.rombel === r.id && aktif(k)).forEach(k => (k.members = [...r.members]));
 const rombelDari = s => db.rombel.filter(r => r.members.includes(s) && r.tahun === db.set.tahun);
 // Jadwal: jam pelajaran dari mata pelajaran pengguna ini (halaman Jadwal dan Beranda) -> pola #t-slot
 const jadwalKu = () => {
-    const ks = myK().map(k => k.id);
+    const ks = mapelSaya().map(k => k.id);
     return db.jadwal.filter(j => ks.includes(j.k));
 };
 const slotData = (j, u) => {
@@ -115,20 +115,20 @@ const nBuka = id => {
         );
 // Pemilih kelas: <select id="ks"> di HTML diisi kelas milik pengguna; mengembalikan id kelas terpilih di .c
 // [data-kosong="ks"] tampil bila belum punya kelas, [data-berisi="ks"] bila sudah
-function selK(l = myK()) {
+function selK(daftarMapel = mapelSaya()) {
     const e = $('#ks');
     let k = sessionStorage.getItem('k');
-    if (!l.find(x => x.id === k)) k = l[0] && l[0].id;
+    if (!daftarMapel.find(x => x.id === k)) k = daftarMapel[0] && daftarMapel[0].id;
     if (e) {
-        e.replaceChildren(...l.map(x => new Option(x.nama + ' - ' + x.mapel, x.id, false, x.id === k)));
-        e.hidden = !l.length;
+        e.replaceChildren(...daftarMapel.map(x => new Option(x.nama + ' - ' + x.mapel, x.id, false, x.id === k)));
+        e.hidden = !daftarMapel.length;
         e.onchange = () => {
             sessionStorage.setItem('k', e.value);
             P[PAGE]();
         };
     }
-    $$('[data-kosong="ks"]').forEach(p => (p.hidden = l.length > 0));
-    $$('[data-berisi="ks"]').forEach(p => (p.hidden = !l.length));
+    $$('[data-kosong="ks"]').forEach(p => (p.hidden = daftarMapel.length > 0));
+    $$('[data-berisi="ks"]').forEach(p => (p.hidden = !daftarMapel.length));
     return { c: k };
 }
 const menuHP = matchMedia('(max-width:860px)');
@@ -140,7 +140,7 @@ function segarSidebar() {
     sd.inert = !terbuka;
     tombol.setAttribute('aria-expanded', String(terbuka));
 }
-function sbt() {
+function alihSidebar() {
     const sd = $('#sd'),
         app = $('.app');
     if (menuHP.matches) {
@@ -154,9 +154,9 @@ function sbt() {
         segarSidebar();
     }
 }
-function qk() {
+function bukaPencarianCepat() {
     const u = me(),
-        ks = myK().map(k => k.id),
+        ks = mapelSaya().map(k => k.id),
         ok = p => MENU[p][1].includes(u.r),
         go = (p, k) => () => {
             if (k) sessionStorage.setItem('k', k);
@@ -167,7 +167,7 @@ function qk() {
                 .filter(([k, v]) => v[1].includes(u.r))
                 .map(([k, v]) => ({ t: v[0], s: 'Halaman', i: k, go: go(k) })),
             ...(ok('kelas')
-                ? myK().map(k => ({
+                ? mapelSaya().map(k => ({
                       t: k.nama + ' - ' + k.mapel,
                       s: 'Kelas',
                       i: 'kelas',
@@ -246,7 +246,7 @@ const remind = () => {
     if (u.r !== 'siswa') return;
     const now = Date.now();
     let n = 0;
-    myK().forEach(k =>
+    mapelSaya().forEach(k =>
         db.tugas
             .filter(t => t.k === k.id)
             .forEach(t => {
@@ -321,7 +321,7 @@ function shell() {
             setTimeout(() => location.replace('index.html'), 200);
         };
         const tombolMenu = $('#mt');
-        tombolMenu.onclick = sbt;
+        tombolMenu.onclick = alihSidebar;
         tombolMenu.setAttribute('aria-controls', 'sd');
         if (localStorage.getItem('sb') === '1') $('.app').classList.add('hide');
         segarSidebar();
@@ -329,7 +329,7 @@ function shell() {
             $('#sd').classList.remove('open');
             segarSidebar();
         });
-        $('#qs').onclick = qk;
+        $('#qs').onclick = bukaPencarianCepat;
         if ($('#bl')) {
             $('#bl').onclick = e => {
                 e.stopPropagation();
@@ -352,17 +352,17 @@ function shell() {
         document.onkeydown = e => {
             if (e.key === 'Escape' && menuHP.matches && $('#sd').classList.contains('open')) {
                 e.preventDefault();
-                sbt();
+                alihSidebar();
                 return;
             }
             if (!e.ctrlKey && !e.metaKey) return;
             const tombol = e.key.toLowerCase();
             if (tombol === 'k') {
                 e.preventDefault();
-                if (!$('.qo')) qk();
+                if (!$('.qo')) bukaPencarianCepat();
             } else if (tombol === 'b') {
                 e.preventDefault();
-                if (!$('.qo') && !$('.modal.show') && !$('.kzo')) sbt();
+                if (!$('.qo') && !$('.modal.show') && !$('.kzo')) alihSidebar();
             }
         };
     }

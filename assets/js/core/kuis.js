@@ -11,7 +11,7 @@ const akhiri = (q, j) => {
     j.selesai = new Date(Math.min(Date.now(), batas(q, j))).toISOString();
     j.skor = Math.round((benarQ(q, j) / q.soal.length) * 100);
 };
-const stQ = (q, j, now) =>
+const statusKuis = (q, j, now) =>
     j && j.selesai
         ? 'selesai'
         : now < new Date(q.buka)
@@ -48,7 +48,7 @@ const tutupBasi = () => {
 // Data baris kuis untuk siswa (dipakai Beranda dan Tugas & Kuis)
 const kuisSiswa = (q, u = me(), now = new Date()) => {
     const j = db.kuisJ.find(x => x.q === q.id && x.s === u.id),
-        st = stQ(q, j, now);
+        st = statusKuis(q, j, now);
     return {
         j,
         st,
@@ -93,7 +93,7 @@ const kerjakanKuis = async (qid, segar) => {
     if (j && j.selesai) return hasilKuis(qid, segar);
     if (!j) {
         const masihBisaMulai = () => {
-            const status = stQ(q, null, new Date());
+            const status = statusKuis(q, null, new Date());
             if (status === 'tersedia') return true;
             if (segar) segar();
             flash(status === 'terlewat' ? 'Kuis sudah ditutup. Percobaan tidak dimulai.' : 'Kuis belum dibuka.');
@@ -154,7 +154,7 @@ const kerjakanKuis = async (qid, segar) => {
         f.append(
             el(
                 'fieldset',
-                { class: 'soal qk' },
+                { class: 'soal bukaPencarianCepat' },
                 el('legend', {}, el('b', { text: no + 1 + '.' }), ' ', el('span', { text: s.q })),
                 el(
                     'div',

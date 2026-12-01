@@ -23,7 +23,7 @@ const okDB = o =>
     KEYS.every(k => Array.isArray(o[k])) &&
     o.users.some(x => x && x.r === 'admin' && x.u && x.p);
 const fclr = () =>
-    IDB()
+    bukaPenyimpananBerkas()
         .then(d => d.transaction('f', 'readwrite').objectStore('f').clear())
         .catch(() => {});
 const putDB = o => {
