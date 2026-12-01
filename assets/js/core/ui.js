@@ -233,7 +233,10 @@ const dzBind = z => {
     z.ondrop = e => {
         e.preventDefault();
         z.classList.remove('on');
-        fi.files = e.dataTransfer.files;
+        const files = e.dataTransfer.files;
+        if (!files.length) return;
+        fi.files = files;
+        if (fi.form?.classList.contains('modal')) fi.form.berubah = true;
         sh();
     };
 };
