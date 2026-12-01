@@ -51,32 +51,34 @@ const bukaPenyimpananBerkas = () =>
         q.onsuccess = () => r(q.result);
         q.onerror = j;
     });
-const fput = (k, v) =>
+// Cadangan lengkap disiapkan di ruang baru sebelum data utama menunjuk ke berkasnya.
+const kunciBerkas = (id, ruang) => (ruang ? ruang + '|' + id : id);
+const fput = (k, v, ruang = db.ruangBerkas) =>
     bukaPenyimpananBerkas().then(
         d =>
             new Promise((r, j) => {
                 const t = d.transaction('f', 'readwrite');
-                t.objectStore('f').put(v, k);
+                t.objectStore('f').put(v, kunciBerkas(k, ruang));
                 t.oncomplete = r;
                 t.onerror = t.onabort = j;
             })
     );
-const fget = k =>
+const fget = (k, ruang = db.ruangBerkas) =>
     bukaPenyimpananBerkas().then(
         d =>
             new Promise((r, j) => {
-                const q = d.transaction('f').objectStore('f').get(k);
+                const q = d.transaction('f').objectStore('f').get(kunciBerkas(k, ruang));
                 q.onsuccess = () => r(q.result);
                 q.onerror = j;
             })
     );
-const fdel = k =>
+const fdel = (k, ruang = db.ruangBerkas) =>
     bukaPenyimpananBerkas()
         .then(
             d =>
                 new Promise((r, j) => {
                     const t = d.transaction('f', 'readwrite');
-                    t.objectStore('f').delete(k);
+                    t.objectStore('f').delete(kunciBerkas(k, ruang));
                     t.oncomplete = r;
                     t.onerror = t.onabort = j;
                 })
@@ -132,7 +134,13 @@ const save = () => {
     localStorage.setItem(K, baru);
     dbTersimpan = baru;
 };
-const me = () => JSON.parse(sessionStorage.getItem('me') || 'null');
+const me = () => {
+    const sesi = JSON.parse(sessionStorage.getItem('me') || 'null');
+    const akun = sesi && db.users.find(x => x.id === sesi.id);
+    if (!akun) return null;
+    const { p: _, ...profil } = akun;
+    return profil;
+};
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 // Nama pengguna dari id. Postingan, balasan, dan komentar milik akun yang sudah dihapus tetap disimpan dengan label ini.
 const nm = id => (!id ? '-' : (db.users.find(u => u.id === id) || { n: 'Akun dihapus' }).n || '-');

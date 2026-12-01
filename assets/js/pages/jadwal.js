@@ -21,7 +21,7 @@ P.jadwal = () => {
             sessionStorage.setItem('jr', e.value);
             P.jadwal();
         };
-        L = jadwal.filter(j => j.r === r);
+        L = jadwal.filter(j => rombelJadwal(j, mapelAktif.get(j.k)) === r);
     }
     isi($('#c'), {
         ket: adm
@@ -56,14 +56,10 @@ P.jadwal = () => {
         // mapel kelas ini: yang dibuat lewat tombol + Mapel (terhubung ke kelas), ditambah mapel yang dibuat sendiri di menu Mata Pelajaran
         // tanpa kelas, asalkan namanya sama dengan kelas ini atau siswanya berasal dari kelas ini
         R0 = cariRombel(r) || { nama: '', members: [] },
-        milik = k =>
-            k.rombel === r ||
-            (!k.rombel &&
-                (k.nama.trim().toLowerCase() === R0.nama.toLowerCase() || k.members.some(m => R0.members.includes(m)))),
         opsK = pilih => [
             new Option('Pilih mata pelajaran', ''),
             ...[...mapelAktif.values()]
-                .filter(milik)
+                .filter(k => mapelUntukRombel(k, R0))
                 .sort((a, b) => a.mapel.localeCompare(b.mapel))
                 .map(
                     k =>
@@ -110,21 +106,16 @@ P.jadwal = () => {
         const id = $('#id').value,
             o = { r, hari: +$('#hr').value, mulai: $('#jm').value, selesai: $('#sl').value, k: $('#kk').value };
         if (o.mulai >= o.selesai) return sorotKolom($('#sl'), 'Jam selesai harus setelah jam mulai.');
-        // Bentrok pada semester aktif: jam yang beririsan di hari yang sama untuk rombel atau guru yang sama
-        const irisan = x => x.id !== id && x.hari === o.hari && x.mulai < o.selesai && o.mulai < x.selesai,
-            g = kls(o.k).guru;
-        const sama = jadwal.find(x => x.r === r && irisan(x));
-        if (sama)
+        const bentrok = bentrokJadwal({ id, ...o }, kls(o.k), mapelAktif);
+        if (bentrok) {
+            const { slot, mapel, sekelas } = bentrok;
             return sorotKolom(
                 $('#jm'),
-                `Bentrok dengan ${kls(sama.k).mapel} (${sama.mulai}–${sama.selesai}) di kelas ini.`
+                sekelas
+                    ? `Bentrok dengan ${mapel.mapel} (${slot.mulai}–${slot.selesai}) di kelas ini.`
+                    : `${nm(mapel.guru)} sudah mengajar ${mapel.mapel} di ${mapel.nama} pada jam itu.`
             );
-        const lain = jadwal.find(x => x.r !== r && irisan(x) && kls(x.k).guru === g);
-        if (lain)
-            return sorotKolom(
-                $('#jm'),
-                `${nm(g)} sudah mengajar ${kls(lain.k).mapel} di ${kls(lain.k).nama} pada jam itu.`
-            );
+        }
         if (id)
             Object.assign(
                 db.jadwal.find(x => x.id === id),
