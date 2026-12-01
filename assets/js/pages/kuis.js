@@ -109,6 +109,22 @@ P.kuis = () => {
     // ----- Guru: buat / ubah / hapus kuis -----
     const f = $('#f'),
         sl = $('#sl'),
+        nilai = $('#tampilkan-nilai'),
+        tinjauan = $('#izinkan-tinjauan'),
+        sudahDikerjakan = q => db.kuisJ.some(x => x.q === q.id),
+        aturMode = (q, terkunci = false) => {
+            for (const bagian of ['#kzf-jadwal', '#kzf-soal']) {
+                $(bagian).hidden = terkunci;
+                $(bagian).disabled = terkunci;
+            }
+            const ket = $('#kzf-terkunci');
+            ket.hidden = !terkunci;
+            ket.textContent = terkunci
+                ? `Soal dan jadwal “${q.judul}” dikunci karena siswa sudah mulai mengerjakan.`
+                : '';
+            $('#judul-form-kuis').textContent = terkunci ? 'Ubah pengaturan hasil' : q ? 'Ubah kuis' : 'Buat kuis';
+            $('#kzf-simpan').textContent = terkunci ? 'Simpan pengaturan' : 'Simpan kuis';
+        },
         soalBaru = x =>
             pola('t-soal', {
                 grp: uid('g'),
@@ -121,18 +137,23 @@ P.kuis = () => {
                 )
             });
     const baru = () => {
+        aturMode();
         bukaModal(f, 1);
         sl.replaceChildren(soalBaru());
         $('#bk').value = dtl(new Date());
         $('#tt').value = dtl(new Date(Date.now() + 7 * 864e5));
     };
     const ubah = q => {
-        if (db.kuisJ.some(x => x.q === q.id))
-            return flash(
-                'Kuis ini sudah mulai dikerjakan siswa, jadi soalnya tidak bisa diubah lagi. Buat kuis baru bila perlu.'
-            );
+        const terkunci = sudahDikerjakan(q);
+        aturMode(q, terkunci);
         bukaModal(f, 1);
         $('#id').value = q.id;
+        nilai.checked = nilaiKuisTerlihat(q);
+        tinjauan.checked = tinjauanKuisDiizinkan(q);
+        if (terkunci) {
+            nilai.focus();
+            return;
+        }
         $('#j').value = q.judul;
         $('#bk').value = q.buka;
         $('#tt').value = q.tutup;
@@ -171,7 +192,18 @@ P.kuis = () => {
     f.onsubmit = e => {
         e.preventDefault();
         if (!s.c) return;
-        const id = $('#id').value;
+        const id = $('#id').value,
+            kuis = Q.find(q => q.id === id),
+            pengaturan = { tampilkanNilai: nilai.checked, izinkanTinjauan: tinjauan.checked };
+        if (id && !kuis) return;
+        if (kuis && sudahDikerjakan(kuis)) {
+            pastikanTerbaru();
+            Object.assign(kuis, pengaturan);
+            save();
+            P.kuis();
+            flash('Pengaturan hasil kuis disimpan.', 1);
+            return;
+        }
         const soal = $$('.soal', sl).map(fs => ({
             q: $('[data-q]', fs).value.trim(),
             o: $$('[data-o]', fs).map(i => i.value.trim()),
@@ -192,14 +224,12 @@ P.kuis = () => {
             tutup: $('#tt').value,
             durasi: Math.min(300, Math.max(1, +$('#dr').value || 30)),
             acak: $('#ac').checked,
+            ...pengaturan,
             soal: soal.map(x => ({ ...x, a: +x.a }))
         };
         if (o.buka >= o.tutup) return sorotKolom($('#tt'), 'Waktu ditutup harus setelah waktu dibuka.');
-        if (id)
-            Object.assign(
-                db.kuis.find(x => x.id === id),
-                o
-            );
+        pastikanTerbaru();
+        if (kuis) Object.assign(kuis, o);
         else {
             db.kuis.push({ id: uid('q'), k: s.c, ...o });
             k.members.forEach(m => notify(m, `Kuis baru: ${o.judul} (dibuka ${d(o.buka)})`, 'tugas', s.c));
@@ -210,7 +240,7 @@ P.kuis = () => {
     };
     // dibuka dari Tugas & Kuis: langsung buka form baru, form ubah, atau hasil kuis yang dipilih di sana
     const aksi = S.getItem('kqa'),
-        qa = aksi && db.kuis.find(x => x.id === aksi.slice(2));
+        qa = aksi && Q.find(x => x.id === aksi.slice(2));
     S.removeItem('kqa');
     if (aksi === 'b:') baru();
     else if (qa && aksi[0] === 'h') hasil(qa);

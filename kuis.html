@@ -101,18 +101,30 @@
                     </section>
 
                     <!-- Form buat/ubah kuis (guru) -->
-                    <form id="f" class="box modal kzf" role="dialog" aria-modal="true" aria-label="Buat kuis" data-role="guru">
+                    <form id="f" class="box modal kzf" role="dialog" aria-modal="true" aria-labelledby="judul-form-kuis" data-role="guru">
+                        <h2 id="judul-form-kuis">Buat kuis</h2>
                         <input type="hidden" id="id">
-                        <label class="fl"><span>Judul kuis <i aria-hidden="true">*</i></span><input id="j" placeholder="mis. Ulangan Harian Bab 1" required></label>
-                        <div class="kzw">
-                            <div class="tanggal-kolom"><label for="bk">Dibuka</label><div class="tanggal-input"><input type="datetime-local" id="bk" data-kalender required></div></div>
-                            <div class="tanggal-kolom"><label for="tt">Ditutup</label><div class="tanggal-input"><input type="datetime-local" id="tt" data-kalender required></div></div>
-                            <label>Durasi (menit) <input type="number" id="dr" min="1" max="300" value="30" required></label>
-                        </div>
-                        <label class="cb"><input type="checkbox" id="ac"> Acak urutan soal untuk tiap siswa</label>
-                        <div id="sl" class="sls"></div>
-                        <button type="button" class="s" id="tsl">+ Tambah soal</button>
-                        <div class="kzb"><button>Simpan kuis</button> <button type="button" class="s" data-tutup>Batal</button></div>
+                        <p class="mut" id="kzf-terkunci" hidden></p>
+                        <fieldset class="kzf-isian" id="kzf-jadwal" aria-label="Informasi kuis">
+                            <label class="fl"><span>Judul kuis <i aria-hidden="true">*</i></span><input id="j" placeholder="mis. Ulangan Harian Bab 1" required></label>
+                            <div class="kzw">
+                                <div class="tanggal-kolom"><label for="bk">Dibuka</label><div class="tanggal-input"><input type="datetime-local" id="bk" data-kalender required></div></div>
+                                <div class="tanggal-kolom"><label for="tt">Ditutup</label><div class="tanggal-input"><input type="datetime-local" id="tt" data-kalender required></div></div>
+                                <label>Durasi (menit) <input type="number" id="dr" min="1" max="300" value="30" required></label>
+                            </div>
+                            <label class="cb"><input type="checkbox" id="ac"> Acak urutan soal untuk tiap siswa</label>
+                        </fieldset>
+                        <fieldset class="kzf-hasil">
+                            <legend>Hasil untuk siswa</legend>
+                            <label class="cb"><input type="checkbox" id="tampilkan-nilai" checked> Tampilkan nilai kuis</label>
+                            <label class="cb"><input type="checkbox" id="izinkan-tinjauan" aria-describedby="waktu-tinjauan" checked> Izinkan tinjauan soal dan kunci jawaban</label>
+                            <small class="mut" id="waktu-tinjauan">Tinjauan dibuka setelah kuis ditutup.</small>
+                        </fieldset>
+                        <fieldset class="kzf-isian" id="kzf-soal" aria-label="Soal kuis">
+                            <div id="sl" class="sls"></div>
+                            <div><button type="button" class="s" id="tsl">+ Tambah soal</button></div>
+                        </fieldset>
+                        <div class="kzb"><button id="kzf-simpan">Simpan kuis</button> <button type="button" class="s" data-tutup>Batal</button></div>
                     </form>
 
                     <!-- Hasil kuis (guru). Siswa mengerjakan & melihat skornya lewat layar penuh di core/kuis.js -->
