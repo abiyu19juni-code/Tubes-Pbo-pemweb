@@ -73,22 +73,27 @@ P.dashboard = () => {
 
         // Orang tua: satu kartu per anak, lalu nilai terbaru dan tugas yang belum dikumpulkan
         ortu() {
-            const A = (u.anak || []).map(a => {
+            const anak = u.anak || [], pilih = $('#o-pilih'), pilihan = anak.includes(pilih.value) ? pilih.value : '';
+            pilih.replaceChildren(new Option('Semua anak', ''), ...anak.map(a => new Option(nm(a), a)));
+            pilih.value = pilihan; pilih.onchange = P.dashboard;
+            $('#o-pilih-wrap').hidden = anak.length < 2;
+            const A = (pilihan ? [pilihan] : anak).map(a => {
                     const ks = l.filter(k => k.members.includes(a)), kid = ks.map(k => k.id),
                         ms = MS.filter(m => kid.includes(m.k)), ts = TG.filter(t => kid.includes(t.k)),
-                        sb = db.kumpul.filter(x => x.s === a && ts.some(t => t.id === x.t));
-                    return { a, ks, ms, ts, sb, md: ms.filter(m => m.done.includes(a)).length, nl: sb.filter(x => x.nilai != null), lt: sb.filter(telat).length, blm: ts.filter(t => !sb.some(x => x.t === t.id)) }
+                        sb = db.kumpul.filter(x => x.s === a && ts.some(t => t.id === x.t)),
+                        presensi = db.presensi.filter(p => kid.includes(p.k) && p.data[a]);
+                    return { a, ks, ms, ts, sb, md: ms.filter(m => m.done.includes(a)).length, nl: sb.filter(x => x.nilai != null), lt: sb.filter(telat).length, blm: ts.filter(t => !sb.some(x => x.t === t.id)), hadir: presensi.filter(p => p.data[a] === 'H').length, pertemuan: presensi.length }
                 }),
                 blm = A.flatMap(x => x.blm.map(t => [t, x.a])).sort((p, q) => p[0].tenggat.localeCompare(q[0].tenggat)), tw = blm.filter(([t]) => lewat(t)).length,
                 nl = A.flatMap(x => x.nl.map(n => [n, x.a])).sort((p, q) => String(q[0].waktu).localeCompare(String(p[0].waktu))), tj = n => db.tugas.find(t => t.id === n.t);
             const pesan = !A.length ? 'Akun Anda belum terhubung ke siswa mana pun.'
-                : !l.length ? 'Belum ada mata pelajaran anak Anda pada semester aktif.'
-                : !TG.length ? 'Belum ada tugas untuk anak Anda pada semester aktif.'
+                : !A.some(x => x.ks.length) ? 'Belum ada mata pelajaran anak Anda pada semester aktif.'
+                : !A.some(x => x.ts.length) ? 'Belum ada tugas untuk anak Anda pada semester aktif.'
                 : blm.length ? `${blm.length} tugas anak Anda belum dikumpulkan${tw ? `, ${tw} di antaranya sudah melewati tenggat` : ''}.`
                 : 'Semua tugas anak Anda sudah terkumpul.';
             hero(pesan, { adaAnak: A.length > 0 });
             if (!A.length) return;
-            daftar('#o-anak', 't-anak', A.map(x => { const rt = avg(x.nl), pr = x.ms.length ? Math.round(x.md / x.ms.length * 100) : 0; return { inisial: nm(x.a)[0], nama: nm(x.a), nKelas: x.ks.length + ' mata pelajaran', rata: rt ?? '-', terkumpul: `${x.sb.length}/${x.ts.length}`, telat: x.lt, adaTelat: x.lt > 0, progres: `${x.md} dari ${x.ms.length} materi selesai`, lebar: `width:${pr}%`, mapel: x.ks.map(k => mp(k.mapel)), adaKelas: x.ks.length > 0 } }));
+            daftar('#o-anak', 't-anak', A.map(x => { const rt = avg(x.nl), pr = x.ms.length ? Math.round(x.md / x.ms.length * 100) : 0; return { inisial: nm(x.a)[0], nama: nm(x.a), nKelas: x.ks.length + ' mata pelajaran', rata: rt ?? '-', terkumpul: `${x.sb.length}/${x.ts.length}`, telat: x.lt, adaTelat: x.lt > 0, progres: `${x.md} dari ${x.ms.length} materi selesai`, lebar: `width:${pr}%`, mapel: x.ks.map(k => mp(k.mapel)), adaKelas: x.ks.length > 0, rekapPresensi: x.pertemuan ? `Hadir ${x.hadir} dari ${x.pertemuan} pertemuan` : 'Belum ada presensi', linkPresensi: 'presensi.html#anak=' + encodeURIComponent(x.a), labelPresensi: 'Lihat presensi ' + nm(x.a) } }));
             daftar('#o-nilai', 't-onilai', nl.slice(0, 5).map(([n, a]) => ({ judul: tj(n).judul, anak: nm(a), mapel: mp(kls(tj(n).k).mapel), fb: n.fb, nilai: n.nilai })));
             daftar('#o-tugas', 't-otugas', blm.slice(0, 5).map(([t, a]) => ({ judul: t.judul, anak: nm(a), mapel: mp(kls(t.k).mapel), tenggat: tgl(t) })));
             jad(); ann()
