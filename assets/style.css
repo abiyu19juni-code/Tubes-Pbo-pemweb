@@ -853,6 +853,7 @@ td a {
 
 .dz {
     flex: 1 1 100%;
+    position: relative;
     border: 1px dashed var(--b);
     border-radius: 4px;
     padding: 20px;
@@ -867,6 +868,11 @@ td a {
 .dz:hover {
     border-color: var(--ac);
     background: var(--ac2)
+}
+
+.dz:focus-within {
+    outline: 2px solid var(--ac);
+    outline-offset: 2px
 }
 
 .dz b {
