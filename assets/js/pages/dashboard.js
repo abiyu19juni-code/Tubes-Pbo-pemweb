@@ -29,7 +29,7 @@ P.dashboard = () => {
             const daftarKalender = [
                 ...TG.map(t => ({ ...t, jenis: 'Tugas' })),
                 ...db.kuis.filter(q => lid.includes(q.k)).map(q => ({ id: q.id, k: q.k, judul: q.judul, tenggat: q.tutup, jenis: 'Kuis' }))
-            ].map(t => ({ ...t, tanggal: new Date(t.tenggat) })).sort((a, b) => a.tanggal - b.tanggal);
+            ].filter(t => u.r !== 'siswa' || (t.jenis === 'Kuis' ? !db.kuisJ.some(j => j.q === t.id && j.s === u.id && j.selesai) : !db.kumpul.some(x => x.t === t.id && x.s === u.id))).map(t => ({ ...t, tanggal: new Date(t.tenggat) })).sort((a, b) => a.tanggal - b.tanggal);
             const wk = Array.from({ length: n }, (_, i) => {
                 const x = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
                 return { x, ts: daftarKalender.filter(t => t.tanggal.toDateString() === x.toDateString()) }
@@ -70,7 +70,7 @@ P.dashboard = () => {
             TG.filter(lewat).forEach(t => kls(t.k).members.forEach(s => { if (!sub.some(x => x.t === t.id && x.s === s)) (miss[s] = miss[s] || []).push(t) }));
             const ML = Object.entries(miss).sort((a, b) => b[1].length - a[1].length).slice(0, 5),
                 rk = l.map(k => { const ts = TG.filter(t => t.k === k.id), sb = sub.filter(x => ts.some(t => t.id === x.t)), hrs = ts.length * k.members.length; return { k, nt: ts.length, mt: MS.filter(m => m.k === k.id).length, pc: hrs ? Math.round(sb.length / hrs * 100) : null, rt: avg(sb.filter(x => x.nilai != null)) } });
-            const pesan = !sub.length ? 'Belum ada jawaban yang masuk.' : pend.length ? `${pend.length} jawaban siswa menunggu nilai dan umpan balik Anda.` : 'Semua jawaban sudah dinilai.';
+            const pesan = !TG.length ? 'Belum ada tugas. Buat tugas pertama di menu Materi, Tugas & Kuis.' : !sub.length ? 'Belum ada jawaban yang masuk.' : pend.length ? `${pend.length} jawaban siswa menunggu nilai dan umpan balik Anda.` : 'Semua jawaban sudah dinilai.';
             hero(pesan, {
                 nPend: pend.length + ' jawaban', ketPend: pend.length ? 'Nilai dan umpan balik akan dikirim ke siswa dan orang tua.' : 'Belum ada jawaban baru.', adaPend: pend.length > 0, tugasPertama: pend[0] ? pend[0].t : null, banyakPend: pend.length > 5
             });

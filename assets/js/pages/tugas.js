@@ -8,7 +8,7 @@ P.tugas = () => {
     if (item) {
         url.hash = '';
         history.replaceState(history.state, '', url);
-        if (target) { S.setItem(g ? 'k' : 'tk', target.k); S.removeItem('tf'); if (!g) S.removeItem('ts2') }
+        if (target) { S.setItem(g ? 'k' : 'tk', target.k); const tf = S.getItem('tf'); if (tf && tf !== (db.kuis.includes(target) ? 'kuis' : 'tugas')) S.removeItem('tf'); if (!g) S.removeItem('ts2') }
     }
     let s; if (g) s = selK(); else {
         let v = S.getItem('tk') ?? ''; if (v && !l.some(k => k.id === v)) v = ''; const e = $('#ks');
