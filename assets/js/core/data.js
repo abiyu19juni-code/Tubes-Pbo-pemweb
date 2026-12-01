@@ -152,3 +152,9 @@ const esc = s =>
         c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
     );
 const d = x => (x ? new Date(x).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '-');
+const waktuInputLokal = x => {
+    const t = new Date(x);
+    if (!Number.isFinite(t.getTime())) return '';
+    return new Date(t.getTime() - t.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+};
+const waktuDariInput = (nilai, asal) => (asal && nilai === waktuInputLokal(asal) ? asal : nilai);

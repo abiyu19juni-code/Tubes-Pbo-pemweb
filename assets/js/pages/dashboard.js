@@ -392,8 +392,8 @@ P.dashboard = () => {
                 }),
                 blm = A.flatMap(x => x.blm.map(t => [t, x.a])).sort((p, q) => p[0].tenggat.localeCompare(q[0].tenggat)),
                 tw = blm.filter(([t]) => lewat(t)).length,
-                nl = A.flatMap(x => x.nl.map(n => [n, x.a])).sort((p, q) =>
-                    String(q[0].waktu).localeCompare(String(p[0].waktu))
+                nl = A.flatMap(x => x.nl.map(n => [n, x.a])).sort(
+                    (p, q) => Date.parse(q[0].dinilaiPada || q[0].waktu) - Date.parse(p[0].dinilaiPada || p[0].waktu)
                 ),
                 tugasDari = n => db.tugas.find(t => t.id === n.t);
             const pesan = !A.length

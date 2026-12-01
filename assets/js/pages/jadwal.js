@@ -107,7 +107,7 @@ P.jadwal = () => {
         e.preventDefault();
         const id = $('#id').value,
             o = { r, hari: +$('#hr').value, mulai: $('#jm').value, selesai: $('#sl').value, k: $('#kk').value };
-        if (o.mulai >= o.selesai) return sorotKolom($('#sl'), 'Jam selesai harus setelah jam mulai.');
+        if (!waktuJadwalValid(o)) return sorotKolom($('#sl'), 'Jam selesai harus setelah jam mulai.');
         const bentrok = bentrokJadwal({ id, ...o }, kls(o.k), mapelAktif);
         if (bentrok) {
             const { slot, mapel, sekelas } = bentrok;

@@ -73,6 +73,7 @@ const validasiCadangan = o => {
             t: id,
             s: id,
             waktu,
+            dinilaiPada: opsional(waktu),
             st: opsi('terkumpul', 'terlambat', 'sudah dinilai'),
             terlambat: opsional(opsi(true, false)),
             nilai: opsional(batasAngka(0, 100)),
@@ -179,6 +180,16 @@ const validasiCadangan = o => {
     ]) {
         const i = o[bagian].findIndex(x => x[kolom] && !referensi.has(x[kolom]));
         if (i >= 0) return 'Periksa ' + bagian + '[' + i + '].' + kolom + '. Data yang dirujuk tidak ditemukan.';
+    }
+    const jamTerbalik = o.jadwal.findIndex(j => !waktuJadwalValid(j));
+    if (jamTerbalik >= 0) return `Periksa jadwal[${jamTerbalik}]. Jam selesai harus setelah jam mulai.`;
+    const mapelJadwal = new Map(o.classes.map(k => [k.id, k]));
+    for (const [i, slot] of o.jadwal.entries()) {
+        const bentrok = bentrokJadwal(slot, mapelJadwal.get(slot.k), mapelJadwal, o);
+        if (bentrok) {
+            const j = o.jadwal.indexOf(bentrok.slot);
+            return `Periksa jadwal[${i}] dan jadwal[${j}]. Jadwal bentrok untuk ${bentrok.sekelas ? 'rombel' : 'guru'} yang sama.`;
+        }
     }
     const rombelPerSiswa = new Map();
     for (const r of o.rombel) {
