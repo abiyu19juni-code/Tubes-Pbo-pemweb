@@ -5475,3 +5475,37 @@ a.back,
 td.nw > a {
     padding-block: 4px;
 }
+
+/* Toast: teks + tombol tutup; pesan error bertahan ~7,5 detik (selaras dengan waktu di flash()) */
+.toast {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.toast-x {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    margin: -4px -6px -4px 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    opacity: 0.75;
+}
+
+.toast-x:hover,
+.toast-x:focus-visible {
+    opacity: 1;
+    background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.toast.bad {
+    animation:
+        toast-in 0.32s var(--ease-out),
+        toast-out 0.25s ease-in 7.2s forwards;
+}

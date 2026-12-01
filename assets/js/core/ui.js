@@ -147,9 +147,21 @@ const bukaModal = (f, baru) => {
     }
     if (lepasModal) return;
     f.classList.add('show');
-    lepasModal = trap(f, tutupModal);
+    lepasModal = trap(f, tutupModalCek);
     const i = $('input:not([type=hidden]):not([type=file]),select,textarea', f);
     if (i) i.focus();
+    // "berubah" hanya karena aksi pengguna (isTrusted); isian awal mode Ubah diisi kode dan tidak dihitung
+    f.berubah = false;
+    if (!f.dataset.pantau) {
+        f.dataset.pantau = 1;
+        ['input', 'change'].forEach(jenis => f.addEventListener(jenis, e => e.isTrusted && (f.berubah = true)));
+    }
+};
+// Tutup oleh pengguna (Esc / Batal): minta konfirmasi bila ada isian yang belum disimpan
+const tutupModalCek = async () => {
+    const f = $('.modal.show');
+    if (f && f.berubah && !(await tanya('Tutup formulir? Isian yang belum disimpan akan hilang.'))) return;
+    tutupModal();
 };
 const pasangModal = () => {
     $$('[data-buka]').forEach(
@@ -160,7 +172,7 @@ const pasangModal = () => {
                 f.dispatchEvent(new Event('dibuka'));
             })
     );
-    $$('[data-tutup]').forEach(b => (b.onclick = tutupModal));
+    $$('[data-tutup]').forEach(b => (b.onclick = tutupModalCek));
 };
 // Dialog konfirmasi bergaya website (pengganti confirm()): kalimat tanya jadi judul, sisanya penjelasan, kata pertamanya jadi label tombol
 const tanya = msg =>
@@ -211,14 +223,23 @@ const dzBind = z => {
     };
 };
 // satu pesan sekaligus: pesan lama diganti agar tidak bertumpuk di posisi yang sama
+// Pesan error tampil lebih lama (biasanya berisi langkah perbaikan) dan bisa ditutup; pesan sukses hilang sendiri
 const flash = (m, ok) => {
     $$('.toast').forEach(t => t.remove());
-    const t = document.createElement('div');
+    const t = document.createElement('div'),
+        teks = document.createElement('span'),
+        tutup = document.createElement('button');
     t.setAttribute('role', ok ? 'status' : 'alert');
     t.className = 'toast ' + (ok ? 'ok' : 'bad');
-    t.textContent = m;
+    teks.textContent = m;
+    tutup.type = 'button';
+    tutup.className = 'toast-x';
+    tutup.setAttribute('aria-label', 'Tutup pesan');
+    tutup.innerHTML = ic('x');
+    tutup.onclick = () => t.remove();
+    t.append(teks, tutup);
     document.body.appendChild(t);
-    setTimeout(() => t.remove(), 3500);
+    setTimeout(() => t.remove(), ok ? 3500 : 7500);
 };
 const IC = {
     dashboard: 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z',
