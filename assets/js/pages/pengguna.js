@@ -153,6 +153,11 @@ P.pengguna = () => {
                     return flash(
                         `${x.n} masih mengampu ${nk} kelas. Ganti guru pengampu atau hapus kelasnya dulu di menu Kelas.`
                     );
+                const kelasWali = db.rombel.filter(r => r.wali === x.id);
+                if (kelasWali.length)
+                    return flash(
+                        `${x.n} masih tercatat sebagai wali kelas ${kelasWali.map(r => `${r.nama} (${r.tahun})`).join(', ')}. Akun ini diperlukan untuk rapor kelas tersebut.`
+                    );
                 if (
                     !(await tanya(
                         `Hapus akun ${x.n} (${ROLE[x.r]})?${x.r === 'siswa' ? ' Keanggotaan kelas dan mata pelajaran, progres materi, jawaban tugas, skor kuis, dan catatan presensinya ikut terhapus.' : ''} Postingan, balasan, dan komentarnya tetap ada dengan nama "Akun dihapus".${ortuTunggal.length ? ` Akun orang tua ${ortuTunggal.map(o => o.n).join(', ')} tidak akan terhubung ke siswa mana pun.` : ''} Tindakan ini tidak bisa dibatalkan.`

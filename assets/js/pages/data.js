@@ -67,7 +67,7 @@ const validasiCadangan = o => {
             done: anggota,
             lihat: opsional(anggota)
         },
-        tugas: { id, k: id, judul: teks, tenggat: waktu, max: batasAngka(1, 100) },
+        tugas: { id, k: id, judul: teks, tenggat: waktu, max: batasAngka(1, 100), file: opsional(teks) },
         kumpul: {
             id,
             t: id,
@@ -76,6 +76,8 @@ const validasiCadangan = o => {
             st: opsi('terkumpul', 'terlambat', 'sudah dinilai'),
             terlambat: opsional(opsi(true, false)),
             nilai: opsional(batasAngka(0, 100)),
+            file: opsional(teks),
+            fileId: opsional(x => x === '' || id(x)),
             kom: opsional(daftarDari(pesan))
         },
         forum: { id, k: id, dari: id, judul: teks, isi: teks, t: waktu, balas: opsional(daftarDari(pesan)) },
@@ -84,6 +86,7 @@ const validasiCadangan = o => {
             to: id,
             pesan: teks,
             t: waktu,
+            pertemuan: opsional(id),
             ke: opsional(x => teks(x) && (x === '' || x === 'pengumuman' || Object.hasOwn(MENU, x)))
         },
         pengumuman: { id, dari: id, judul: teks, isi: teks, untuk: opsi('semua', 'guru', 'siswa', 'ortu'), t: waktu },
@@ -176,23 +179,131 @@ const validasiCadangan = o => {
     o.users.filter(x => x.r === 'ortu').forEach(x => (x.anak ??= []));
     return '';
 };
-const fclr = () =>
-    bukaPenyimpananBerkas()
-        .then(d => d.transaction('f', 'readwrite').objectStore('f').clear())
-        .catch(() => {});
-const putDB = o => {
-    KEYS.forEach(k => (db[k] = o[k]));
+const formatCadangan = 'elma-cadangan';
+const dataCadangan = () => Object.fromEntries([...KEYS, 'set'].map(k => [k, db[k]]));
+const referensiBerkas = o =>
+    new Map([
+        ...o.users.map(x => ['av:' + x.id, null]),
+        ...o.materi.filter(x => x.jenis === 'berkas').map(x => [x.id, x.src]),
+        ...o.tugas.filter(x => x.file).map(x => [x.id, x.file]),
+        ...o.kumpul.filter(x => x.file).map(x => [kunciBerkasJawaban(x), x.file])
+    ]);
+const bacaBase64 = blob =>
+    new Promise((resolve, reject) => {
+        const pembaca = new FileReader();
+        pembaca.onload = () => resolve(pembaca.result.split(',')[1]);
+        pembaca.onerror = reject;
+        pembaca.readAsDataURL(blob);
+    });
+const eksporCadangan = async () => {
+    const sumber = dbTersimpan,
+        data = JSON.parse(JSON.stringify(dataCadangan())),
+        berkas = [];
+    let tidakAda = 0;
+    for (const [id, nama] of referensiBerkas(data)) {
+        const blob = await fget(id);
+        if (blob) berkas.push({ id, mime: blob.type, isi: await bacaBase64(blob) });
+        else if (nama) tidakAda++;
+    }
+    if (localStorage.getItem(K) !== sumber) throw new Error('Data berubah saat dicadangkan. Coba unduh lagi.');
+    unduh(
+        'elma-cadangan-' + new Date().toISOString().slice(0, 10) + '.json',
+        JSON.stringify({ format: formatCadangan, versi: 1, data, berkas }),
+        'application/json'
+    );
+    if (tidakAda) flash(`${tidakAda} lampiran tidak tersedia di browser ini. Cadangan memuat berkas yang tersedia.`);
+    else flash('Cadangan data dan berkas diunduh.', 1);
+};
+const bacaBerkasCadangan = (paket, data) => {
+    if (paket.versi !== 1 || !Array.isArray(paket.berkas))
+        throw new Error('Format cadangan lengkap ELMA tidak didukung.');
+    const referensi = referensiBerkas(data),
+        berkas = new Map();
+    for (const entri of paket.berkas) {
+        const id = entri?.id,
+            nama = referensi.get(id),
+            foto = nama === null;
+        if (!referensi.has(id) || berkas.has(id) || typeof entri.isi !== 'string')
+            throw new Error('Periksa daftar berkas di dalam cadangan.');
+        const maks = foto ? 2 * 1048576 : 10 * 1048576;
+        if (entri.isi.length > Math.ceil(maks / 3) * 4)
+            throw new Error('Ukuran berkas di dalam cadangan melebihi batas.');
+        let biner;
+        try {
+            biner = atob(entri.isi);
+        } catch {
+            throw new Error('Isi berkas di dalam cadangan tidak dapat dibaca.');
+        }
+        if (biner.length > maks || (foto && !/^image\/(png|jpeg|webp)$/.test(entri.mime)))
+            throw new Error('Format atau ukuran berkas di dalam cadangan tidak sesuai.');
+        const tipe = foto ? entri.mime : /\.pdf$/i.test(nama) ? 'application/pdf' : 'application/octet-stream',
+            byte = new Uint8Array(biner.length);
+        for (let i = 0; i < biner.length; i++) byte[i] = biner.charCodeAt(i);
+        berkas.set(id, new Blob([byte], { type: tipe }));
+    }
+    return berkas;
+};
+const transaksiBerkas = async aksi => {
+    const penyimpanan = await bukaPenyimpananBerkas();
+    try {
+        await new Promise((resolve, reject) => {
+            const t = penyimpanan.transaction('f', 'readwrite');
+            t.oncomplete = resolve;
+            t.onabort = () => reject(t.error);
+            aksi(t.objectStore('f'));
+        });
+    } finally {
+        penyimpanan.close();
+    }
+};
+const bersihkanRuang = ruang =>
+    transaksiBerkas(store => {
+        const q = store.openKeyCursor();
+        q.onsuccess = () => {
+            const k = q.result;
+            if (!k) return;
+            if (typeof k.key === 'string' && (ruang ? k.key.startsWith(ruang + '|') : !k.key.includes('|')))
+                store.delete(k.key);
+            k.continue();
+        };
+    }).catch(() => {});
+const putDB = (o, ruang) => {
+    const lama = { ...dataCadangan(), ruangBerkas: db.ruangBerkas };
+    for (const k of KEYS) db[k] = o[k];
     db.set = o.set || semIni();
-    save();
-    if (!db.users.find(x => x.id === me().id)) {
+    db.ruangBerkas = ruang;
+    try {
+        save();
+    } catch (err) {
+        Object.assign(db, lama);
+        throw err;
+    }
+};
+const pulihkanData = async (data, berkas, pesan) => {
+    const sebelumnya = db.ruangBerkas,
+        ruang = berkas ? uid('cad') : sebelumnya;
+    try {
+        pastikanTerbaru();
+        if (berkas?.size)
+            await transaksiBerkas(store => {
+                for (const [id, blob] of berkas) store.put(blob, kunciBerkas(id, ruang));
+            });
+        putDB(data, ruang);
+    } catch {
+        if (berkas) bersihkanRuang(ruang);
+        if (dataTerbaru()) flash('Data gagal disimpan. Data sebelumnya tetap tersimpan.');
+        return;
+    }
+    if (berkas) bersihkanRuang(sebelumnya);
+    if (me()?.r !== 'admin') {
         sessionStorage.clear();
         sessionStorage.setItem('msg', 'Data sudah diganti. Silakan masuk lagi.');
         location.replace('index.html');
-        return false;
+        return;
     }
     shell();
     P.data();
-    return true;
+    flash(pesan, 1);
 };
 P.data = () => {
     const L = {
@@ -217,7 +328,7 @@ P.data = () => {
         't-jml',
         KEYS.filter(k => k !== 'notif').map(k => ({ label: L[k], n: db[k].length }))
     );
-    $('#js').value = JSON.stringify(db, null, 2);
+    $('#js').value = JSON.stringify(dataCadangan(), null, 2);
     // Semester aktif: menentukan kelas yang tampil untuk guru, siswa, dan orang tua; kelas semester lain tetap tersimpan untuk rapor
     const nAktif = db.classes.filter(aktif).length;
     $('#st').value = db.set.tahun;
@@ -240,39 +351,75 @@ P.data = () => {
         P.data();
         flash(`Semester aktif sekarang ${o.sem} ${o.tahun}. Buat mata pelajarannya lewat menu Kelas & Wali Kelas.`, 1);
     };
-    $('#kos').onclick = async () => {
-        if (
-            !(await tanya(
-                'Kosongkan semua data? Kelas, mata pelajaran, materi, tugas, kuis, presensi, nilai, forum, notifikasi, dan semua akun selain admin akan dihapus. Unduh JSON dulu jika masih perlu.'
-            ))
-        )
-            return;
-        fclr();
-        if (putDB({ ...empty(), users: db.users.filter(x => x.r === 'admin') })) flash('Semua data dikosongkan.', 1);
+    const prosesCadangan = async aksi => {
+        const tombol = $$('#kos,#exp,#impb,#sv');
+        if (tombol.some(b => b.disabled)) return;
+        tombol.forEach(b => (b.disabled = true));
+        try {
+            await aksi();
+        } finally {
+            tombol.forEach(b => (b.disabled = false));
+        }
     };
+    $('#kos').onclick = () =>
+        prosesCadangan(async () => {
+            if (
+                !(await tanya(
+                    'Kosongkan semua data? Semua data dan berkas, termasuk foto profil, akan dihapus. Akun admin tetap tersedia. Unduh cadangan lengkap jika data masih diperlukan.'
+                ))
+            )
+                return;
+            await pulihkanData(
+                { ...empty(), users: db.users.filter(x => x.r === 'admin') },
+                new Map(),
+                'Semua data dikosongkan.'
+            );
+        });
     $('#exp').onclick = () =>
-        unduh(
-            'lms-data-' + new Date().toISOString().slice(0, 10) + '.json',
-            JSON.stringify(db, null, 2),
-            'application/json'
-        );
-    const sv = () => {
+        prosesCadangan(async () => {
+            try {
+                await eksporCadangan();
+            } catch (err) {
+                flash(err instanceof Error ? err.message : 'Cadangan gagal dibuat. Coba unduh lagi.');
+            }
+        });
+    const sv = async (teks, dariBerkas) => {
         let o;
         try {
-            o = JSON.parse($('#js').value);
-        } catch (e) {
-            return flash('JSON tidak valid: ' + e.message);
+            o = JSON.parse(teks);
+        } catch {
+            return flash('JSON tidak valid. Data sebelumnya tetap tersimpan.');
         }
-        const masalah = validasiCadangan(o);
+        const paket = dariBerkas && o?.format === formatCadangan,
+            data = paket ? o.data : o,
+            masalah = validasiCadangan(data);
         if (masalah) return flash(masalah + ' Data sebelumnya tetap tersimpan.');
-        if (putDB(o)) flash('Data disimpan.', 1);
+        let berkas;
+        try {
+            if (paket) berkas = bacaBerkasCadangan(o, data);
+        } catch (err) {
+            return flash(err.message + ' Data sebelumnya tetap tersimpan.');
+        }
+        const pesan = paket
+            ? 'Data disimpan. Berkas dalam cadangan dipulihkan.'
+            : dariBerkas
+              ? 'Data disimpan. Cadangan JSON lama tidak berisi lampiran.'
+              : 'Data disimpan.';
+        await pulihkanData(data, berkas, pesan);
     };
-    $('#sv').onclick = sv;
+    $('#sv').onclick = () => prosesCadangan(() => sv($('#js').value, false));
     $('#impb').onclick = () => $('#imp').click();
-    $('#imp').onchange = async () => {
-        const f = $('#imp').files[0];
-        if (!f || !(await tanya(`Ganti semua data dengan isi "${f.name}"?`))) return;
-        $('#js').value = await f.text();
-        sv();
-    };
+    $('#imp').onchange = () =>
+        prosesCadangan(async () => {
+            const f = $('#imp').files[0];
+            $('#imp').value = '';
+            if (!f || !(await tanya(`Ganti semua data dengan isi "${f.name}"?`))) return;
+            let teks;
+            try {
+                teks = await f.text();
+            } catch {
+                return flash('Berkas cadangan tidak dapat dibaca. Pilih berkas lain.');
+            }
+            await sv(teks, true);
+        });
 };

@@ -40,7 +40,7 @@ const lajur = w => {
     w._ro ||= new ResizeObserver(() => lajur(w));
     w._ro.observe(w);
 };
-const presensiSiswa = sid => {
+const presensiSiswa = (sid, mapelTujuan, pertemuanTujuan) => {
     const S = sessionStorage,
         x = db.users.find(y => y.id === sid) || {},
         ini = `${db.set.tahun}|${db.set.sem}`,
@@ -105,6 +105,7 @@ const presensiSiswa = sid => {
                             ? D.map(p =>
                                   pola('t-dpi', {
                                       topik: (p.topik || 'Pertemuan') + ' · ' + k.mapel,
+                                      terpilih: p.id === pertemuanTujuan,
                                       tanggal: new Date(p.tgl + 'T00:00').toLocaleDateString('id-ID', {
                                           day: '2-digit',
                                           month: 'short',
@@ -130,18 +131,28 @@ const presensiSiswa = sid => {
                 $('[data-v]', o).focus();
             })
     );
+    const tujuan = $$('[data-dp]', $('#pml')).find(b => b.dataset.dp === mapelTujuan);
+    if (tujuan) {
+        tujuan.closest('details').open = true;
+        tujuan.focus();
+        tujuan.click();
+        $('.dpi[open]', document)?.scrollIntoView({ block: 'nearest' });
+    }
 };
 let pilihanPresensi;
 P.presensi = () => {
     const u = me(),
         g = u.r === 'guru';
-    let sid = u.id;
+    let sid = u.id,
+        mapelTujuan,
+        pertemuanTujuan;
     // orang tua: pilih anak (bila lebih dari satu), lalu kelas anak itu
     if (u.r === 'ortu') {
         const A = u.anak || [],
             e = $('#ak'),
             url = new URL(location.href),
-            anak = new URLSearchParams(url.hash.slice(1)).get('anak');
+            tujuan = new URLSearchParams(url.hash.slice(1)),
+            anak = tujuan.get('anak');
         if (anak) {
             url.hash = '';
             history.replaceState(history.state, '', url);
@@ -149,6 +160,12 @@ P.presensi = () => {
         if (A.includes(anak)) {
             sessionStorage.setItem('pa', anak);
             sessionStorage.removeItem('psm');
+            const k = db.classes.find(k => k.id === tujuan.get('mapel') && k.members.includes(anak));
+            if (k) {
+                mapelTujuan = k.id;
+                pertemuanTujuan = tujuan.get('pertemuan');
+                sessionStorage.setItem('psm', periodeMapel(k).join('|'));
+            }
         }
         sid = sessionStorage.getItem('pa');
         if (!A.includes(sid)) sid = A[0];
@@ -166,7 +183,7 @@ P.presensi = () => {
               ? `Kehadiran ${nm(sid)} di tiap mata pelajaran.`
               : 'Kehadiran Anda di tiap mata pelajaran. Buka mata pelajaran untuk melihat detail pertemuannya.'
     });
-    if (!g) return presensiSiswa(sid);
+    if (!g) return presensiSiswa(sid, mapelTujuan, pertemuanTujuan);
     presensiGuru(u);
 };
 
@@ -316,7 +333,8 @@ const presensiGuru = u => {
                         `${nm(m)} tercatat alpa (tidak hadir tanpa keterangan) di ${k.mapel}, ${tglP(t)}`,
                         'presensi',
                         k.id,
-                        m
+                        m,
+                        p.id
                     )
                 )
             );
