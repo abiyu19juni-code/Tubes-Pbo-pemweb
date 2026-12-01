@@ -81,7 +81,7 @@ P.rapor = () => {
     let L = [u.id];
     if (u.r === 'ortu') L = u.anak || [];
     if (u.r === 'guru' || u.r === 'admin') {
-        const R = db.rombel.filter(r => r.tahun === T && (u.r === 'admin' || r.wali === u.id)),
+        const R = db.rombel.filter(r => r.tahun === T && (u.r === 'admin' || waliPerSemester(r, SM)?.id === u.id)),
             pilihRombel = $('#rr');
         let r = S.getItem('rr');
         if (!R.find(x => x.id === r)) r = R[0] && R[0].id;
@@ -96,7 +96,7 @@ P.rapor = () => {
             return kosong(
                 u.r === 'guru' ? 'Rapor dibuka oleh wali kelas' : 'Belum ada kelas',
                 u.r === 'guru'
-                    ? `Anda belum menjadi wali kelas pada tahun ajaran ${T}. Nilai siswa di kelas yang Anda ampu bisa dilihat di menu Laporan.`
+                    ? `Anda belum menjadi wali kelas pada semester ${SM} ${T}. Nilai siswa di kelas yang Anda ampu bisa dilihat di menu Laporan.`
                     : `Buat kelas tahun ajaran ${T} di menu Kelas & Wali Kelas, lalu rapor siswanya tampil di sini.`
             );
         // Rombel hanya per tahun ajaran, padahal siswa bisa pindah kelas antarsemester: rapor semester lalu memakai anggota mapel rombel itu pada semester tersebut
@@ -141,13 +141,14 @@ P.rapor = () => {
     db.presensi.filter(p => K.some(k => k.id === p.k) && p.data[sid]).forEach(p => c[p.data[sid]]++);
     const tot = c.H + c.S + c.I + c.A,
         catatanWali = db.catatan.find(z => z.s === sid && z.tahun === T && z.sem === SM),
-        bisaCatat = u.r === 'admin' || !!(rb && rb.wali === u.id);
+        wali = waliPerSemester(rb, SM),
+        bisaCatat = u.r === 'admin' || (u.r === 'guru' && wali?.id === u.id);
     isi($('#rp'), {
         judul: `Semester ${SM} · Tahun Ajaran ${T}`,
         nama: x.n || nm(sid),
         nis: x.nis || '-',
         rombel: rb ? `${rb.nama} (tingkat ${rb.tingkat})` : '-',
-        wali: rb && rb.wali ? nm(rb.wali) : '-',
+        wali: wali?.nama || '-',
         rata: nilaiAkhir.length && !N.some(n => n.ditahan) ? String(rata(nilaiAkhir)) : '-',
         S: c.S + ' kali',
         I: c.I + ' kali',
@@ -220,7 +221,7 @@ P.rapor = () => {
             ])
         );
     // ringkasan rapor ke WhatsApp orang tua (wali kelas & admin), memakai nomor HP orang tua yang diisi admin
-    const o = (u.r === 'guru' || u.r === 'admin') && ortuDari(sid).find(y => y.hp),
+    const o = bisaCatat && ortuDari(sid).find(y => y.hp),
         link =
             o &&
             tautanWhatsApp(

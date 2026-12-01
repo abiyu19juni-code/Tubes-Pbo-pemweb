@@ -90,7 +90,22 @@ const validasiCadangan = o => {
             ke: opsional(x => teks(x) && (x === '' || x === 'pengumuman' || Object.hasOwn(MENU, x)))
         },
         pengumuman: { id, dari: id, judul: teks, isi: teks, untuk: opsi('semua', 'guru', 'siswa', 'ortu'), t: waktu },
-        rombel: { id, nama: teks, tingkat: teks, tahun, members: anggota, wali: opsional(x => x === '' || id(x)) },
+        rombel: {
+            id,
+            nama: teks,
+            tingkat: teks,
+            tahun,
+            members: anggota,
+            wali: opsional(x => x === '' || id(x)),
+            waliSemester: opsional(
+                x =>
+                    objek(x) &&
+                    Object.entries(x).every(
+                        ([sem, wali]) =>
+                            semester(sem) && (wali === null || (objek(wali) && id(wali.id) && teks(wali.nama)))
+                    )
+            )
+        },
         kuis: {
             id,
             k: id,
@@ -164,6 +179,13 @@ const validasiCadangan = o => {
     const maksTugas = new Map(o.tugas.map(x => [x.id, x.max]));
     const nilaiLebih = o.kumpul.findIndex(x => x.nilai != null && x.nilai > maksTugas.get(x.t));
     if (nilaiLebih >= 0) return 'Periksa kumpul[' + nilaiLebih + '].nilai. Nilai melebihi nilai maksimal tugasnya.';
+    const jawabanPerTugas = new Map();
+    for (const [i, x] of o.kumpul.entries()) {
+        const pasangan = x.t + '|' + x.s;
+        if (jawabanPerTugas.has(pasangan))
+            return `Periksa kumpul[${i}] dan kumpul[${jawabanPerTugas.get(pasangan)}]. Satu siswa hanya boleh memiliki satu jawaban untuk tugas yang sama.`;
+        jawabanPerTugas.set(pasangan, i);
+    }
     const kuis = new Map(o.kuis.map(x => [x.id, x.soal.length]));
     for (const [i, jawaban] of o.kuisJ.entries()) {
         const n = kuis.get(jawaban.q);
@@ -345,6 +367,16 @@ P.data = () => {
             ))
         )
             return;
+        pastikanTerbaru();
+        for (const k of db.classes) {
+            k.tahun ||= db.set.tahun;
+            k.sem ||= db.set.sem;
+        }
+        for (const r of db.rombel) {
+            if (r.tahun === db.set.tahun) simpanWaliSemester(r, db.set.sem);
+            if (r.tahun === o.tahun && r.waliSemester && Object.hasOwn(r.waliSemester, o.sem))
+                r.wali = r.waliSemester[o.sem]?.id || '';
+        }
         db.set = o;
         save();
         shell();
@@ -400,11 +432,12 @@ P.data = () => {
         } catch (err) {
             return flash(err.message + ' Data sebelumnya tetap tersimpan.');
         }
-        const pesan = paket
-            ? 'Data disimpan. Berkas dalam cadangan dipulihkan.'
-            : dariBerkas
-              ? 'Data disimpan. Cadangan JSON lama tidak berisi lampiran.'
-              : 'Data disimpan.';
+        let pesan = 'Data disimpan.';
+        if (paket) {
+            const hilang = [...referensiBerkas(data)].filter(([id, nama]) => nama && !berkas.has(id)).length;
+            pesan += ` ${berkas.size} berkas dipulihkan.`;
+            if (hilang) pesan += ` ${hilang} lampiran tidak tersedia di cadangan.`;
+        } else if (dariBerkas) pesan += ' Cadangan JSON lama tidak berisi lampiran.';
         await pulihkanData(data, berkas, pesan);
     };
     $('#sv').onclick = () => prosesCadangan(() => sv($('#js').value, false));
