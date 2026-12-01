@@ -74,6 +74,7 @@ const validasiCadangan = o => {
             s: id,
             waktu,
             st: opsi('terkumpul', 'terlambat', 'sudah dinilai'),
+            terlambat: opsional(opsi(true, false)),
             nilai: opsional(batasAngka(0, 100)),
             kom: opsional(daftarDari(pesan))
         },

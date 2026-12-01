@@ -61,6 +61,11 @@ const hapusAkun = x => {
     db.kuisJ = db.kuisJ.filter(j => j.s !== x.id);
     db.catatan = db.catatan.filter(c => c.s !== x.id);
     db.notif = db.notif.filter(n => n.to !== x.id);
+    // catatan presensi siswa ini dibuang; postingan/balasan/komentarnya sengaja disimpan agar diskusi tidak bolong
+    db.presensi.forEach(p => {
+        delete p.data[x.id];
+        if (p.ket) delete p.ket[x.id];
+    });
     return berkas;
 };
 P.pengguna = () => {
@@ -150,7 +155,7 @@ P.pengguna = () => {
                     );
                 if (
                     !(await tanya(
-                        `Hapus akun ${x.n} (${ROLE[x.r]})?${x.r === 'siswa' ? ' Keanggotaan kelas dan mata pelajaran, progres materi, jawaban tugas, dan skor kuisnya ikut terhapus.' : ''}${ortuTunggal.length ? ` Akun orang tua ${ortuTunggal.map(o => o.n).join(', ')} tidak akan terhubung ke siswa mana pun.` : ''} Tindakan ini tidak bisa dibatalkan.`
+                        `Hapus akun ${x.n} (${ROLE[x.r]})?${x.r === 'siswa' ? ' Keanggotaan kelas dan mata pelajaran, progres materi, jawaban tugas, skor kuis, dan catatan presensinya ikut terhapus.' : ''} Postingan, balasan, dan komentarnya tetap ada dengan nama "Akun dihapus".${ortuTunggal.length ? ` Akun orang tua ${ortuTunggal.map(o => o.n).join(', ')} tidak akan terhubung ke siswa mana pun.` : ''} Tindakan ini tidak bisa dibatalkan.`
                     ))
                 )
                     return;
@@ -173,7 +178,12 @@ P.pengguna = () => {
             langkah.push('Alihkan guru pengampu di menu Mata Pelajaran.');
         if (R.some(rombelCocok => rombelCocok.wali === id))
             langkah.push('Alihkan wali kelas di menu Kelas & Wali Kelas.');
-        return langkah.length ? 'Peran masih terkunci karena guru ini punya penugasan aktif. ' + langkah.join(' ') : '';
+        if (langkah.length) return 'Peran masih terkunci karena guru ini punya penugasan aktif. ' + langkah.join(' ');
+        // wali kelas tahun ajaran lalu tetap tercantum di rapor arsip, jadi akunnya harus tetap berperan guru
+        const waliLama = db.rombel.filter(rb => rb.wali === id && rb.tahun !== db.set.tahun);
+        return waliLama.length
+            ? `Peran terkunci karena guru ini tercatat sebagai wali kelas ${waliLama.map(rb => `${rb.nama} (${rb.tahun})`).join(', ')} di rapor arsip. Buat akun baru bila peran akun ini memang salah.`
+            : '';
     };
     const segarkanForm = () => {
         const r = peran.value,

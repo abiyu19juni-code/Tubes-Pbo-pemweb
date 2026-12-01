@@ -397,7 +397,11 @@ const mp = m => pola('t-mp', { teks: m, gaya: '--h:' + hueMapel(m) });
 const tag = (teks, jenis) => pola('t-tag', { teks, kls: 'tag' + (jenis ? ' ' + jenis : '') });
 const stat = x => tag(x || 'belum dikumpulkan', x === 'sudah dinilai' ? 'dinilai' : x);
 // Terlambat dihitung dari waktu kumpul vs tenggat, bukan dari st, supaya tetap tercatat setelah jawaban dinilai
+// Terlambat ditetapkan saat jawaban dikumpulkan (kolom terlambat) dan tidak berubah walau tenggat diubah kemudian.
+// Data lama tanpa kolom itu: pakai status tersimpan, lalu hitung dari tenggat.
 const telat = x => {
+    if (typeof x.terlambat === 'boolean') return x.terlambat;
+    if (x.st === 'terlambat') return true;
     const t = db.tugas.find(y => y.id === x.t);
     return !!t && new Date(x.waktu) > new Date(t.tenggat);
 };
