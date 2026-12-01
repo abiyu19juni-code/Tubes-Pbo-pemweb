@@ -7,9 +7,11 @@ P.laporan = () => {
         mode = S.getItem('lm') || 'kelas',
         dariTanggal = S.getItem('ld') || '',
         sampaiTanggal = S.getItem('ls') || '',
-        dalamPeriode = t =>
-            (!dariTanggal || t.tenggat.slice(0, 10) >= dariTanggal) &&
-            (!sampaiTanggal || t.tenggat.slice(0, 10) <= sampaiTanggal),
+        dalamPeriode = t => {
+            if (!dariTanggal && !sampaiTanggal) return true;
+            const tanggal = new Date(t.tenggat).toLocaleDateString('sv');
+            return (!dariTanggal || tanggal >= dariTanggal) && (!sampaiTanggal || tanggal <= sampaiTanggal);
+        },
         rataTeks = v => (v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : '-'),
         persenSelesai = (materiMapel, m) =>
             materiMapel.length

@@ -241,8 +241,19 @@ const presensiGuru = u => {
     const terbaru = new Date();
     if (slot) terbaru.setDate(terbaru.getDate() - ((terbaru.getDay() - slot.hari + 7) % 7));
     const tgl = pilihanPresensi.tgl || (slot ? terbaru.toLocaleDateString('sv') : L[0].tgl);
-    const terkait = p => !slot || slotPresensi(p, jadwal) === slot.id;
-    const pertemuanIni = L.find(p => p.id === pilihanPresensi.edit) || L.find(p => p.tgl === tgl && terkait(p)),
+    // Slot yang dibuat ulang punya ID baru, tetapi jam asli pertemuannya tersimpan.
+    const pertemuanTanggal = L.filter(p => p.tgl === tgl),
+        pertemuanJadwal = slot
+            ? pertemuanTanggal.find(p => slotPresensi(p, jadwal) === slot.id) ||
+              pertemuanTanggal.find(
+                  p =>
+                      p.slot &&
+                      p.jam?.mulai === slot.mulai &&
+                      p.jam.selesai === slot.selesai &&
+                      !jadwal.some(j => j.id === p.slot && j.k === k.id)
+              )
+            : pertemuanTanggal[0],
+        pertemuanIni = L.find(p => p.id === pilihanPresensi.edit) || pertemuanJadwal,
         siswaPertemuan = pertemuanIni ? Object.keys(pertemuanIni.data) : k.members;
 
     form.berubah = false;
