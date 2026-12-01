@@ -38,7 +38,12 @@ P.presensi = () => {
     const u = me(), g = u.r === 'guru'; let sid = u.id, l = myK();
     // orang tua: pilih anak (bila lebih dari satu), lalu kelas anak itu
     if (u.r === 'ortu') {
-        const A = u.anak || [], e = $('#ak'); sid = sessionStorage.getItem('pa'); if (!A.includes(sid)) sid = A[0];
+        const A = u.anak || [], e = $('#ak'), url = new URL(location.href), anak = new URLSearchParams(url.hash.slice(1)).get('anak');
+        if (A.includes(anak)) {
+            sessionStorage.setItem('pa', anak); sessionStorage.removeItem('psm');
+            url.hash = ''; history.replaceState(history.state, '', url)
+        }
+        sid = sessionStorage.getItem('pa'); if (!A.includes(sid)) sid = A[0];
         e.replaceChildren(...A.map(a => new Option(nm(a), a, false, a === sid))); e.hidden = A.length < 2; e.onchange = () => { sessionStorage.setItem('pa', e.value); P.presensi() };
         l = l.filter(k => k.members.includes(sid))
     }
