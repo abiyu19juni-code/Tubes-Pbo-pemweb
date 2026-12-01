@@ -99,3 +99,75 @@ test('Ganti foto dapat dibuka dengan Tab dan Enter', async ({ page }) => {
     await expect(page.getByRole('status').filter({ hasText: 'Foto profil diperbarui' })).toBeVisible();
     await expect(page.locator('.pfa img')).toBeVisible();
 });
+
+test('nilai maksimal tugas tidak bisa diturunkan di bawah nilai yang sudah diberikan', async ({ page }) => {
+    await page.goto('/index.html');
+    await page.evaluate(() => {
+        const besok = new Date(Date.now() + 864e5),
+            p = n => String(n).padStart(2, '0');
+        db.users.push(
+            { id: 'g1', n: 'Guru Uji', u: 'guru', p: 'guru123', r: 'guru' },
+            { id: 's1', n: 'Siswa Uji', u: 'siswa', p: 'siswa123', r: 'siswa' }
+        );
+        db.classes.push({ id: 'k1', nama: 'XI A', mapel: 'Matematika', guru: 'g1', members: ['s1'] });
+        db.tugas.push({
+            id: 't1',
+            k: 'k1',
+            judul: 'Latihan',
+            desk: 'Soal 1-5',
+            tenggat: `${besok.getFullYear()}-${p(besok.getMonth() + 1)}-${p(besok.getDate())}T10:00`,
+            max: 100,
+            file: ''
+        });
+        db.kumpul.push({
+            id: 'p1',
+            t: 't1',
+            s: 's1',
+            teks: 'a',
+            link: '',
+            file: '',
+            waktu: new Date().toISOString(),
+            st: 'sudah dinilai',
+            nilai: 90,
+            fb: ''
+        });
+        save();
+    });
+    await masuk(page, 'guru', 'guru123');
+    await page.goto('/tugas.html');
+    const simpan = () => page.locator('#f').getByRole('button', { name: 'Simpan tugas' }).click();
+
+    await page.locator('[data-e="t1"]').click();
+    await page.locator('#mx').fill('50');
+    await simpan();
+    await expect(page.getByRole('alert')).toContainText('tidak boleh di bawah 90');
+    await expect(page.locator('#mx')).toBeFocused();
+
+    await page.locator('#mx').fill('90');
+    await simpan();
+    await expect(page.getByRole('status').filter({ hasText: 'Tugas disimpan' })).toBeVisible();
+    expect(await page.evaluate(() => db.tugas[0].max)).toBe(90);
+});
+
+test('cadangan dengan nilai melebihi nilai maksimal tugas ditolak', async ({ page }) => {
+    await masuk(page);
+    await page.goto('/data.html');
+    const cadangan = JSON.parse(await page.locator('#js').inputValue());
+    cadangan.users.push(
+        { id: 'g1', n: 'Guru', u: 'guru', p: 'guru123', r: 'guru' },
+        { id: 's1', n: 'Siswa', u: 'siswa', p: 'siswa123', r: 'siswa' }
+    );
+    cadangan.classes.push({ id: 'k1', nama: 'XI A', mapel: 'Matematika', guru: 'g1', members: ['s1'] });
+    cadangan.tugas.push({ id: 't1', k: 'k1', judul: 'Latihan', tenggat: new Date().toISOString(), max: 50 });
+    cadangan.kumpul.push({
+        id: 'p1',
+        t: 't1',
+        s: 's1',
+        waktu: new Date().toISOString(),
+        st: 'sudah dinilai',
+        nilai: 90
+    });
+    await page.locator('#js').fill(JSON.stringify(cadangan));
+    await page.locator('#sv').click();
+    await expect(page.getByRole('alert')).toContainText('kumpul[0].nilai');
+});
