@@ -15,19 +15,21 @@ const beriNilai = (x, t, v, fb) => {
 };
 P.penilaian = () => {
     const daftarMapel = mapelSaya(),
-        ts = db.tugas.filter(t => daftarMapel.some(k => k.id === t.k)),
-        sel = $('#ts'),
-        kls = t => daftarMapel.find(k => k.id === t.k);
-    let tid = sessionStorage.getItem('t');
-    if (!ts.find(t => t.id === tid)) tid = ts[0] && ts[0].id;
-    const t = ts.find(x => x.id === tid);
+        tugasGuru = db.tugas.filter(t => daftarMapel.some(k => k.id === t.k)),
+        pilihTugas = $('#ts'),
+        kelasTugas = t => daftarMapel.find(k => k.id === t.k);
+    let idTugas = sessionStorage.getItem('t');
+    if (!tugasGuru.find(t => t.id === idTugas)) idTugas = tugasGuru[0] && tugasGuru[0].id;
+    const t = tugasGuru.find(x => x.id === idTugas);
     // Pemilih tugas (dengan nama kelasnya, karena satu guru bisa punya tugas berjudul sama di beberapa rombel)
-    sel.replaceChildren(
-        ...ts.map(x => new Option(`${x.judul} · ${kls(x).mapel} ${kls(x).nama}`, x.id, false, x.id === tid))
+    pilihTugas.replaceChildren(
+        ...tugasGuru.map(
+            x => new Option(`${x.judul} · ${kelasTugas(x).mapel} ${kelasTugas(x).nama}`, x.id, false, x.id === idTugas)
+        )
     );
-    sel.hidden = !ts.length;
-    $$('[data-kosong="ts"]').forEach(e => (e.hidden = ts.length > 0));
-    $$('[data-berisi="ts"]').forEach(e => (e.hidden = !ts.length));
+    pilihTugas.hidden = !tugasGuru.length;
+    $$('[data-kosong="ts"]').forEach(e => (e.hidden = tugasGuru.length > 0));
+    $$('[data-berisi="ts"]').forEach(e => (e.hidden = !tugasGuru.length));
     $('#mx').textContent = t ? t.max : 100;
     if (!t) {
         daftar('#rows', 't-nilai', []);
@@ -35,17 +37,17 @@ P.penilaian = () => {
         $('#blmc').hidden = true;
         return;
     }
-    const k = kls(t),
-        ks = db.kumpul.filter(x => x.t === tid).sort((a, b) => nm(a.s).localeCompare(nm(b.s))),
-        dn = ks.filter(x => x.nilai != null);
+    const k = kelasTugas(t),
+        jawabanMasuk = db.kumpul.filter(x => x.t === idTugas).sort((a, b) => nm(a.s).localeCompare(nm(b.s))),
+        sudahDinilai = jawabanMasuk.filter(x => x.nilai != null);
     $('#rk').textContent =
-        `Tenggat ${d(t.tenggat)} · ${ks.length} dari ${k.members.length} siswa mengumpulkan · ${dn.length} sudah dinilai` +
-        (dn.length ? ` · rata-rata ${rata(dn.map(n100))} (skala 100, KKM ${kkm(k)})` : '');
+        `Tenggat ${d(t.tenggat)} · ${jawabanMasuk.length} dari ${k.members.length} siswa mengumpulkan · ${sudahDinilai.length} sudah dinilai` +
+        (sudahDinilai.length ? ` · rata-rata ${rata(sudahDinilai.map(n100))} (skala 100, KKM ${kkm(k)})` : '');
     // Data tiap jawaban -> pola #t-nilai
     daftar(
         '#rows',
         't-nilai',
-        ks.map(x => ({
+        jawabanMasuk.map(x => ({
             id: x.id,
             siswa: nm(x.s),
             file: x.file,
@@ -64,14 +66,15 @@ P.penilaian = () => {
         }))
     );
     // Siswa yang belum mengumpulkan
-    const blm = k.members.filter(s => !ks.some(x => x.s === s));
-    $('#blmc').hidden = !blm.length;
+    const belumKumpul = k.members.filter(s => !jawabanMasuk.some(x => x.s === s));
+    $('#blmc').hidden = !belumKumpul.length;
     $('#blmj').textContent =
-        `Belum mengumpulkan (${blm.length})` + (new Date(t.tenggat) < new Date() ? ' · tenggat sudah lewat' : '');
+        `Belum mengumpulkan (${belumKumpul.length})` +
+        (new Date(t.tenggat) < new Date() ? ' · tenggat sudah lewat' : '');
     daftar(
         '#blm',
         't-blm',
-        blm.map(s => ({ nama: nm(s) }))
+        belumKumpul.map(s => ({ nama: nm(s) }))
     );
     $$('[data-o]').forEach(
         a =>
@@ -90,7 +93,7 @@ P.penilaian = () => {
         if (nilai === String(x.nilai ?? '') && fb === (x.fb || '')) drafPenilaian.delete(x.id);
         else drafPenilaian.set(x.id, { nilai, fb });
     };
-    for (const x of ks) {
+    for (const x of jawabanMasuk) {
         const nilai = inputNilai(x.id),
             fb = inputFb(x.id),
             draf = drafPenilaian.get(x.id);
@@ -104,18 +107,18 @@ P.penilaian = () => {
         };
         fb.oninput = () => catatDraf(x);
     }
-    sel.onchange = e => {
-        ks.forEach(catatDraf);
+    pilihTugas.onchange = e => {
+        jawabanMasuk.forEach(catatDraf);
         sessionStorage.setItem('t', e.target.value);
         P.penilaian();
     };
     $$('[data-s]').forEach(
         b =>
             (b.onclick = () => {
-                const x = ks.find(y => y.id === b.dataset.s),
+                const x = jawabanMasuk.find(y => y.id === b.dataset.s),
                     v = inputNilai(x.id).value;
                 if (v === '') return flash(`Isi nilai 0 sampai ${t.max} untuk ${nm(x.s)}.`);
-                ks.forEach(catatDraf);
+                jawabanMasuk.forEach(catatDraf);
                 const ubah = beriNilai(x, t, v, inputFb(x.id).value.trim());
                 save();
                 drafPenilaian.delete(x.id);
@@ -132,32 +135,36 @@ P.penilaian = () => {
     );
     // Simpan semua baris yang nilainya terisi dan berubah
     $('#sa').onclick = () => {
-        const ub = ks.filter(x => {
+        const jawabanBerubah = jawabanMasuk.filter(x => {
             const v = inputNilai(x.id).value,
                 fb = inputFb(x.id).value.trim();
             return v !== '' && (+v !== x.nilai || fb !== (x.fb || ''));
         });
-        if (!ub.length) return flash('Tidak ada nilai baru atau perubahan untuk disimpan.');
-        ks.forEach(catatDraf);
+        if (!jawabanBerubah.length) return flash('Tidak ada nilai baru atau perubahan untuk disimpan.');
+        jawabanMasuk.forEach(catatDraf);
         let nNilai = 0,
             nFb = 0;
-        for (const x of ub) {
+        for (const x of jawabanBerubah) {
             const ubah = beriNilai(x, t, inputNilai(x.id).value, inputFb(x.id).value.trim());
             nNilai += ubah.nilai;
             nFb += ubah.fb;
         }
         save();
-        ub.forEach(x => drafPenilaian.delete(x.id));
+        jawabanBerubah.forEach(x => drafPenilaian.delete(x.id));
         P.penilaian();
         const kabar = [nNilai && `${nNilai} nilai berubah`, nFb && `${nFb} umpan balik baru`]
             .filter(Boolean)
             .join(' dan ');
-        flash(`Penilaian untuk ${ub.length} siswa disimpan.` + (kabar ? ` Notifikasi dikirim untuk ${kabar}.` : ''), 1);
+        flash(
+            `Penilaian untuk ${jawabanBerubah.length} siswa disimpan.` +
+                (kabar ? ` Notifikasi dikirim untuk ${kabar}.` : ''),
+            1
+        );
     };
     // Unduh semua berkas jawaban, diberi nama siswa agar mudah diarsip
     $('#ua').onclick = async () => {
         let n = 0;
-        for (const x of ks.filter(y => y.file)) {
+        for (const x of jawabanMasuk.filter(y => y.file)) {
             const b = await fget(kunciBerkasJawaban(x)).catch(() => null);
             if (!b) continue;
             const a = document.createElement('a');

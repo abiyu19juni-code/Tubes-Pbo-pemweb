@@ -45,7 +45,7 @@ P.dashboard = () => {
         now = new Date(),
         tugasAktif = db.tugas.filter(t => idMapelAktif.includes(t.k)),
         materiAktif = db.materi.filter(m => idMapelAktif.includes(m.k)),
-        hal = $('#c section'),
+        bagianPeran = $('#c section'),
         jamSekarang = now.getHours(),
         salam =
             jamSekarang < 11
@@ -60,7 +60,7 @@ P.dashboard = () => {
         formatTgl = (x, o) => x.toLocaleDateString('id-ID', o),
         kls = id => db.classes.find(k => k.id === id),
         lewat = t => new Date(t.tenggat) <= now,
-        avg = a => rata(a.map(n100)), // rata-rata nilai tugas pada skala 0-100
+        rataSkala100 = a => rata(a.map(n100)), // rata-rata nilai tugas pada skala 0-100
         // Kartu "Hari ini": jadwal pelajaran hari ini, plus kuis yang sedang dibuka (siswa) -> pola #t-jad
         jad = () => {
             const w = $('.slot-jad'),
@@ -104,7 +104,7 @@ P.dashboard = () => {
         },
         // bagian atas (sama untuk semua role): tanggal, sapaan, dan pesan; sisanya data khusus role
         hero = (pesan, lain) =>
-            isi(hal, {
+            isi(bagianPeran, {
                 tanggal: formatTgl(now, { weekday: 'long', day: 'numeric', month: 'long' }),
                 sapaan: `${salam}, ${nama}`,
                 pesan,
@@ -141,11 +141,11 @@ P.dashboard = () => {
                 )
                 .map(t => ({ ...t, tanggal: new Date(t.tenggat) }))
                 .sort((a, b) => a.tanggal - b.tanggal);
-            const wk = Array.from({ length: n }, (_, i) => {
+            const hariKalender = Array.from({ length: n }, (_, i) => {
                 const x = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
                 return { x, ts: daftarKalender.filter(t => t.tanggal.toDateString() === x.toDateString()) };
             });
-            const all = wk.flatMap(w => w.ts);
+            const semuaTenggat = hariKalender.flatMap(w => w.ts);
             const baris = t =>
                 pola('t-kal-tg', {
                     judul: t.judul,
@@ -160,8 +160,8 @@ P.dashboard = () => {
                 tigaPuluh: n === 30,
                 p7: String(n === 7),
                 p30: String(n === 30),
-                rentang: `${formatTgl(wk[0].x, { day: 'numeric', month: 'short' })} – ${formatTgl(wk[n - 1].x, { day: 'numeric', month: 'short', year: 'numeric' })}`,
-                hari: wk.map((w, i) =>
+                rentang: `${formatTgl(hariKalender[0].x, { day: 'numeric', month: 'short' })} – ${formatTgl(hariKalender[n - 1].x, { day: 'numeric', month: 'short', year: 'numeric' })}`,
+                hari: hariKalender.map((w, i) =>
                     pola('t-kal-hari', {
                         kls: `${i ? '' : 'td'}${w.x.getDay() ? '' : ' mg'}`,
                         tip: `${formatTgl(w.x, { weekday: 'long', day: 'numeric', month: 'long' })}: ${w.ts.length ? w.ts.length + ' tenggat' : 'tidak ada tenggat'}`,
@@ -173,14 +173,14 @@ P.dashboard = () => {
                         n: w.ts.length
                     })
                 ),
-                adaTenggat: all.length > 0,
-                tenggat: all.slice(0, 4).map(baris),
-                tambahan: all.slice(4).map(baris),
-                lebih: all.length > 4 ? `Lihat ${all.length - 4} tenggat lainnya` : '',
+                adaTenggat: semuaTenggat.length > 0,
+                tenggat: semuaTenggat.slice(0, 4).map(baris),
+                tambahan: semuaTenggat.slice(4).map(baris),
+                lebih: semuaTenggat.length > 4 ? `Lihat ${semuaTenggat.length - 4} tenggat lainnya` : '',
                 kosong: `Tidak ada tenggat tugas atau kuis dalam ${n} hari ke depan.`
             });
         },
-        kal = () => {
+        pasangKalender = () => {
             const w = $('.slot-kal');
             w.replaceChildren(calH(localStorage.getItem('cal') === '30' ? 30 : 7));
             w.onclick = e => {
@@ -193,14 +193,14 @@ P.dashboard = () => {
         },
         // Kartu pengumuman terbaru: 3 terakhir, gabungan pengumuman sekolah dari admin (umum(), tanpa kelas) dan postingan kelas pengguna -> pola #t-ann
         ann = () => {
-            const pn = [...umum(), ...db.forum.filter(p => idMapelAktif.includes(p.k))]
+            const pengumumanTerbaru = [...umum(), ...db.forum.filter(p => idMapelAktif.includes(p.k))]
                 .sort((a, b) => b.t.localeCompare(a.t))
                 .slice(0, 3);
             $('.slot-ann').replaceChildren(
                 pola('t-ann', {
                     semua: 'forum.html',
-                    kosong: !pn.length,
-                    daftar: pn.map(p =>
+                    kosong: !pengumumanTerbaru.length,
+                    daftar: pengumumanTerbaru.map(p =>
                         pola('t-ann-item', {
                             judul: p.judul,
                             dari: nm(p.dari),
@@ -220,7 +220,7 @@ P.dashboard = () => {
                 blm = tugasAktif
                     .filter(t => !mine.some(x => x.t === t.id))
                     .sort((a, b) => a.tenggat.localeCompare(b.tenggat)),
-                nxt = blm.find(t => !lewat(t)),
+                tugasBerikut = blm.find(t => !lewat(t)),
                 nmat = materiAktif.find(m => !m.done.includes(u.id)),
                 sb = mine.filter(x => tugasAktif.some(t => t.id === x.t)),
                 nl = sb.filter(x => x.nilai != null);
@@ -231,12 +231,12 @@ P.dashboard = () => {
                   : 'Semua tugas sudah terkumpul. Waktu yang pas untuk mengulang materi.';
             hero(pesan, {
                 lanjut: nmat ? nmat.k : null,
-                dekat: nxt ? nxt.tenggat : null,
-                dekatJudul: nxt ? nxt.judul : 'Tidak ada tugas menunggu',
-                dekatInfo: nxt
-                    ? [mp(kls(nxt.k).mapel), ' · ' + d(nxt.tenggat)]
+                dekat: tugasBerikut ? tugasBerikut.tenggat : null,
+                dekatJudul: tugasBerikut ? tugasBerikut.judul : 'Tidak ada tugas menunggu',
+                dekatInfo: tugasBerikut
+                    ? [mp(kls(tugasBerikut.k).mapel), ' · ' + d(tugasBerikut.tenggat)]
                     : 'Tugas baru dari guru akan muncul di sini.',
-                rataInfo: `Rata-rata ${avg(nl)} dari ${nl.length} tugas yang sudah dinilai`,
+                rataInfo: `Rata-rata ${rataSkala100(nl)} dari ${nl.length} tugas yang sudah dinilai`,
                 nTugas: tugasAktif.length + ' tugas',
                 adaTugas: tugasAktif.length > 0
             });
@@ -269,41 +269,41 @@ P.dashboard = () => {
             daftar('#s-kelas', 't-kcard', mapelAktif.map(kcard));
             jad();
             ann();
-            kal();
+            pasangKalender();
         },
 
         // Guru: antrean penilaian, pintasan kerja, dan pemantauan tiap kelas
         guru() {
-            const tid = tugasAktif.map(t => t.id),
-                sub = db.kumpul.filter(x => tid.includes(x.t)),
-                pend = sub
+            const idTugas = tugasAktif.map(t => t.id),
+                semuaJawaban = db.kumpul.filter(x => idTugas.includes(x.t)),
+                pend = semuaJawaban
                     .filter(x => x.st !== 'sudah dinilai')
                     .sort((a, b) => String(a.waktu).localeCompare(String(b.waktu))),
                 miss = {};
             // siswa perlu perhatian: tugas sudah lewat tenggat tetapi siswa itu belum mengumpulkan
             tugasAktif.filter(lewat).forEach(t =>
                 kls(t.k).members.forEach(s => {
-                    if (!sub.some(x => x.t === t.id && x.s === s)) (miss[s] = miss[s] || []).push(t);
+                    if (!semuaJawaban.some(x => x.t === t.id && x.s === s)) (miss[s] = miss[s] || []).push(t);
                 })
             );
-            const ML = Object.entries(miss)
+            const siswaTertinggal = Object.entries(miss)
                     .sort((a, b) => b[1].length - a[1].length)
                     .slice(0, 5),
-                rk = mapelAktif.map(k => {
+                ringkasanKelas = mapelAktif.map(k => {
                     const ts = tugasAktif.filter(t => t.k === k.id),
-                        sb = sub.filter(x => ts.some(t => t.id === x.t)),
-                        hrs = ts.length * k.members.length;
+                        sb = semuaJawaban.filter(x => ts.some(t => t.id === x.t)),
+                        jumlahHarus = ts.length * k.members.length;
                     return {
                         k,
                         nt: ts.length,
                         mt: materiAktif.filter(m => m.k === k.id).length,
-                        pc: hrs ? Math.round((sb.length / hrs) * 100) : null,
-                        rt: avg(sb.filter(x => x.nilai != null))
+                        pc: jumlahHarus ? Math.round((sb.length / jumlahHarus) * 100) : null,
+                        rt: rataSkala100(sb.filter(x => x.nilai != null))
                     };
                 });
             const pesan = !tugasAktif.length
                 ? 'Belum ada tugas. Buat tugas pertama di menu Materi, Tugas & Kuis.'
-                : !sub.length
+                : !semuaJawaban.length
                   ? 'Belum ada jawaban yang masuk.'
                   : pend.length
                     ? `${pend.length} jawaban siswa menunggu nilai dan umpan balik Anda.`
@@ -330,7 +330,7 @@ P.dashboard = () => {
             daftar(
                 '#g-kelas',
                 't-gkelas',
-                rk.map(r => ({
+                ringkasanKelas.map(r => ({
                     link: 'kelas.html?k=' + encodeURIComponent(r.k.id),
                     nama: r.k.nama,
                     mapel: mp(r.k.mapel),
@@ -347,7 +347,7 @@ P.dashboard = () => {
             daftar(
                 '#g-perhatian',
                 't-perhatian',
-                ML.map(([s, ts]) => ({
+                siswaTertinggal.map(([s, ts]) => ({
                     nama: nm(s),
                     info: `${ts.length} tugas melewati tenggat tanpa jawaban: ${ts
                         .slice(0, 2)
@@ -357,7 +357,7 @@ P.dashboard = () => {
             );
             jad();
             ann();
-            kal();
+            pasangKalender();
         },
 
         // Orang tua: satu kartu per anak, lalu nilai terbaru dan tugas yang belum dikumpulkan
@@ -371,11 +371,11 @@ P.dashboard = () => {
             $('#o-pilih-wrap').hidden = anak.length < 2;
             const A = (pilihan ? [pilihan] : anak).map(a => {
                     const ks = mapelAktif.filter(k => k.members.includes(a)),
-                        kid = ks.map(k => k.id),
-                        ms = materiAktif.filter(m => kid.includes(m.k)),
-                        ts = tugasAktif.filter(t => kid.includes(t.k)),
+                        idMapelAnak = ks.map(k => k.id),
+                        ms = materiAktif.filter(m => idMapelAnak.includes(m.k)),
+                        ts = tugasAktif.filter(t => idMapelAnak.includes(t.k)),
                         sb = db.kumpul.filter(x => x.s === a && ts.some(t => t.id === x.t)),
-                        presensi = db.presensi.filter(p => kid.includes(p.k) && p.data[a]);
+                        presensi = db.presensi.filter(p => idMapelAnak.includes(p.k) && p.data[a]);
                     return {
                         a,
                         ks,
@@ -395,7 +395,7 @@ P.dashboard = () => {
                 nl = A.flatMap(x => x.nl.map(n => [n, x.a])).sort((p, q) =>
                     String(q[0].waktu).localeCompare(String(p[0].waktu))
                 ),
-                tj = n => db.tugas.find(t => t.id === n.t);
+                tugasDari = n => db.tugas.find(t => t.id === n.t);
             const pesan = !A.length
                 ? 'Akun Anda belum terhubung ke siswa mana pun.'
                 : !A.some(x => x.ks.length)
@@ -411,7 +411,7 @@ P.dashboard = () => {
                 '#o-anak',
                 't-anak',
                 A.map(x => {
-                    const rt = avg(x.nl),
+                    const rt = rataSkala100(x.nl),
                         pr = x.ms.length ? Math.round((x.md / x.ms.length) * 100) : 0;
                     return {
                         inisial: nm(x.a)[0],
@@ -437,9 +437,9 @@ P.dashboard = () => {
                 '#o-nilai',
                 't-onilai',
                 nl.slice(0, 5).map(([n, a]) => ({
-                    judul: tj(n).judul,
+                    judul: tugasDari(n).judul,
                     anak: nm(a),
-                    mapel: mp(kls(tj(n).k).mapel),
+                    mapel: mp(kls(tugasDari(n).k).mapel),
                     fb: n.fb,
                     nilai: n.nilai
                 }))
@@ -459,11 +459,11 @@ P.dashboard = () => {
         admin() {
             const U = db.users,
                 K = db.classes,
-                by = r => U.filter(x => x.r === r),
-                S = by('siswa'),
-                G = by('guru'),
-                O = by('ortu'),
-                cek = [
+                penggunaPeran = r => U.filter(x => x.r === r),
+                S = penggunaPeran('siswa'),
+                G = penggunaPeran('guru'),
+                O = penggunaPeran('ortu'),
+                daftarCek = [
                     ['Mata pelajaran tanpa siswa', K.filter(k => !k.members.length).length, 'kelas'],
                     [
                         'Siswa belum punya mata pelajaran',
@@ -484,8 +484,8 @@ P.dashboard = () => {
                     ],
                     ['Permintaan reset password', U.filter(x => x.minta).length, 'pengguna']
                 ],
-                nc = cek.filter(x => x[1]).length,
-                log = U.filter(x => x.last)
+                nc = daftarCek.filter(x => x[1]).length,
+                riwayatLogin = U.filter(x => x.last)
                     .sort((a, b) => b.last.localeCompare(a.last))
                     .slice(0, 5);
             hero(
@@ -518,18 +518,18 @@ P.dashboard = () => {
             daftar(
                 '#a-cek',
                 't-cek',
-                cek.map(([label, n, p]) => ({ label, n, link: p + '.html', ikon: n ? 'awas' : 'cek' }))
+                daftarCek.map(([label, n, p]) => ({ label, n, link: p + '.html', ikon: n ? 'awas' : 'cek' }))
             );
             komp('a', [
                 ['Siswa', S.length, 'var(--br)'],
                 ['Guru', G.length, '#0EA5A0'],
                 ['Orang tua', O.length, 'var(--gold)'],
-                ['Admin', by('admin').length, 'var(--m)']
+                ['Admin', penggunaPeran('admin').length, 'var(--m)']
             ]);
             daftar(
                 '#a-log',
                 't-log',
-                log.map(x => ({ nama: x.n, info: `${x.r === 'ortu' ? 'orang tua' : x.r} · ${d(x.last)}` }))
+                riwayatLogin.map(x => ({ nama: x.n, info: `${x.r === 'ortu' ? 'orang tua' : x.r} · ${d(x.last)}` }))
             );
         }
     };

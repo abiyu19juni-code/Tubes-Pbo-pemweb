@@ -1,6 +1,6 @@
 /* Halaman Presensi: guru mengisi kehadiran tiap pertemuan; siswa dan orang tua melihat riwayatnya. Tampilannya ada di presensi.html
    Data: db.presensi = { id, k, tgl: 'YYYY-MM-DD', topik, data: { idSiswa: 'H'|'S'|'I'|'A' }, ket: { idSiswa: 'keterangan' } } */
-const PS = {
+const STATUS_PRESENSI = {
     H: ['hadir', 'dinilai'],
     S: ['sakit', 'terkumpul'],
     I: ['izin', 'terlambat-soft'],
@@ -38,7 +38,7 @@ const kartuP = c => {
     ];
 };
 // ----- Siswa & orang tua: kartu identitas, pilihan tahun akademik, rekap per mapel (buka-tutup), dan panel detail pertemuan -----
-const STP = { H: ['HADIR', 'dps h'], S: ['SAKIT', 'dps s'], I: ['IZIN', 'dps s'], A: ['ALPA', 'dps a'] };
+const STATUS_KARTU = { H: ['HADIR', 'dps h'], S: ['SAKIT', 'dps s'], I: ['IZIN', 'dps s'], A: ['ALPA', 'dps a'] };
 // Kartu mapel dibagi ke lajur tetap (kiri ke kanan, lalu baris berikutnya). Membuka satu kartu hanya memanjangkan lajurnya,
 // jadi kartu di sebelahnya tidak menyisakan ruang kosong dan tidak ada kartu yang berpindah kolom. Dihitung ulang saat lebar berubah.
 const lajur = w => {
@@ -70,12 +70,12 @@ const presensiSiswa = sid => {
         ]
             .sort()
             .reverse();
-    let sv = S.getItem('psm');
-    if (!sem.includes(sv)) sv = ini;
-    const [T, SM] = sv.split('|'),
+    let semesterDipilih = S.getItem('psm');
+    if (!sem.includes(semesterDipilih)) semesterDipilih = ini;
+    const [T, SM] = semesterDipilih.split('|'),
         e = $('#psm');
     e.replaceChildren(
-        ...sem.map(v => new Option(`${v.split('|')[0]} Semester ${v.split('|')[1]}`, v, false, v === sv))
+        ...sem.map(v => new Option(`${v.split('|')[0]} Semester ${v.split('|')[1]}`, v, false, v === semesterDipilih))
     );
     e.onchange = () => {
         S.setItem('psm', e.value);
@@ -88,15 +88,15 @@ const presensiSiswa = sid => {
         data = k => {
             const L = db.presensi.filter(p => p.k === k.id),
                 c = hitungP(L, sid),
-                pc = persenP(c);
+                persenHadir = persenP(c);
             return {
                 L,
                 c,
                 id: k.id,
                 judul: k.mapel.toUpperCase(),
                 sub: `${k.nama} · ${nm(k.guru)}`,
-                persen: pc == null ? '-' : pc + '%',
-                rendah: pc != null && pc < 80,
+                persen: persenHadir == null ? '-' : persenHadir + '%',
+                rendah: persenHadir != null && persenHadir < 80,
                 hadir: c.H,
                 total: c.H + c.S + c.I + c.A,
                 sia: `${c.S} / ${c.I} / ${c.A}`
@@ -126,8 +126,8 @@ const presensiSiswa = sid => {
                                           month: 'short',
                                           year: 'numeric'
                                       }),
-                                      status: STP[p.data[sid]][0],
-                                      kls: STP[p.data[sid]][1],
+                                      status: STATUS_KARTU[p.data[sid]][0],
+                                      kls: STATUS_KARTU[p.data[sid]][1],
                                       ket: (p.ket || {})[sid] || 'Tidak ada keterangan.'
                                   })
                               )
@@ -195,7 +195,7 @@ P.presensi = () => {
         P.presensi.tgl = null;
     } // ganti kelas = mulai dari hari ini
     const tgl = P.presensi.tgl || tglIni(),
-        cur = L.find(p => p.tgl === tgl);
+        pertemuanIni = L.find(p => p.tgl === tgl);
     daftar(
         '#sum',
         't-sum',
@@ -203,14 +203,14 @@ P.presensi = () => {
     );
     $('#tg').value = tgl;
     $('#tg').max = tglIni();
-    $('#tp').value = cur ? cur.topik || '' : '';
+    $('#tp').value = pertemuanIni ? pertemuanIni.topik || '' : '';
     $('#bt').hidden = !P.presensi.tgl;
-    $('#pfj').textContent = cur ? 'Ubah presensi ' + tglP(tgl) : 'Isi presensi ' + tglP(tgl);
+    $('#pfj').textContent = pertemuanIni ? 'Ubah presensi ' + tglP(tgl) : 'Isi presensi ' + tglP(tgl);
     daftar(
         '#pl',
         't-pl',
         k.members.map(m => {
-            const v = (cur && cur.data[m]) || 'H';
+            const v = (pertemuanIni && pertemuanIni.data[m]) || 'H';
             return {
                 id: m,
                 nama: nm(m),
@@ -219,7 +219,7 @@ P.presensi = () => {
                 S: v === 'S',
                 I: v === 'I',
                 A: v === 'A',
-                ket: (cur && cur.ket && cur.ket[m]) || '',
+                ket: (pertemuanIni && pertemuanIni.ket && pertemuanIni.ket[m]) || '',
                 label: 'Kehadiran ' + nm(m),
                 labelKet: 'Keterangan untuk ' + nm(m)
             };
