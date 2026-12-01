@@ -27,7 +27,7 @@ P.rapor = () => {
     // ----- pilihan semester: semester aktif + semester yang punya kelas -----
     const ini = `${db.set.tahun}|${db.set.sem}`, sem = [...new Set([ini, ...db.classes.map(k => `${k.tahun || db.set.tahun}|${k.sem || db.set.sem}`)])].sort().reverse();
     let sv = S.getItem('rs'); if (!sem.includes(sv)) sv = ini;
-    const [T, SM] = sv.split('|'), es = $('#sm');
+    const [T, SM] = sv.split('|'), es = $('#sm'), diSem = k => (k.tahun || db.set.tahun) === T && (k.sem || db.set.sem) === SM;
     es.replaceChildren(...sem.map(x => new Option(`Semester ${x.split('|')[1]} ${x.split('|')[0]}${x === ini ? ' (aktif)' : ''}`, x, false, x === sv)));
     es.onchange = () => { S.setItem('rs', es.value); P.rapor() };
     // ----- siswa yang boleh dilihat -----
@@ -37,7 +37,9 @@ P.rapor = () => {
         const R = db.rombel.filter(r => r.tahun === T && (u.r === 'admin' || r.wali === u.id)), er = $('#rr'); let r = S.getItem('rr'); if (!R.find(x => x.id === r)) r = R[0] && R[0].id;
         er.replaceChildren(...R.map(x => new Option(x.nama, x.id, false, x.id === r))); er.hidden = R.length < 2 && u.r === 'guru'; er.onchange = () => { S.setItem('rr', er.value); S.removeItem('rw'); P.rapor() };
         if (!R.length) return kosong(u.r === 'guru' ? 'Rapor dibuka oleh wali kelas' : 'Belum ada kelas', u.r === 'guru' ? `Anda belum menjadi wali kelas pada tahun ajaran ${T}. Nilai siswa di kelas yang Anda ampu bisa dilihat di menu Laporan.` : `Buat kelas tahun ajaran ${T} di menu Kelas & Wali Kelas, lalu rapor siswanya tampil di sini.`);
-        L = rbl(r).members
+        // Rombel hanya per tahun ajaran, padahal siswa bisa pindah kelas antarsemester: rapor semester lalu memakai anggota mapel rombel itu pada semester tersebut
+        const kr = db.classes.filter(k => k.rombel === r && diSem(k));
+        L = sv !== ini && kr.length ? [...new Set(kr.flatMap(k => k.members))] : rbl(r).members
     }
     const ew = $('#sw'); let sid = S.getItem('rw'); if (!L.includes(sid)) sid = L[0];
     if (ew) { ew.replaceChildren(...L.map(x => new Option(nm(x), x, false, x === sid))); ew.hidden = L.length < 2; ew.onchange = () => { S.setItem('rw', ew.value); P.rapor() } }
@@ -45,8 +47,9 @@ P.rapor = () => {
     $('#rk0').hidden = true; $('#rp').hidden = false; $$('[data-berisi="rp"]').forEach(e => e.hidden = false);
 
     // ----- isi rapor -----
-    const x = db.users.find(y => y.id === sid) || {}, rb = db.rombel.find(r => r.tahun === T && r.members.includes(sid)),
-        K = db.classes.filter(k => k.members.includes(sid) && (k.tahun || db.set.tahun) === T && (k.sem || db.set.sem) === SM).sort((a, b) => a.mapel.localeCompare(b.mapel)),
+    const x = db.users.find(y => y.id === sid) || {}, K = db.classes.filter(k => k.members.includes(sid) && diSem(k)).sort((a, b) => a.mapel.localeCompare(b.mapel)),
+        // kelas diambil dari mapel semester itu (bukan keanggotaan rombel sekarang) agar rapor arsip tidak berganti kelas saat siswa pindah
+        rb = K.map(k => rbl(k.rombel)).find(Boolean) || db.rombel.find(r => r.tahun === T && r.members.includes(sid)),
         N = K.map(k => ({ k, ...nilaiMapel(k, sid) })), ak = N.map(n => n.akhir).filter(n => n != null), c = { H: 0, S: 0, I: 0, A: 0 };
     db.presensi.filter(p => K.some(k => k.id === p.k) && p.data[sid]).forEach(p => c[p.data[sid]]++);
     const tot = c.H + c.S + c.I + c.A, cat = db.catatan.find(z => z.s === sid && z.tahun === T && z.sem === SM), bisaCatat = u.r === 'admin' || !!(rb && rb.wali === u.id);

@@ -56,6 +56,7 @@ P.tugas = () => {
             const o = { judul: $('#mj').value.trim(), jenis: t, src }, mid = old ? old.id : uid('m');
             const simpan = $('button:not([type="button"])', fm);
             if (simpan.disabled) return;
+            pastikanTerbaru();// sebelum berkas lama di IndexedDB ditimpa
             simpan.disabled = true;
             try { if (f && t === 'berkas') await fput(mid, f) }
             catch { return flash('Berkas materi gagal disimpan. Coba unggah lagi.') }
@@ -73,7 +74,7 @@ P.tugas = () => {
             // Tenggat baru (atau yang diubah) harus di masa depan; tugas lama yang tenggatnya tidak diubah tetap bisa disunting
             if (new Date(o.tenggat) <= new Date() && (!id || db.tugas.find(t => t.id === id).tenggat !== o.tenggat)) return flash('Tenggat harus setelah waktu sekarang.');
             if (f) { if (!okF(f)) return flash('Format atau ukuran lampiran tidak valid (' + FMT.teks + ').'); o.file = f.name }
-            const tid = id || uid('t'); if (f) fput(tid, f);
+            pastikanTerbaru(); const tid = id || uid('t'); if (f) fput(tid, f);
             if (id) Object.assign(db.tugas.find(t => t.id === id), o); else { db.tugas.push({ id: tid, k: s.c, ...o }); db.classes.find(k => k.id === s.c).members.forEach(m => notify(m, 'Tugas baru: ' + o.judul, 'tugas', s.c)) } save(); P.tugas(); flash('Tugas disimpan' + (id ? '.' : ' dan notifikasi dikirim ke siswa.'), 1)
         };
         $$('[data-e]').forEach(b => b.onclick = () => { const t = db.tugas.find(x => x.id === b.dataset.e); bukaModal($('#f'), 1); $('#id').value = t.id; $('#j').value = t.judul; $('#ds').value = t.desk; $('#tg').value = t.tenggat; $('#mx').value = t.max; $('#tz span').textContent = t.file || '' });
@@ -88,7 +89,7 @@ P.tugas = () => {
         $('#ufj').textContent = (lama ? 'Kumpulkan ulang: ' : 'Kumpulkan: ') + t.judul; uf.hidden = false; dzBind($('#dz')); uf.scrollIntoView({ block: 'nearest' }); $('#jt').focus();
         $('#ufx').onclick = () => uf.hidden = true;
         uf.onsubmit = async e => {
-            e.preventDefault();
+            e.preventDefault(); pastikanTerbaru();// "lama" dibaca saat formulir dibuka; guru bisa sudah menilainya dari tab lain
             const now = new Date(), alasan = alasanKunciJawaban(t, lama, now.getTime());
             if (alasan) return flash(alasan);
             const f = $('#fl').files[0], teks = $('#jt').value.trim(), link = $('#jl').value.trim();
