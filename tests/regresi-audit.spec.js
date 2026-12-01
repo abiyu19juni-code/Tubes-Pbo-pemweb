@@ -509,7 +509,71 @@ test('jadwal pengganti dengan jam yang sama membuka presensi yang sudah tersimpa
     await expect(ortu.locator('#rp dd[data-teks=A]')).toHaveText('1 kali');
 });
 
-test.describe('tanggal lokal Laporan', () => {
+test('impor menolak jam terbalik serta bentrok rombel dan guru dalam satu semester', async ({ page }) => {
+    await isi(page, {
+        users: [...guru, ...siswa],
+        rombel: [rombel('r1', 'XI A', ['s1'], 'g1'), rombel('r2', 'XI B', ['s2'], 'g2')],
+        classes: [
+            mapel('k1', 'XI A', 'Matematika', 'g1', ['s1'], 'r1'),
+            mapel('k2', 'XI B', 'Fisika', 'g1', ['s2'], 'r2'),
+            mapel('k3', 'XI A', 'Kimia', 'g2', ['s1'], 'r1'),
+            mapel('k4', 'XI A', 'Matematika Genap', 'g1', ['s1'], 'r1', 'Genap')
+        ],
+        jadwal: [jadwal('j1', 'k1', 'r1')]
+    });
+    await masuk(page);
+    await page.goto('/data.html');
+    const cadangan = await unduhCadangan(page);
+    for (const [slot, pesan] of [
+        [jadwal('j2', 'k1', 'r1', '11:00', '10:00'), 'Jam selesai harus setelah jam mulai'],
+        [jadwal('j2', 'k2', 'r2', '07:30', '08:30'), 'Jadwal bentrok untuk guru yang sama'],
+        [jadwal('j2', 'k3', 'r1', '07:30', '08:30'), 'Jadwal bentrok untuk rombel yang sama']
+    ]) {
+        await imporCadangan(page, { ...cadangan, data: { ...cadangan.data, jadwal: [...cadangan.data.jadwal, slot] } });
+        await expect(page.getByRole('alert')).toContainText(pesan);
+        await page.reload();
+        expect(JSON.parse(await page.locator('#js').inputValue()).jadwal).toEqual(cadangan.data.jadwal);
+    }
+
+    cadangan.data.jadwal.push(jadwal('j2', 'k4', 'r1'), jadwal('j3', 'k2', 'r2', '08:00', '09:00'));
+    await imporCadangan(page, cadangan);
+    await expect(page.getByRole('status')).toContainText('Data disimpan');
+    expect(JSON.parse(await page.locator('#js').inputValue()).jadwal).toEqual(cadangan.data.jadwal);
+});
+
+test('beranda orang tua menampilkan nilai yang baru diberikan untuk jawaban paling lama', async ({ page, context }) => {
+    const tugas = Array.from({ length: 6 }, (_, i) => ({
+        id: 't' + i, k: 'k1', judul: i ? 'Latihan ' + i : 'Tugas yang baru dinilai', tenggat: waktu, max: 100
+    }));
+    await isi(page, {
+        users: [...guru, ...siswa, { ...orangTua, anak: ['s1'] }],
+        classes: [mapel('k1', 'XI A', 'Matematika', 'g1', ['s1'])],
+        tugas,
+        kumpul: tugas.map((t, i) => ({
+            id: 'p' + i,
+            t: t.id,
+            s: 's1',
+            waktu: new Date(Date.parse(waktu) - 86_400_000 * (6 - i)).toISOString(),
+            ...(i ? { st: 'sudah dinilai', nilai: 70 + i } : { st: 'terkumpul' })
+        }))
+    });
+    await masuk(page, 'g1');
+    await page.goto('/penilaian.html');
+    await page.locator('#ts').selectOption('t0');
+    await page.locator('[data-n=p0]').fill('95');
+    await page.locator('[data-s=p0]').click();
+    await expect(page.getByRole('status')).toContainText('Nilai Dina disimpan');
+
+    const ortu = await context.newPage();
+    await masuk(ortu, 'o1');
+    const nilai = ortu.locator('#o-nilai > *');
+    await expect(nilai).toHaveCount(5);
+    await expect(nilai.first()).toContainText('Tugas yang baru dinilai');
+    await expect(nilai.first()).toContainText('95');
+    await expect(nilai.nth(1)).toContainText('Latihan 5');
+});
+
+test.describe('waktu lokal tugas, kuis, dan Laporan', () => {
     test.use({ timezoneId: 'Asia/Jakarta' });
 
     test('tenggat ISO mengikuti tanggal yang ditampilkan di laporan dan CSV', async ({ page, context }) => {
@@ -537,6 +601,47 @@ test.describe('tanggal lokal Laporan', () => {
         await ortu.locator('#ld').fill('2026-11-01');
         await ortu.locator('#ls').fill('2026-11-01');
         await expect(baris).toHaveCount(0);
+    });
+
+    test('waktu impor terisi di editor dan tetap sama saat judul tugas atau kuis diubah', async ({ page, context }) => {
+        const buka = '2026-11-01T22:00:45+08:00',
+            tutup = '2026-11-01T18:00:15.123Z';
+        await isi(page, {
+            users: [...guru, ...siswa],
+            classes: [mapel('k1', 'XI A', 'Matematika', 'g1', ['s1'])],
+            tugas: [{ id: 't1', k: 'k1', judul: 'Tugas lama', desk: 'Deskripsi', tenggat: tutup, max: 100 }],
+            kuis: [
+                { id: 'q1', k: 'k1', judul: 'Kuis lama', buka, tutup, durasi: 30,
+                    soal: [{ q: 'Dua tambah dua?', o: ['2', '3', '4', '5'], a: 2 }] }
+            ]
+        });
+        await masuk(page);
+        await page.goto('/data.html');
+        await imporCadangan(page, await unduhCadangan(page));
+        await expect(page.getByRole('status')).toContainText('Data disimpan');
+
+        const pengampu = await context.newPage();
+        await pengampu.clock.setFixedTime(new Date('2026-12-01T03:00:00Z'));
+        await masuk(pengampu, 'g1');
+        await pengampu.goto('/tugas.html');
+        await pengampu.locator('[data-e=t1]').click();
+        await expect(pengampu.locator('#tg')).toHaveValue('2026-11-02T01:00');
+        await pengampu.locator('#j').fill('Tugas diperbarui');
+        await simpanForm(pengampu);
+        await expect(pengampu.getByRole('status')).toContainText('Tugas disimpan');
+
+        await pengampu.goto('/kuis.html');
+        await pengampu.locator('[data-e=q1]').click();
+        await expect(pengampu.locator('#bk')).toHaveValue('2026-11-01T21:00');
+        await expect(pengampu.locator('#tt')).toHaveValue('2026-11-02T01:00');
+        await pengampu.locator('#j').fill('Kuis diperbarui');
+        await simpanForm(pengampu);
+        await expect(pengampu.getByRole('status')).toContainText('Kuis diperbarui');
+
+        await page.goto('/data.html');
+        const data = (await unduhCadangan(page)).data;
+        expect(data.tugas[0]).toMatchObject({ judul: 'Tugas diperbarui', tenggat: tutup });
+        expect(data.kuis[0]).toMatchObject({ judul: 'Kuis diperbarui', buka, tutup });
     });
 });
 

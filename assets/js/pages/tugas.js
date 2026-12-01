@@ -241,10 +241,17 @@ P.tugas = () => {
             e.preventDefault();
             if (!s.c) return;
             const id = $('#id').value,
+                tugas = db.tugas.find(t => t.id === id),
                 f = $('#tf').files[0],
-                o = { judul: $('#j').value, desk: $('#ds').value, tenggat: $('#tg').value, max: +$('#mx').value };
+                o = {
+                    judul: $('#j').value,
+                    desk: $('#ds').value,
+                    tenggat: waktuDariInput($('#tg').value, tugas?.tenggat),
+                    max: +$('#mx').value
+                };
+            if (id && !tugas) return;
             // Tenggat baru (atau yang diubah) harus di masa depan; tugas lama yang tenggatnya tidak diubah tetap bisa disunting
-            if (new Date(o.tenggat) <= new Date() && (!id || db.tugas.find(t => t.id === id).tenggat !== o.tenggat))
+            if (new Date(o.tenggat) <= new Date() && tugas?.tenggat !== o.tenggat)
                 return sorotKolom($('#tg'), 'Tenggat harus setelah waktu sekarang.');
             // nilai yang sudah diberikan tidak boleh melebihi nilai maksimal baru (rapor memakai nilai/max × 100)
             const nilaiTertinggi = Math.max(
@@ -264,11 +271,7 @@ P.tugas = () => {
             pastikanTerbaru();
             const idTugas = id || uid('t');
             if (f) fput(idTugas, f);
-            if (id)
-                Object.assign(
-                    db.tugas.find(t => t.id === id),
-                    o
-                );
+            if (tugas) Object.assign(tugas, o);
             else {
                 db.tugas.push({ id: idTugas, k: s.c, ...o });
                 db.classes
@@ -287,7 +290,7 @@ P.tugas = () => {
                     $('#id').value = t.id;
                     $('#j').value = t.judul;
                     $('#ds').value = t.desk;
-                    $('#tg').value = t.tenggat;
+                    $('#tg').value = waktuInputLokal(t.tenggat);
                     $('#mx').value = t.max;
                     $('#tz span').textContent = t.file || '';
                 })
