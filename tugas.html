@@ -143,6 +143,7 @@
                     <form id="uf" class="box pfm" data-role="siswa" hidden>
                         <h3 id="ufj"></h3>
                         <p class="mut" style="margin:0">Isi minimal salah satu: berkas, jawaban tertulis, atau tautan (mis. Google Docs, Canva, YouTube).</p>
+                        <p class="mut" style="margin:0">Jawaban yang sudah dikumpulkan hanya bisa diubah sebelum tenggat dan sebelum dinilai.</p>
                         <label class="dz" id="dz">
                             <input type="file" id="fl" class="sr" aria-label="Pilih berkas jawaban" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png">
                             <b>Tarik berkas ke sini</b> atau klik untuk memilih
@@ -169,7 +170,7 @@
             <td>
                 <span data-jika="guru"><button data-attr="data-e:id">Ubah</button> <button class="d" data-attr="data-d:id">Hapus</button></span>
                 <button class="s" data-jika="bisaKom" data-attr="data-km:kid" data-teks="labelKom"></button>
-                <button data-jika="bisaKumpul" data-attr="data-u:id" data-teks="labelKumpul"></button>
+                <button data-jika="bisaKumpul" data-attr="data-u:id; data-batas-ulang:batasUlang" data-teks="labelKumpul"></button>
             </td>
         </tr>
     </template>
