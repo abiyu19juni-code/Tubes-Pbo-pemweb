@@ -48,6 +48,26 @@ const waliPerSemester = (r, sem) => {
 };
 const simpanWaliSemester = (r, sem) => ((r.waliSemester ??= {})[sem] = waliSaatIni(r));
 const pernahWali = (r, id) => r.wali === id || Object.values(r.waliSemester || {}).some(wali => wali?.id === id);
+const anggotaTercatat = (r, sem) => {
+    if (r.anggotaSemester?.[sem]) return r.anggotaSemester[sem];
+    // Data lama menyimpan anggota tiap periode di mata pelajaran yang terhubung.
+    const mapel = db.classes.filter(k => {
+        const [tahun, semester] = periodeMapel(k);
+        return k.rombel === r.id && tahun === r.tahun && semester === sem;
+    });
+    if (mapel.length) return [...new Set(mapel.flatMap(k => k.members))];
+};
+const anggotaPerSemester = (r, sem) => {
+    if (r.tahun === db.set.tahun && sem === db.set.sem) return r.members;
+    const tercatat = anggotaTercatat(r, sem);
+    if (tercatat) return tercatat;
+    const anggotaKelasLain = new Set(
+        db.rombel
+            .filter(lain => lain.id !== r.id && lain.tahun === r.tahun)
+            .flatMap(lain => anggotaTercatat(lain, sem) || [])
+    );
+    return r.members.filter(id => !anggotaKelasLain.has(id));
+};
 // hanya kelas semester aktif: anggota kelas semester lalu dibiarkan apa adanya agar rapor lama tetap utuh
 const syncR = r => db.classes.filter(k => k.rombel === r.id && aktif(k)).forEach(k => (k.members = [...r.members]));
 const rombelDari = s => db.rombel.filter(r => r.members.includes(s) && r.tahun === db.set.tahun);

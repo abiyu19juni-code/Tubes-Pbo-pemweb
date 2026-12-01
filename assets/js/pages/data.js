@@ -96,6 +96,9 @@ const validasiCadangan = o => {
             tingkat: teks,
             tahun,
             members: anggota,
+            anggotaSemester: opsional(
+                x => objek(x) && Object.entries(x).every(([sem, daftar]) => semester(sem) && anggota(daftar))
+            ),
             wali: opsional(x => x === '' || id(x)),
             waliSemester: opsional(
                 x =>
@@ -186,7 +189,8 @@ const validasiCadangan = o => {
             return `Periksa kumpul[${i}] dan kumpul[${jawabanPerTugas.get(pasangan)}]. Satu siswa hanya boleh memiliki satu jawaban untuk tugas yang sama.`;
         jawabanPerTugas.set(pasangan, i);
     }
-    const kuis = new Map(o.kuis.map(x => [x.id, x.soal.length]));
+    const kuis = new Map(o.kuis.map(x => [x.id, x.soal.length])),
+        percobaanPerKuis = new Map();
     for (const [i, jawaban] of o.kuisJ.entries()) {
         const n = kuis.get(jawaban.q);
         if (
@@ -197,6 +201,10 @@ const validasiCadangan = o => {
             jawaban.urut.some(urutan => urutan >= n)
         )
             return 'Periksa kuisJ[' + i + ']. Jawaban dan urutan harus cocok dengan soal kuis.';
+        const pasangan = jawaban.q + '|' + jawaban.s;
+        if (percobaanPerKuis.has(pasangan))
+            return `Periksa kuisJ[${i}] dan kuisJ[${percobaanPerKuis.get(pasangan)}]. Satu siswa hanya boleh memiliki satu percobaan untuk kuis yang sama.`;
+        percobaanPerKuis.set(pasangan, i);
     }
     o.users.filter(x => x.r === 'ortu').forEach(x => (x.anak ??= []));
     return '';
@@ -373,9 +381,14 @@ P.data = () => {
             k.sem ||= db.set.sem;
         }
         for (const r of db.rombel) {
-            if (r.tahun === db.set.tahun) simpanWaliSemester(r, db.set.sem);
-            if (r.tahun === o.tahun && r.waliSemester && Object.hasOwn(r.waliSemester, o.sem))
-                r.wali = r.waliSemester[o.sem]?.id || '';
+            if (r.tahun === db.set.tahun) {
+                simpanWaliSemester(r, db.set.sem);
+                (r.anggotaSemester ??= {})[db.set.sem] = [...r.members];
+            }
+            if (r.tahun === o.tahun) {
+                r.members = [...anggotaPerSemester(r, o.sem)];
+                if (r.waliSemester && Object.hasOwn(r.waliSemester, o.sem)) r.wali = r.waliSemester[o.sem]?.id || '';
+            }
         }
         db.set = o;
         save();
