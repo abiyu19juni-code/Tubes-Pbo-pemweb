@@ -23,10 +23,12 @@ const bacaCSV = t => {
 // shortcut: password acak dibuat di browser; backend nanti wajib menyimpan hash-nya, bukan teks asli
 const sandi = () => Math.random().toString(36).slice(2, 6) + (1000 + Math.floor(Math.random() * 9000));
 const hapusAkun = x => {
-    db.users = db.users.filter(y => y.id !== x.id); fdel('av:' + x.id); db.users.forEach(o => { if (o.anak) o.anak = o.anak.filter(a => a !== x.id) });
+    const berkas = ['av:' + x.id, ...db.kumpul.filter(k => k.s === x.id && k.file).map(kunciBerkasJawaban)];
+    db.users = db.users.filter(y => y.id !== x.id); db.users.forEach(o => { if (o.anak) o.anak = o.anak.filter(a => a !== x.id) });
     db.rombel.forEach(r => { if (r.members.includes(x.id)) { r.members = r.members.filter(m => m !== x.id); syncR(r) } if (r.wali === x.id) r.wali = '' });
     db.classes.forEach(k => k.members = k.members.filter(m => m !== x.id)); db.materi.forEach(m => { m.done = m.done.filter(s => s !== x.id); if (m.lihat) m.lihat = m.lihat.filter(s => s !== x.id) });
-    db.kumpul.filter(k => k.s === x.id).forEach(k => fdel(k.id)); db.kumpul = db.kumpul.filter(k => k.s !== x.id); db.kuisJ = db.kuisJ.filter(j => j.s !== x.id); db.catatan = db.catatan.filter(c => c.s !== x.id); db.notif = db.notif.filter(n => n.to !== x.id)
+    db.kumpul = db.kumpul.filter(k => k.s !== x.id); db.kuisJ = db.kuisJ.filter(j => j.s !== x.id); db.catatan = db.catatan.filter(c => c.s !== x.id); db.notif = db.notif.filter(n => n.to !== x.id);
+    return berkas
 };
 P.pengguna = () => {
     tutupModal(); const L = db.users, R = db.rombel.filter(r => r.tahun === db.set.tahun), lain = db.classes.filter(k => aktif(k) && !k.rombel), q = $('#cari').value.trim().toLowerCase(), fr = $('#fr').value;
@@ -53,7 +55,8 @@ P.pengguna = () => {
         const x = L.find(y => y.id === b.dataset.d), nk = db.classes.filter(k => k.guru === x.id).length, yt = x.r === 'siswa' ? L.filter(o => o.r === 'ortu' && (o.anak || []).length === 1 && o.anak[0] === x.id) : [];
         if (nk) return flash(`${x.n} masih mengampu ${nk} kelas. Ganti guru pengampu atau hapus kelasnya dulu di menu Kelas.`);
         if (!await tanya(`Hapus akun ${x.n} (${ROLE[x.r]})?${x.r === 'siswa' ? ' Keanggotaan kelas dan mata pelajaran, progres materi, jawaban tugas, dan skor kuisnya ikut terhapus.' : ''}${yt.length ? ` Akun orang tua ${yt.map(o => o.n).join(', ')} tidak akan terhubung ke siswa mana pun.` : ''} Tindakan ini tidak bisa dibatalkan.`)) return;
-        hapusAkun(x); save(); P.pengguna(); flash(`Akun ${x.n} dihapus.`, 1)
+        const berkas = hapusAkun(x);
+        save(); berkas.forEach(fdel); P.pengguna(); flash(`Akun ${x.n} dihapus.`, 1)
     });
 
     // Form tambah / ubah
