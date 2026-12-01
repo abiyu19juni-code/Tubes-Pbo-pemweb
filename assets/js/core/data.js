@@ -112,6 +112,7 @@ const db = JSON.parse(dbTersimpan || 'null') || empty();
 } // data lama belum punya daftar fitur baru (pengumuman, rombel, kuis, presensi, dst.)
 // Mata pelajaran milik semester aktif. Kelas lama tanpa tahun/semester dianggap aktif.
 const aktif = k => (k.tahun || db.set.tahun) === db.set.tahun && (k.sem || db.set.sem) === db.set.sem;
+const nilaiKuisTerlihat = q => q.tampilkanNilai !== false; // kuis lama menampilkan nilai
 // Tiap tab memegang salinan data sendiri. Bila tab lain sudah menyimpan perubahan, salinan ini basi: menyimpannya akan
 // menghapus perubahan tab lain (mis. nilai dari guru). Jadi penyimpanan dibatalkan, halaman dimuat ulang dengan data terbaru.
 // shortcut: seluruh data ditolak, bukan digabung per baris; backend nanti wajib memeriksa versi data di server

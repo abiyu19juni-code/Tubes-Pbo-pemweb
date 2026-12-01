@@ -94,6 +94,22 @@
 .kzf {
     width: min(760px, 96vw);
 }
+.kzf > h2,
+.kzf > p {
+    margin: 0;
+}
+.kzf-isian {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+.kzf-hasil legend {
+    padding-inline: 4px;
+    font-weight: 600;
+}
 .kzw {
     display: flex;
     flex-wrap: wrap;
@@ -114,7 +130,8 @@
     flex-direction: column;
     gap: 10px;
 }
-.soal {
+.soal,
+.kzf-hasil {
     border: 1px solid var(--b);
     border-radius: 10px;
     padding: 10px 12px;
