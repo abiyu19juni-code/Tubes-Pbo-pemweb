@@ -47,7 +47,7 @@ P.dashboard = () => {
                 lanjut: nmat ? nmat.k : null, dekat: nxt ? nxt.tenggat : null, dekatJudul: nxt ? nxt.judul : 'Tidak ada tugas menunggu', dekatInfo: nxt ? [mp(kls(nxt.k).mapel), ' · ' + d(nxt.tenggat)] : 'Tugas baru dari guru akan muncul di sini.',
                 rataInfo: `Rata-rata ${avg(nl)} dari ${nl.length} tugas yang sudah dinilai`, nTugas: TG.length + ' tugas', adaTugas: TG.length > 0
             });
-            daftar('#s-tugas', 't-stugas', blm.slice(0, 4).map(t => ({ judul: t.judul, mapel: mp(kls(t.k).mapel), tenggat: tgl(t), kelas: t.k })));
+            daftar('#s-tugas', 't-stugas', blm.slice(0, 4).map(t => ({ judul: t.judul, mapel: mp(kls(t.k).mapel), tenggat: tgl(t), link: 'tugas.html#item=' + encodeURIComponent(t.id) })));
             daftar('#s-nilai', 't-bar', nl.slice(-6).map(x => ({ label: TG.find(t => t.id === x.t).judul, nilai: n100(x), gaya: `height:${n100(x)}%` })));
             // status tiap tugas: sudah dinilai, menunggu nilai, belum dikumpulkan (tenggat belum lewat), terlewat (lewat tenggat tanpa jawaban)
             komp('s', [['Sudah dinilai', nl.length, 'var(--ok)'], ['Menunggu dinilai', sb.length - nl.length, 'var(--br)'], ['Belum dikumpulkan', blm.filter(t => !lewat(t)).length, 'var(--gold)'], ['Terlewat', blm.filter(lewat).length, 'var(--bad)']]);

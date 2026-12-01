@@ -81,7 +81,8 @@ const tag = (teks, jenis) => pola('t-tag', { teks, kls: 'tag' + (jenis ? ' ' + j
 const stat = x => tag(x || 'belum dikumpulkan', x === 'sudah dinilai' ? 'dinilai' : x);
 // Terlambat dihitung dari waktu kumpul vs tenggat, bukan dari st, supaya tetap tercatat setelah jawaban dinilai
 const telat = x => { const t = db.tugas.find(y => y.id === x.t); return !!t && new Date(x.waktu) > new Date(t.tenggat) };
-const statK = x => x && x.st === 'sudah dinilai' && telat(x) ? [stat(x.st), ' ', tag('terlambat', 'terlambat')] : stat(x && x.st);
+const statK = x => x?.st === 'terlambat' ? tag('terkumpul terlambat', 'terlambat')
+    : x?.st === 'sudah dinilai' && telat(x) ? [stat(x.st), ' ', tag('terlambat', 'terlambat')] : stat(x?.st);
 // Status tugas t bagi satu siswa (x = jawabannya bila ada): tanpa jawaban dan tenggat sudah lewat = terlewat. Dipakai semua halaman agar sama.
 const stT = (t, x) => x ? statK(x) : new Date(t.tenggat) < new Date() ? tag('terlewat', 'terlambat') : stat();
 // Nilai jawaban tugas pada skala 0-100 (tugas bisa bernilai maks 50, dst.) agar rata-rata dan KKM adil
