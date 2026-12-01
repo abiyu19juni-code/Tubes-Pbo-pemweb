@@ -8,7 +8,7 @@ const kelasQ = q => db.classes.find(k => k.id === q.k) || { mapel: '-', nama: '-
 const batas = (q, j) => Math.min(new Date(j.mulai).getTime() + q.durasi * 6e4, new Date(q.tutup).getTime());
 const benarQ = (q, j) => q.soal.filter((s, i) => j.jawab[i] === s.a).length;
 const akhiri = (q, j) => { j.selesai = new Date(Math.min(Date.now(), batas(q, j))).toISOString(); j.skor = Math.round(benarQ(q, j) / q.soal.length * 100) };
-const stQ = (q, j, now) => j && j.selesai ? 'selesai' : now < new Date(q.buka) ? 'belum dibuka' : now > new Date(q.tutup) || (j && now >= batas(q, j)) ? (j ? 'selesai' : 'terlewat') : j ? 'sedang dikerjakan' : 'tersedia';
+const stQ = (q, j, now) => j && j.selesai ? 'selesai' : now < new Date(q.buka) ? 'belum dibuka' : now >= new Date(q.tutup) || (j && now >= batas(q, j)) ? (j ? 'selesai' : 'terlewat') : j ? 'sedang dikerjakan' : 'tersedia';
 const TAGQ = { selesai: 'dinilai', 'belum dibuka': 'terlambat-soft', terlewat: 'terlambat', 'sedang dikerjakan': 'terkumpul', tersedia: '' };
 // kuis yang waktunya habis saat siswa meninggalkan halaman ditutup dengan jawaban terakhir yang tersimpan
 const tutupBasi = () => { const u = me(); let ub = 0; db.kuisJ.filter(j => j.s === u.id && !j.selesai).forEach(j => { const q = db.kuis.find(x => x.id === j.q); if (q && Date.now() >= batas(q, j)) { akhiri(q, j); ub = 1 } }); if (ub) save() };
@@ -27,7 +27,16 @@ const kerjakanKuis = async (qid, segar) => {
     const u = me(), q = db.kuis.find(x => x.id === qid); let j = db.kuisJ.find(x => x.q === qid && x.s === u.id);
     if (!q) return; if (j && j.selesai) return hasilKuis(qid, segar);
     if (!j) {
+        const masihBisaMulai = () => {
+            const status = stQ(q, null, new Date());
+            if (status === 'tersedia') return true;
+            if (segar) segar();
+            flash(status === 'terlewat' ? 'Kuis sudah ditutup. Percobaan tidak dimulai.' : 'Kuis belum dibuka.');
+            return false
+        };
+        if (!masihBisaMulai()) return;
         if (!await tanya(`Mulai kuis "${q.judul}"? Anda punya ${q.durasi} menit sejak sekarang (paling lambat ${d(q.tutup)}). Waktu tetap berjalan walau halaman ditutup.`)) return;
+        if (!masihBisaMulai()) return;
         const urut = q.soal.map((_, i) => i); if (q.acak) for (let i = urut.length - 1; i > 0; i--) { const r = Math.floor(Math.random() * (i + 1));[urut[i], urut[r]] = [urut[r], urut[i]] }
         db.kuisJ.push(j = { id: uid('j'), q: q.id, s: u.id, mulai: new Date().toISOString(), selesai: null, jawab: q.soal.map(() => null), urut, skor: null }); save()
     }
@@ -46,11 +55,12 @@ const kerjakanKuis = async (qid, segar) => {
     const tutup = () => { clearInterval(window._kz); onbeforeunload = null; lepas(); L.tutup(); if (segar) segar() };
     const kumpul = async otomatis => {
         if (!otomatis) { const sisa = j.jawab.filter(x => x == null).length; if (!await tanya(sisa ? `Kumpulkan sekarang? Masih ada ${sisa} soal yang belum dijawab.` : 'Kumpulkan jawaban sekarang? Jawaban tidak bisa diubah lagi.')) return }
+        if (j.selesai) return;
         akhiri(q, j); save(); tutup(); flash(otomatis ? `Waktu habis, jawaban terkumpul otomatis. Skor Anda: ${j.skor}` : `Jawaban terkumpul. Skor Anda: ${j.skor}`, 1); hasilKuis(qid, segar)
     };
     keluar.onclick = async () => { if (await tanya('Keluar dari kuis? Waktu tetap berjalan. Jawaban yang sudah dipilih tersimpan dan Anda bisa melanjutkan sebelum waktu habis.')) tutup() };
     const lepas = trap(L.o, () => keluar.click()), akhir = batas(q, j), tick = () => {
-        const s = Math.max(0, Math.round((akhir - Date.now()) / 1000)); tm.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+        const s = Math.max(0, Math.ceil((akhir - Date.now()) / 1000)); tm.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
         timer.classList.toggle('mepet', s <= 60); if (!s) { clearInterval(window._kz); kumpul(true) }
     };
     clearInterval(window._kz); window._kz = setInterval(tick, 1000); tick(); f.onsubmit = e => { e.preventDefault(); kumpul() };

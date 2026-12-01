@@ -20,13 +20,22 @@ const slotData = (j, u) => {
 const kids = () => { const u = me(); return u.r === 'siswa' ? [u.id] : u.r === 'ortu' ? u.anak : [] };
 // Pengumuman sekolah yang boleh dibaca pengguna ini (terbaru dulu): admin melihat semuanya, role lain hanya yang ditujukan ke "semua" atau ke role-nya
 const umum = () => { const r = me().r; return db.pengumuman.filter(p => r === 'admin' || p.untuk === 'semua' || p.untuk === r).sort((a, b) => b.t.localeCompare(a.t)) };
-// ke = halaman tujuan saat notifikasi diklik, k = kelas yang dibuka di halaman itu
-const notify = (to, pesan, ke, k) => db.notif.push({ id: uid('n'), to, pesan, ke, k, baca: false, t: new Date().toISOString() });
+// ke = halaman tujuan, k = kelas, anak = siswa pada notifikasi presensi orang tua
+const notify = (to, pesan, ke, k, anak) => db.notif.push({ id: uid('n'), to, pesan, ke, k, anak, baca: false, t: new Date().toISOString() });
 // Notifikasi lama belum punya ke/k: tujuan ditebak dari isi pesan. Halaman yang tidak boleh dibuka role ini diganti Beranda.
 const nBuka = id => {
     // halaman Pengumuman Sekolah sudah digabung ke Pengumuman & Forum
     const x = db.notif.find(n => n.id === id), p = x.pesan, ke = x.ke === 'pengumuman' ? 'forum' : x.ke || (/^(Tugas baru|Tenggat dekat)/.test(p) ? 'tugas' : /nilai/i.test(p) ? 'riwayat' : /Pengumuman|membalas/.test(p) ? 'forum' : 'dashboard'),
-    k = x.k || (db.tugas.find(t => p.includes(t.judul)) || db.forum.find(f => p.includes(f.judul)) || {}).k; x.baca = true; save(); if (k) sessionStorage.setItem('k', k); location.href = (MENU[ke][1].includes(me().r) ? ke : 'dashboard') + '.html'
+    k = x.k || (db.tugas.find(t => p.includes(t.judul)) || db.forum.find(f => p.includes(f.judul)) || {}).k;
+    const u = me(), tujuan = MENU[ke][1].includes(u.r) ? ke : 'dashboard';
+    let hash = '';
+    if (tujuan === 'presensi' && u.r === 'ortu') {
+        const anak = u.anak || [];
+        // Notifikasi lama hanya memuat nama anak. Gunakan nama bila cukup untuk memilih satu anak.
+        const cocok = anak.filter(id => x.anak ? id === x.anak : p.startsWith(nm(id) + ' tercatat alpa ('));
+        if (cocok.length === 1) hash = '#anak=' + encodeURIComponent(cocok[0])
+    }
+    x.baca = true; save(); if (k) sessionStorage.setItem('k', k); location.href = tujuan + '.html' + hash
 },
     nBind = () => $$('[data-nb]').forEach(a => a.onclick = e => { e.preventDefault(); nBuka(a.dataset.nb) });
 // Pemilih kelas: <select id="ks"> di HTML diisi kelas milik pengguna; mengembalikan id kelas terpilih di .c
