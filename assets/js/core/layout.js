@@ -40,6 +40,28 @@ const cariRombel = id => db.rombel.find(r => r.id === id);
 // hanya kelas semester aktif: anggota kelas semester lalu dibiarkan apa adanya agar rapor lama tetap utuh
 const syncR = r => db.classes.filter(k => k.rombel === r.id && aktif(k)).forEach(k => (k.members = [...r.members]));
 const rombelDari = s => db.rombel.filter(r => r.members.includes(s) && r.tahun === db.set.tahun);
+const mapelUntukRombel = (k, r) =>
+    k.rombel
+        ? k.rombel === r.id
+        : k.nama.trim().toLowerCase() === r.nama.toLowerCase() || k.members.some(m => r.members.includes(m));
+const rombelJadwal = (j, k) => k.rombel || j.r;
+const periodeMapel = k => [k.tahun || db.set.tahun, k.sem || db.set.sem];
+const bentrokJadwal = (slot, mapel, daftarMapel) => {
+    const [tahun, sem] = periodeMapel(mapel),
+        rombel = rombelJadwal(slot, mapel);
+    let bentrokGuru;
+    for (const lain of db.jadwal) {
+        if (lain.id === slot.id || lain.hari !== slot.hari || lain.mulai >= slot.selesai || lain.selesai <= slot.mulai)
+            continue;
+        const k = daftarMapel.get(lain.k);
+        if (!k) continue;
+        const [tahunLain, semLain] = periodeMapel(k);
+        if (tahun !== tahunLain || sem !== semLain) continue;
+        if (rombelJadwal(lain, k) === rombel) return { slot: lain, mapel: k, sekelas: true };
+        if (k.guru === mapel.guru) bentrokGuru ||= { slot: lain, mapel: k, sekelas: false };
+    }
+    return bentrokGuru;
+};
 // Jadwal: jam pelajaran dari mata pelajaran pengguna ini (halaman Jadwal dan Beranda) -> pola #t-slot
 const jadwalKu = () => {
     const ks = mapelSaya().map(k => k.id);
@@ -71,9 +93,9 @@ const umum = () => {
         .filter(p => r === 'admin' || p.untuk === 'semua' || p.untuk === r)
         .sort((a, b) => b.t.localeCompare(a.t));
 };
-// ke = halaman tujuan, k = kelas, anak = siswa pada notifikasi presensi orang tua
-const notify = (to, pesan, ke, k, anak) =>
-    db.notif.push({ id: uid('n'), to, pesan, ke, k, anak, baca: false, t: new Date().toISOString() });
+// ke = halaman tujuan, k = kelas, anak dan pertemuan dipakai notifikasi presensi orang tua
+const notify = (to, pesan, ke, k, anak, pertemuan) =>
+    db.notif.push({ id: uid('n'), to, pesan, ke, k, anak, pertemuan, baca: false, t: new Date().toISOString() });
 // Notifikasi lama belum punya ke/k: tujuan ditebak dari isi pesan. Halaman yang tidak boleh dibuka role ini diganti Beranda.
 const nBuka = id => {
         // halaman Pengumuman Sekolah sudah digabung ke Pengumuman & Forum
@@ -98,7 +120,12 @@ const nBuka = id => {
             const anak = u.anak || [];
             // Notifikasi lama hanya memuat nama anak. Gunakan nama bila cukup untuk memilih satu anak.
             const cocok = anak.filter(id => (x.anak ? id === x.anak : p.startsWith(nm(id) + ' tercatat alpa (')));
-            if (cocok.length === 1) hash = '#anak=' + encodeURIComponent(cocok[0]);
+            if (cocok.length === 1) {
+                const tujuanPresensi = new URLSearchParams({ anak: cocok[0] });
+                if (k) tujuanPresensi.set('mapel', k);
+                if (x.pertemuan) tujuanPresensi.set('pertemuan', x.pertemuan);
+                hash = '#' + tujuanPresensi;
+            }
         }
         x.baca = true;
         save();

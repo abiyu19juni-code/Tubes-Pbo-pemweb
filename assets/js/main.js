@@ -1,5 +1,11 @@
 /* Titik masuk: cek login dan hak akses (RBAC), lalu tampilkan halaman. Dimuat paling akhir. */
 /* Guard akses (RBAC) lalu render */
+const hapusSesiLama = () => {
+    if (!sessionStorage.getItem('me')) return;
+    sessionStorage.clear();
+    sessionStorage.setItem('msg', 'Akun ini sudah dihapus. Silakan masuk dengan akun lain.');
+};
+if (!me()) hapusSesiLama();
 if (PAGE === 'login') {
     if (me()) location.replace(home(me().r));
     else P.login();
@@ -26,7 +32,22 @@ if (PAGE === 'login') {
         }
     }
 }
-// Tombol Back setelah logout tidak boleh menampilkan halaman dari cache
+const cekSesiTab = () => {
+    if (PAGE === 'login') return;
+    const akun = me(),
+        terkini = JSON.parse(localStorage.getItem(K) || 'null') || empty(),
+        profil = akun && terkini.users.find(x => x.id === akun.id);
+    if (!profil) {
+        hapusSesiLama();
+        location.replace('index.html');
+    } else if (profil.r !== akun.r || JSON.stringify(profil.anak) !== JSON.stringify(akun.anak)) {
+        location.reload();
+    }
+};
+addEventListener('storage', e => {
+    if (e.storageArea === localStorage && (e.key === K || e.key === null)) cekSesiTab();
+});
+// Tombol Back setelah logout tidak boleh menampilkan halaman dari cache.
 addEventListener('pageshow', e => {
-    if (e.persisted && PAGE !== 'login' && !me()) location.replace('index.html');
+    if (e.persisted) cekSesiTab();
 });
