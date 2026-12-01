@@ -121,14 +121,12 @@ P.laporan = () => {
     set('ls', 'ls');
     set('lsw', 'lsw');
     $('#pdf').onclick = () => print();
-    $('#csv').onclick = () => {
-        const t = [head, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n'),
-            a = document.createElement('a');
-        a.href = URL.createObjectURL(new Blob([t], { type: 'text/csv' }));
-        a.download = `laporan-${mode}-${nama}${dr || sp ? `-${dr || 'awal'}_${sp || 'akhir'}` : ''}.csv`.replace(
-            /[^\w.-]+/g,
-            '_'
+    $('#csv').onclick = () =>
+        unduh(
+            `laporan-${mode}-${nama}${dr || sp ? `-${dr || 'awal'}_${sp || 'akhir'}` : ''}.csv`.replace(
+                /[^\w.-]+/g,
+                '_'
+            ),
+            csv([head, ...rows])
         );
-        a.click();
-    };
 };

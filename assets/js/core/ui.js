@@ -89,7 +89,9 @@ const isi = (root, d = {}, salinan) => {
         bagi(e.dataset.attr, (a, k) => {
             if (!ada(k)) return;
             const v = d[k];
-            v == null || v === false ? e.removeAttribute(a) : e.setAttribute(a, v === true ? '' : v);
+            // tautan dari data pengguna/impor JSON tidak boleh menjalankan skrip (javascript:, data:, vbscript:)
+            const bahaya = /^(href|src|action|formaction)$/i.test(a) && /^\s*(javascript|data|vbscript):/i.test(v);
+            v == null || v === false || bahaya ? e.removeAttribute(a) : e.setAttribute(a, v === true ? '' : v);
         })
     );
     $$('[data-kelas]', root).forEach(e =>
@@ -365,7 +367,12 @@ const unduh = (nama, isi, tipe = 'text/csv') => {
     a.download = nama;
     a.click();
 };
-const csv = rows => rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+// Sel yang diawali = + - @ dijalankan Excel/Sheets sebagai rumus (CSV injection): beri awalan ' kecuali angka biasa
+const selAman = v => {
+    const s = String(v ?? '');
+    return /^[=+\-@\t\r]/.test(s) && !/^-?\d+([.,]\d+)?$/.test(s) ? "'" + s : s;
+};
+const csv = rows => rows.map(r => r.map(v => `"${selAman(v).replace(/"/g, '""')}"`).join(',')).join('\n');
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 // Siswa harus membuka materi dulu sebelum bisa menandainya selesai, agar progres belajar bermakna
 const lihatM = (id, segar) => {

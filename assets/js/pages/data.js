@@ -20,8 +20,12 @@ const okDB = o =>
     !!o &&
     typeof o === 'object' &&
     (BARU.forEach(k => (o[k] ??= [])), (o.set ??= semIni()), true) &&
-    KEYS.every(k => Array.isArray(o[k])) &&
-    o.users.some(x => x && x.r === 'admin' && x.u && x.p);
+    KEYS.every(k => Array.isArray(o[k]) && o[k].every(x => x && typeof x === 'object' && !Array.isArray(x))) &&
+    // tiap akun wajib punya id, username, password, dan peran yang dikenal agar login & menu tidak rusak
+    o.users.every(
+        x => [x.id, x.u, x.p].every(s => typeof s === 'string' && s) && ['admin', 'guru', 'siswa', 'ortu'].includes(x.r)
+    ) &&
+    o.users.some(x => x.r === 'admin');
 const fclr = () =>
     bukaPenyimpananBerkas()
         .then(d => d.transaction('f', 'readwrite').objectStore('f').clear())
