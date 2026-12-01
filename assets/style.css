@@ -1143,7 +1143,7 @@ aside {
 /* minimalis bersih + warna per mapel */
 :root {
     --sh: #fff;
-    --ok: #15803d;
+    --ok: #166534;
     --okb: #e7f6ec;
     --bad: #b91c1c;
     --badb: #fdecec;
@@ -1170,7 +1170,7 @@ body {
 .mp,
 .kc {
     --c1: hsl(var(--h) 85% 94%);
-    --c2: hsl(var(--h) 60% 28%);
+    --c2: hsl(var(--h) 60% 24%);
     --c3: hsl(var(--h) 62% 46%);
 }
 
@@ -1991,7 +1991,7 @@ body.auth .login {
 
 .login > small:last-child {
     font-size: 12px;
-    color: #a3a3a3;
+    color: var(--m);
     line-height: 1.5;
 }
 
@@ -2327,7 +2327,7 @@ button:not(#eye):active,
     --bg: #f7f7f8;
     --b: #eaeaec;
     --t: #18181b;
-    --m: #71717a;
+    --m: #63636b;
     --hv: #f4f4f5;
     --ac2: #f4f4f5;
     --br: #4f46e5;
@@ -5441,4 +5441,37 @@ body.kzbuka {
 #hb:disabled {
     opacity: 0.55;
     cursor: not-allowed;
+}
+
+/* ---------- Aksesibilitas (WCAG 2.2 AA) ---------- */
+/* Tautan "lewati ke konten": tersembunyi sampai difokus dengan Tab */
+.lewati {
+    position: absolute;
+    left: 12px;
+    top: -60px;
+    z-index: 1000;
+    padding: 10px 16px;
+    border-radius: 10px;
+    background: var(--t);
+    color: var(--bg);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.lewati:focus {
+    top: 12px;
+}
+
+/* main menerima fokus dari tautan lewati; cincin fokus tidak perlu di area seluas halaman */
+#isi:focus {
+    outline: none;
+}
+
+/* Target sentuh minimal 24 px (SC 2.5.8) tanpa menggeser tata letak: padding vertikal pada tautan sebaris */
+.sec > a,
+#contoh,
+a.back,
+.ct b > a,
+td.nw > a {
+    padding-block: 4px;
 }

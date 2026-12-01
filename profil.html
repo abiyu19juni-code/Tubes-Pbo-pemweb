@@ -13,6 +13,7 @@
 
 <!-- class "memuat" menyembunyikan halaman sampai JavaScript selesai menyesuaikannya dengan pengguna -->
 <body data-page="profil" class="memuat">
+    <a class="lewati" href="#isi">Lewati ke konten utama</a>
     <div class="app">
 
         <!-- ===== Sidebar: menu yang bukan untuk role pengguna dibuang oleh shell() di core/layout.js ===== -->
@@ -66,7 +67,7 @@
             </div>
 
             <!-- ===== Isi halaman ===== -->
-            <main>
+            <main id="isi" tabindex="-1">
                 <div id="c">
                     <!-- Kepala profil: foto, nama, dan angka ringkas -->
                     <div class="pfh card">
@@ -92,7 +93,7 @@
                         <div class="col">
                             <!-- Data pribadi belum tersedia (belum ada isian/back end), jadi ditampilkan "-" -->
                             <div class="card">
-                                <h3>Data pengguna</h3>
+                                <h3 aria-level="2">Data pengguna</h3>
                                 <dl class="dl pfd">
                                     <dt>Nama lengkap</dt><dd data-teks="nama"></dd>
                                     <dt>Username</dt><dd data-teks="username"></dd>
@@ -109,7 +110,7 @@
                             </div>
                             <div class="card">
                                 <div class="sec">
-                                    <h3 data-teks="judulKelas">Kelas yang diambil</h3><small class="mut" data-teks="jumlahKelas"></small>
+                                    <h3 aria-level="2" data-teks="judulKelas">Kelas yang diambil</h3><small class="mut" data-teks="jumlahKelas"></small>
                                 </div>
                                 <div class="list pfk" id="pk"></div>
                                 <p class="mut" style="margin:0" data-kosong="pk" hidden>Belum terdaftar di kelas mana pun.</p>
@@ -117,14 +118,14 @@
                         </div>
                         <div class="col">
                             <form class="card pwc" id="gp">
-                                <h3>Ganti password</h3>
+                                <h3 aria-level="2">Ganti password</h3>
                                 <label class="fl"><span>Password sekarang</span><input type="password" id="p0" autocomplete="current-password" required></label>
                                 <label class="fl"><span>Password baru</span><input type="password" id="p1" autocomplete="new-password" minlength="6" required><small>Minimal 6 karakter, berbeda dari password sekarang.</small></label>
                                 <label class="fl"><span>Ulangi password baru</span><input type="password" id="p2" autocomplete="new-password" minlength="6" required></label>
                                 <button>Simpan password</button>
                             </form>
                             <div class="card">
-                                <h3>Aktivitas login</h3>
+                                <h3 aria-level="2">Aktivitas login</h3>
                                 <dl class="dl pfl">
                                     <dt>Pertama kali masuk</dt><dd><span data-teks="pertama"></span><small data-teks="pertamaLalu"></small></dd>
                                     <dt>Terakhir masuk</dt><dd><span data-teks="terakhir"></span><small data-teks="terakhirLalu"></small></dd>

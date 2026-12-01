@@ -13,6 +13,7 @@
 
 <!-- class "memuat" menyembunyikan halaman sampai JavaScript selesai menyesuaikannya dengan pengguna -->
 <body data-page="presensi" class="memuat">
+    <a class="lewati" href="#isi">Lewati ke konten utama</a>
     <div class="app">
 
         <!-- ===== Sidebar: menu yang bukan untuk role pengguna dibuang oleh shell() di core/layout.js ===== -->
@@ -66,7 +67,7 @@
             </div>
 
             <!-- ===== Isi halaman ===== -->
-            <main>
+            <main id="isi" tabindex="-1">
                 <div id="c">
                     <div class="head">
                         <h1>Presensi</h1>
@@ -83,7 +84,7 @@
                     <!-- ===== Guru: isi presensi per pertemuan ===== -->
                     <div data-role="guru" data-berisi="ks">
                         <form id="pf" class="box pfm">
-                            <h3 id="pfj">Isi presensi</h3>
+                            <h3 id="pfj" aria-level="2">Isi presensi</h3>
                             <div class="kzw">
                                 <label>Tanggal <input type="date" id="tg" required></label>
                                 <label class="grow">Pertemuan / topik <input id="tp" placeholder="mis. Pertemuan 5 · Turunan fungsi" maxlength="120"></label>
