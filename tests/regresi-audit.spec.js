@@ -55,6 +55,131 @@ const imporCadangan = async (page, data) => {
     await konfirmasi(page);
 };
 
+test('pengaktifan ulang semester memulihkan anggota rombel dan mempertahankan rapor', async ({ page }) => {
+    await isi(page, {
+        users: [...guru, ...siswa],
+        rombel: [rombel('r1', 'XI A', ['s1'], 'g1'), rombel('r2', 'XI B', ['s2'], 'g2')],
+        classes: [
+            mapel('k1', 'XI A', 'Matematika', 'g1', ['s1'], 'r1'),
+            mapel('k2', 'XI A', 'Matematika Lanjut', 'g1', ['s1'], 'r1', 'Genap'),
+            mapel('k3', 'XI B', 'Fisika Lanjut', 'g2', ['s2'], 'r2', 'Genap')
+        ],
+        tugas: [{ id: 't1', k: 'k1', judul: 'Tugas Ganjil', tenggat: waktu, max: 100 }],
+        kumpul: [{ id: 'p1', t: 't1', s: 's1', waktu, st: 'sudah dinilai', nilai: 88 }],
+        presensi: [{ id: 'ps1', k: 'k1', tgl: '2026-11-02', data: { s1: 'H' } }]
+    });
+    await masuk(page);
+    await gantiSemester(page, 'Genap');
+    await page.goto('/rombel.html');
+    await page.locator('[data-e=r2]').click();
+    await page.locator('#swl input[value=s1]').check();
+    await simpanForm(page);
+    await expect(page.getByRole('status')).toContainText('XI B disimpan dengan 2 siswa');
+
+    await gantiSemester(page, 'Ganjil');
+    await page.goto('/rapor.html');
+    await page.locator('#rr').selectOption('r1');
+    await expect(page.locator('#sw')).toHaveValue('s1');
+    await expect(page.locator('#rows tr').filter({ hasText: 'Matematika' })).toContainText('88');
+    await page.goto('/rombel.html');
+    await page.locator('[data-e=r1]').click();
+    await expect(page.locator('#swl input[value=s1]')).toBeChecked();
+    await page.locator('#nama').fill('XI A Revisi');
+    await simpanForm(page);
+    await expect(page.getByRole('status')).toContainText('XI A Revisi disimpan dengan 1 siswa');
+    await page.goto('/rapor.html');
+    await expect(page.locator('#rows tr').filter({ hasText: 'Matematika' })).toContainText('88');
+    await expect(page.locator('#rp dd[data-teks=hadir]')).toHaveText('100% dari 1 pertemuan');
+
+    await gantiSemester(page, 'Genap');
+    await page.goto('/rapor.html');
+    await page.locator('#rr').selectOption('r2');
+    await expect(page.locator('#sw option')).toHaveCount(2);
+    await page.locator('#sw').selectOption('s1');
+    await expect(page.locator('#rows')).toContainText('Fisika Lanjut');
+});
+
+test('semester lama tanpa daftar anggota tersimpan memulihkan kelas dari riwayat mapel', async ({ page }) => {
+    await isi(
+        page,
+        {
+            users: [...guru, ...siswa],
+            rombel: [rombel('r1', 'XI A', [], 'g1'), rombel('r2', 'XI B', ['s1', 's2'], 'g2')],
+            classes: [
+                mapel('k1', 'XI A', 'Matematika', 'g1', ['s1'], 'r1'),
+                mapel('k2', 'XI B', 'Fisika', 'g2', ['s1', 's2'], 'r2', 'Genap')
+            ]
+        },
+        { ...set, sem: 'Genap' }
+    );
+    await masuk(page);
+    await gantiSemester(page, 'Ganjil');
+    await page.goto('/rombel.html');
+    await page.locator('[data-e=r1]').click();
+    await expect(page.locator('#swl input[value=s1]')).toBeChecked();
+    await page.locator('#f [data-tutup]').click();
+    await page.locator('[data-e=r2]').click();
+    await expect(page.locator('#swl input[value=s1]')).not.toBeChecked();
+    await expect(page.locator('#swl input[value=s2]')).toBeChecked();
+});
+
+test('perpindahan rombel mapel yang sudah dinilai ditolak tanpa mengubah riwayat siswa asal', async ({
+    page,
+    context
+}) => {
+    await isi(page, {
+        users: [...guru, ...siswa],
+        rombel: [rombel('r1', 'XI A', ['s1'], 'g1'), rombel('r2', 'XI B', ['s2'], 'g2')],
+        classes: [mapel('k1', 'XI A', 'Matematika', 'g1', ['s1'], 'r1')],
+        tugas: [{ id: 't1', k: 'k1', judul: 'Tugas sudah dinilai', tenggat: waktu, max: 100 }],
+        kumpul: [{ id: 'p1', t: 't1', s: 's1', waktu, st: 'sudah dinilai', nilai: 91 }]
+    });
+    await masuk(page);
+    await page.goto('/kelas.html');
+    await page.locator('[data-e=k1]').click();
+    await page.locator('#rb').selectOption('r2');
+    await simpanForm(page);
+    await expect(page.getByRole('alert')).toContainText('sudah punya riwayat belajar');
+    await expect(page.locator('#rb')).toBeFocused();
+    const tabSiswa = await context.newPage();
+    await masuk(tabSiswa, 's1');
+    await tabSiswa.goto('/rapor.html');
+    await expect(tabSiswa.locator('#rows tr').filter({ hasText: 'Matematika' })).toContainText('91');
+    await tabSiswa.goto('/riwayat.html');
+    await expect(tabSiswa.locator('#rows')).toContainText('Tugas sudah dinilai');
+});
+
+test('impor menolak dua percobaan untuk kuis dan siswa yang sama meski ID berbeda', async ({ page }) => {
+    const tutup = '2026-11-02T01:30:00.000Z';
+    await isi(page, {
+        users: [...guru, ...siswa],
+        classes: [mapel('k1', 'XI A', 'Matematika', 'g1', ['s1'])],
+        kuis: [
+            {
+                id: 'q1',
+                k: 'k1',
+                judul: 'Kuis',
+                buka: waktu,
+                tutup,
+                durasi: 20,
+                soal: [{ q: '1 + 1?', o: ['2', '3', '4', '5'], a: 0 }]
+            }
+        ],
+        kuisJ: [{ id: 'j1', q: 'q1', s: 's1', mulai: waktu, selesai: tutup, jawab: [0], urut: [0], skor: 100 }]
+    });
+    await masuk(page);
+    await page.goto('/data.html');
+    const tersimpan = await page.locator('#js').inputValue(),
+        cadangan = JSON.parse(tersimpan);
+    cadangan.kuisJ.push({ ...cadangan.kuisJ[0], id: 'j2', jawab: [1], skor: 0 });
+    await imporCadangan(page, cadangan);
+    await expect(page.getByRole('alert')).toContainText(
+        'Satu siswa hanya boleh memiliki satu percobaan untuk kuis yang sama'
+    );
+    await page.reload();
+    await expect(page.locator('#js')).toHaveValue(tersimpan);
+});
+
 test('periode mapel yang punya rekam akademik tetap tercatat di rapor asal', async ({ page, context }) => {
     const lama = mapel('k1', 'XI A', 'Matematika lama', 'g1', ['s1'], 'r1');
     delete lama.sem;
