@@ -216,6 +216,12 @@ test('alur lengkap admin → guru → siswa → orang tua', async ({ browser }) 
         await expect(siswa).toHaveURL(/index/);
     });
 
+    await test.step('admin bisa menyimpan ulang cadangan dari alur lengkap', async () => {
+        await admin.goto('/data.html');
+        await expect(admin.locator('#js')).toHaveValue(/"skor": 100/);
+        expect(await pesan(admin, () => admin.locator('#sv').click())).toContain('Data disimpan');
+    });
+
     expect(errorJs, 'tidak boleh ada error JavaScript').toEqual([]);
     await ctx.close();
 });
