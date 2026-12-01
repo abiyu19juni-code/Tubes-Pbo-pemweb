@@ -44,16 +44,9 @@ const presensiSiswa = (sid, mapelTujuan, pertemuanTujuan) => {
     const S = sessionStorage,
         x = db.users.find(y => y.id === sid) || {},
         ini = `${db.set.tahun}|${db.set.sem}`,
-        sem = [
-            ...new Set([
-                ini,
-                ...db.classes
-                    .filter(k => k.members.includes(sid))
-                    .map(k => `${k.tahun || db.set.tahun}|${k.sem || db.set.sem}`)
-            ])
-        ]
-            .sort()
-            .reverse();
+        mapelTercatat = new Set(sid ? db.presensi.filter(p => Object.hasOwn(p.data, sid)).map(p => p.k) : []),
+        mapelSiswa = db.classes.filter(k => k.members.includes(sid) || mapelTercatat.has(k.id)),
+        sem = [...new Set([ini, ...mapelSiswa.map(k => periodeMapel(k).join('|'))])].sort().reverse();
     let semesterDipilih = S.getItem('psm');
     if (!sem.includes(semesterDipilih)) semesterDipilih = ini;
     const [T, SM] = semesterDipilih.split('|'),
@@ -66,11 +59,12 @@ const presensiSiswa = (sid, mapelTujuan, pertemuanTujuan) => {
         P.presensi();
     };
     isi($('.psv'), { nama: x.n || nm(sid), nis: x.nis || '-' });
-    const K = db.classes
-            .filter(k => k.members.includes(sid) && (k.tahun || db.set.tahun) === T && (k.sem || db.set.sem) === SM)
+    const K = mapelSiswa
+            .filter(k => (k.tahun || db.set.tahun) === T && (k.sem || db.set.sem) === SM)
             .sort((a, b) => a.mapel.localeCompare(b.mapel)),
         data = k => {
-            const L = db.presensi.filter(p => p.k === k.id),
+            const anggota = k.members.includes(sid),
+                L = db.presensi.filter(p => p.k === k.id && (anggota || Object.hasOwn(p.data, sid))),
                 c = hitungP(L, sid),
                 persenHadir = persenP(c);
             return {
@@ -160,10 +154,17 @@ P.presensi = () => {
         if (A.includes(anak)) {
             sessionStorage.setItem('pa', anak);
             sessionStorage.removeItem('psm');
-            const k = db.classes.find(k => k.id === tujuan.get('mapel') && k.members.includes(anak));
-            if (k) {
+            const k = db.classes.find(k => k.id === tujuan.get('mapel')),
+                idPertemuan = tujuan.get('pertemuan');
+            if (
+                k &&
+                (k.members.includes(anak) ||
+                    db.presensi.some(
+                        p => p.k === k.id && (!idPertemuan || p.id === idPertemuan) && Object.hasOwn(p.data, anak)
+                    ))
+            ) {
                 mapelTujuan = k.id;
-                pertemuanTujuan = tujuan.get('pertemuan');
+                pertemuanTujuan = idPertemuan;
                 sessionStorage.setItem('psm', periodeMapel(k).join('|'));
             }
         }
@@ -240,11 +241,9 @@ const presensiGuru = u => {
     const terbaru = new Date();
     if (slot) terbaru.setDate(terbaru.getDate() - ((terbaru.getDay() - slot.hari + 7) % 7));
     const tgl = pilihanPresensi.tgl || (slot ? terbaru.toLocaleDateString('sv') : L[0].tgl);
-    const hariTanggal = s => new Date(s + 'T00:00').getDay();
-    // Catatan lama hanya menyimpan kelas dan tanggal. Kaitkan ke jadwal pertama pada hari itu.
-    const terkait = p =>
-        !slot || (p.slot || jadwal.find(j => j.k === k.id && j.hari === hariTanggal(p.tgl))?.id) === slot.id;
-    const pertemuanIni = L.find(p => p.id === pilihanPresensi.edit) || L.find(p => p.tgl === tgl && terkait(p));
+    const terkait = p => !slot || slotPresensi(p, jadwal) === slot.id;
+    const pertemuanIni = L.find(p => p.id === pilihanPresensi.edit) || L.find(p => p.tgl === tgl && terkait(p)),
+        siswaPertemuan = pertemuanIni ? Object.keys(pertemuanIni.data) : k.members;
 
     form.berubah = false;
     tanggal.value = tgl;
@@ -257,11 +256,14 @@ const presensiGuru = u => {
         ' · ' +
         tglP(tgl) +
         (slotPertemuan ? ' · ' + jamJadwal(slotPertemuan) : '');
-    $('#simpan-presensi').disabled = !k.members.length;
+    $('#pfk').textContent = pertemuanIni
+        ? 'Daftar siswa mengikuti catatan pertemuan ini.'
+        : 'Semua siswa diawali dengan status Hadir.';
+    $('#simpan-presensi').disabled = !pertemuanIni && !siswaPertemuan.length;
     daftar(
         '#pl',
         't-pl',
-        k.members.map(m => {
+        siswaPertemuan.map(m => {
             const v = (pertemuanIni && pertemuanIni.data[m]) || 'H';
             return {
                 id: m,
@@ -301,7 +303,7 @@ const presensiGuru = u => {
     form.onsubmit = e => {
         e.preventDefault();
         const t = tanggal.value;
-        if (!k.members.length || !t) return;
+        if ((!pertemuanIni && !siswaPertemuan.length) || !t) return;
         if (t > tglIni()) return sorotKolom(tanggal, 'Tanggal presensi tidak boleh di masa depan.');
         if (t !== tgl) return; // tunggu konfirmasi sebelum mengganti tanggal dan memuat formulirnya
         pastikanTerbaru();
@@ -316,15 +318,13 @@ const presensiGuru = u => {
         let p = pertemuanIni;
         const lama = p ? { ...p.data } : {};
         if (p) {
-            Object.assign(p, { topik: $('#tp').value.trim(), data, ket });
-            if (slot && !p.slot && terkait(p)) p.slot = slot.id;
+            Object.assign(p, { topik: $('#tp').value.trim(), data, ket, slot: slotPresensi(p, jadwal) ?? null });
         } else {
-            p = { id: uid('ps'), k: k.id, tgl: t, topik: $('#tp').value.trim(), data, ket };
-            if (slot) p.slot = slot.id;
+            p = { id: uid('ps'), k: k.id, slot: slot?.id ?? null, tgl: t, topik: $('#tp').value.trim(), data, ket };
             db.presensi.push(p);
         }
         // orang tua langsung dikabari bila anaknya alpa (sekali per pertemuan)
-        k.members
+        siswaPertemuan
             .filter(m => data[m] === 'A' && lama[m] !== 'A')
             .forEach(m =>
                 ortuDari(m).forEach(o =>
