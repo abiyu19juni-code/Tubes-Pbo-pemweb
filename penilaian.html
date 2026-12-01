@@ -4,6 +4,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>Penilaian | ELMA</title>
     <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/style.css">
@@ -11,6 +13,7 @@
 
 <!-- class "memuat" menyembunyikan halaman sampai JavaScript selesai menyesuaikannya dengan pengguna -->
 <body data-page="penilaian" class="memuat">
+    <a class="lewati" href="#isi">Lewati ke konten utama</a>
     <div class="app">
 
         <!-- ===== Sidebar: menu yang bukan untuk role pengguna dibuang oleh shell() di core/layout.js ===== -->
@@ -49,7 +52,7 @@
             <!-- ===== Bar atas ===== -->
             <div class="top">
                 <button class="ib" id="mt" aria-label="Tampilkan atau sembunyikan menu" title="Tampilkan atau sembunyikan menu (Ctrl B)"><i data-ic="menu"></i></button>
-                <b class="pt"><i data-ic="penilaian"></i>Penilaian</b>
+                <b class="pt"><i data-ic="penilaian"></i><span>Penilaian</span></b>
                 <button class="srch" id="qs" aria-label="Cari"><i data-ic="cari"></i><span>Cari materi, tugas, atau halaman</span><kbd>Ctrl K</kbd></button>
                 <span style="flex:1"></span>
                 <button class="ib" id="dk" aria-label="Ganti tema" title="Ganti tema"><i data-ic="bulan"></i></button>
@@ -64,7 +67,7 @@
             </div>
 
             <!-- ===== Isi halaman ===== -->
-            <main>
+            <main id="isi" tabindex="-1">
                 <div id="c">
                     <h1>Penilaian Tugas</h1>
 
@@ -97,7 +100,7 @@
                         </table>
                     </div>
                     <div class="card" id="blmc" hidden>
-                        <h3 id="blmj"></h3>
+                        <h3 id="blmj" aria-level="2"></h3>
                         <div class="mb" id="blm"></div>
                     </div>
                 </div>

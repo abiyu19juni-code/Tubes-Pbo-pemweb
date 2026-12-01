@@ -4,6 +4,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>Masuk | ELMA</title>
     <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap"
         rel="stylesheet">
@@ -11,6 +13,7 @@
 </head>
 
 <body data-page="login" class="auth">
+    <a class="lewati" href="#u">Lewati ke kolom masuk</a>
     <section class="stage">
         <div class="brand">
             <div class="mark"><svg class="i" viewBox="0 0 24 24">
@@ -24,6 +27,7 @@
         </div>
         <small class="sft">© 2026 ELMA · E-Learning Menengah Atas<i></i>Versi 1.0</small>
     </section>
+    <main id="isi" style="display: contents">
     <form id="f" class="login" novalidate>
         <h2>Masuk ke sistem</h2>
         <p class="sub">Dashboard akan menyesuaikan peran akun Anda.</p>
@@ -43,6 +47,7 @@
         <small><a href="#" id="lp">Lupa password?</a> Isi username Anda dulu, lalu klik tautan ini untuk meminta reset ke admin sekolah.</small>
         <small id="awal" hidden>Akun awal: admin / admin123. Segera ganti password di halaman Profil.</small>
     </form>
+    </main>
 
     <!-- Layar sambutan setelah login berhasil: digandakan oleh pages/login.js -->
     <template id="t-gw">

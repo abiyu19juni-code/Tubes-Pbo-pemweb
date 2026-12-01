@@ -1,0 +1,431 @@
+/* Ruang kelas siswa/guru, area unggah, panel login hitam-putih, tekstur latar */
+
+/* ---------- ruang kelas siswa (kelas.html?k=ID) ---------- */
+a.kc {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+}
+
+.kc .in {
+    margin-top: 6px;
+}
+
+.back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 14px;
+    color: var(--m);
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.back:hover {
+    color: var(--t);
+}
+
+.rk {
+    --c1: hsl(var(--h) 85% 94%);
+    --c2: hsl(var(--h) 60% 28%);
+    --c3: hsl(var(--h) 62% 46%);
+    --c4: hsl(var(--h) 80% 86%);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 260px;
+    gap: 24px;
+    align-items: end;
+    padding: 28px;
+    border-radius: 16px;
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    background: linear-gradient(180deg, var(--c1), var(--c4));
+    color: var(--c2);
+}
+
+[data-th='dark'] .rk {
+    --c1: hsl(var(--h) 32% 20%);
+    --c2: hsl(var(--h) 75% 80%);
+    --c3: hsl(var(--h) 65% 60%);
+    --c4: hsl(var(--h) 32% 27%);
+}
+
+.rk::before,
+.rk::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    border-radius: 50%;
+    background: var(--c3);
+}
+
+.rk::before {
+    width: 260px;
+    height: 260px;
+    right: -40px;
+    top: -90px;
+    opacity: 0.2;
+}
+
+.rk::after {
+    width: 120px;
+    height: 120px;
+    right: 200px;
+    bottom: -50px;
+    opacity: 0.22;
+}
+
+.rk small {
+    font-weight: 600;
+    font-size: 12.5px;
+}
+
+.rk h1 {
+    margin: 6px 0 14px;
+    font-size: clamp(26px, 3vw, 34px);
+    letter-spacing: -0.02em;
+    color: inherit;
+}
+
+.rg {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.rg .av {
+    background: var(--c2);
+    color: var(--c1);
+    text-transform: uppercase;
+}
+
+.rkp {
+    background: var(--sf);
+    color: var(--t);
+    border: 1px solid var(--b);
+    border-radius: 12px;
+    padding: 14px 16px;
+}
+
+.rkp b {
+    font-size: 22px;
+    font-weight: 600;
+}
+
+.rkp small {
+    display: block;
+    color: var(--m);
+    font-weight: 400;
+}
+
+.rkp .pb {
+    background: var(--b);
+}
+
+.rkp .pb i {
+    background: var(--c3);
+}
+
+.mi {
+    gap: 14px;
+    padding: 14px 16px;
+}
+
+.mi > div {
+    flex: 1;
+    min-width: 0;
+}
+
+.mi b {
+    display: block;
+}
+
+.mic {
+    width: 38px;
+    height: 38px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    background: var(--hv);
+    color: var(--t);
+}
+
+.mi.dn .mic {
+    background: var(--okb);
+    color: var(--ok);
+}
+
+.ac {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex: none;
+}
+
+.hb.s {
+    background: var(--sf);
+    color: var(--t);
+    border-color: var(--b);
+}
+
+.hb.s:hover {
+    background: var(--hv);
+    filter: none;
+}
+
+.empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 6px;
+    padding: 64px 24px;
+    margin-top: 24px;
+    background: var(--sf);
+    border: 1px dashed var(--b);
+    border-radius: 16px;
+}
+
+.empty > i {
+    width: 64px;
+    height: 64px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--hv);
+    color: var(--m);
+    margin-bottom: 10px;
+}
+
+.empty > i svg {
+    width: 28px;
+    height: 28px;
+}
+
+.empty h2 {
+    margin: 0;
+    font-size: 18px;
+}
+
+.empty p {
+    margin: 0;
+    max-width: 420px;
+    color: var(--m);
+}
+
+.empty div {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 16px;
+}
+
+.dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px 16px;
+    margin: 0;
+}
+
+.dl dt {
+    color: var(--m);
+}
+
+.dl dd {
+    margin: 0;
+    text-align: right;
+    font-weight: 500;
+}
+
+@media (max-width: 700px) {
+    .rk {
+        grid-template-columns: 1fr;
+        padding: 20px;
+    }
+
+    .mi {
+        flex-wrap: wrap;
+    }
+}
+
+/* bagian form pratinjau: bisa diisi, belum disimpan */
+.soon {
+    min-width: 0;
+    margin: 0;
+    padding: 12px;
+    display: grid;
+    gap: 8px;
+    border: 1px dashed var(--b);
+    border-radius: 10px;
+}
+
+.soon legend {
+    padding: 0 6px;
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.soon small {
+    color: var(--m);
+}
+
+/* ruang kelas guru: tabel progres siswa dan pintasan kelola */
+.sw {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 500;
+}
+
+.sw .av {
+    background: var(--t);
+    color: var(--sf);
+    text-transform: uppercase;
+}
+
+.pg {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 120px;
+}
+
+.pg .pb {
+    flex: 1;
+    margin: 0;
+    background: var(--b);
+}
+
+.pg small {
+    color: var(--m);
+    white-space: nowrap;
+}
+
+.rkp .hb {
+    margin-top: 10px;
+}
+
+.ql {
+    display: grid;
+    gap: 2px;
+    margin: 0 -8px -6px;
+}
+
+.ql a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    border-radius: 8px;
+    color: var(--t);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.ql a:hover {
+    background: var(--hv);
+}
+
+.ql svg {
+    color: var(--m);
+}
+
+/* area unggah yang disembunyikan (class .dz menimpa atribut hidden) */
+.dz[hidden] {
+    display: none;
+}
+
+/* panel kiri login: latar hitam, teks putih */
+body.auth .stage {
+    color: #fff;
+    border-color: #262626;
+}
+
+body.auth .stage .brand b,
+body.auth .stage h1 {
+    color: #fff;
+}
+
+body.auth .stage .brand small,
+body.auth .stage p,
+body.auth .sft {
+    color: #e5e5e5;
+}
+
+body.auth .stage .mark {
+    background: #fff;
+    color: #0a0a0a;
+}
+
+body.auth .stage .pill {
+    background: #171717;
+    border-color: #2e2e2e;
+    color: #fff;
+    box-shadow: none;
+}
+
+/* login serasi hitam-putih: gumpalan warna diganti pola titik netral di kedua panel */
+body.auth {
+    background: #f4f4f5;
+    color-scheme: light;
+}
+
+body.auth::before {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 50%;
+    width: auto;
+    height: auto;
+    opacity: 1;
+    animation: none;
+    background: radial-gradient(#c8c8ce 1px, transparent 1.5px) 0 0/22px 22px;
+    -webkit-mask-image: radial-gradient(65% 65% at 50% 50%, #000, transparent);
+    mask-image: radial-gradient(65% 65% at 50% 50%, #000, transparent);
+}
+
+body.auth::after {
+    content: none;
+}
+
+body.auth .stage {
+    background:
+        radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1.5px) 0 0/22px 22px,
+        #0a0a0a;
+}
+
+body.auth .login {
+    border-color: #e4e4e7;
+    box-shadow:
+        0 1px 2px rgba(0, 0, 0, 0.04),
+        0 24px 60px -28px rgba(0, 0, 0, 0.25);
+}
+
+/* isian otomatis browser tetap putih dengan teks hitam */
+.login input:-webkit-autofill {
+    -webkit-box-shadow: 0 0 0 40px #fff inset;
+    -webkit-text-fill-color: #0a0a0a;
+    caret-color: #0a0a0a;
+}
+
+@media (max-width: 860px) {
+    body.auth::before {
+        left: 0;
+    }
+}
+
+/* tekstur titik halus di latar aplikasi (sama dengan halaman login) */
+[data-th='dark'] {
+    --dot: rgba(255, 255, 255, 0.07);
+}
+
+body:not(.auth) {
+    background:
+        radial-gradient(var(--dot) 1px, transparent 1.5px) 0 0/22px 22px,
+        var(--bg);
+}
