@@ -50,13 +50,14 @@ P.materi = () => {
             if (t === 'berkas') {
                 if (f) {
                     const pesan = masalahBerkas(f);
-                    if (pesan) return flash(pesan);
+                    if (pesan) return sorotKolom($('#fl'), pesan);
                     src = f.name;
                 } else if (old && old.jenis === 'berkas') src = old.src;
-                else return flash('Pilih berkas materi terlebih dahulu.');
+                else return sorotKolom($('#fl'), 'Pilih berkas materi.');
             } else {
                 src = $('#ur').value.trim();
-                if (!/^https?:\/\//i.test(src)) return flash('Masukkan tautan yang diawali http:// atau https://.');
+                if (!/^https?:\/\//i.test(src))
+                    return sorotKolom($('#ur'), 'Masukkan tautan yang diawali http:// atau https://.');
             }
             const o = { judul: $('#j').value, jenis: t, src },
                 mid = old ? old.id : uid('m'),

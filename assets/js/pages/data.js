@@ -109,6 +109,7 @@ const validasiCadangan = o => {
         presensi: {
             id,
             k: id,
+            slot: opsional(id),
             tgl: tanggal,
             data: x => objek(x) && Object.values(x).every(opsi('H', 'S', 'I', 'A'))
         },

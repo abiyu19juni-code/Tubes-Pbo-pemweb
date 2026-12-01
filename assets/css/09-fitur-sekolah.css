@@ -327,7 +327,7 @@
     flex-direction: column;
     gap: 10px;
 }
-.pfm h3 {
+.pfm h2 {
     margin: 0;
 }
 
@@ -548,14 +548,12 @@
     margin: 12px 0 6px;
 }
 
-/* kartu angka ringkas yang banyak (Kelola Data, Presensi): lebih rapat */
-#jml,
-#sum {
+/* kartu angka ringkas Kelola Data */
+#jml {
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 10px;
 }
-#jml .card.st,
-#sum .card.st {
+#jml .card.st {
     padding: 12px 14px;
 }
 .post.sk {
@@ -595,4 +593,52 @@
 }
 body.kzbuka {
     overflow: hidden;
+}
+.presensi-jadwal {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    gap: 8px;
+    padding: 0;
+    margin: 0 0 16px;
+    list-style: none;
+}
+
+.presensi-jadwal button {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: 100%;
+    padding: 10px 12px;
+    text-align: left;
+    white-space: normal;
+}
+
+.presensi-jadwal button[aria-expanded='true'] {
+    outline: 2px solid var(--ac);
+    outline-offset: -2px;
+}
+
+.presensi-jadwal small {
+    display: block;
+    color: var(--m);
+    font-weight: 400;
+}
+
+.presensi-jam {
+    text-align: right;
+}
+
+.presensi-rekap {
+    margin: 12px 0;
+}
+
+.presensi-rekap > summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.pfm > p {
+    margin: 0;
 }

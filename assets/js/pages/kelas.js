@@ -311,9 +311,9 @@ P.kelas = () => {
         const berkasMateri = $('#mf') && $('#mf').files[0],
             tautanMateri = $('#mu') ? $('#mu').value.trim() : '';
         if (berkasMateri && !berkasValid(berkasMateri))
-            return flash('Format atau ukuran berkas materi tidak valid (' + FMT.teks + ').');
-        if (tautanMateri && !/^https?:\/\//i.test(mu))
-            return flash('Tautan video harus diawali http:// atau https://.');
+            return sorotKolom($('#mf'), 'Format atau ukuran berkas materi tidak valid (' + FMT.teks + ').');
+        if (tautanMateri && !/^https?:\/\//i.test(tautanMateri))
+            return sorotKolom($('#mu'), 'Tautan video harus diawali http:// atau https://.');
         const idMapel = id || uid('k');
         if (id)
             Object.assign(

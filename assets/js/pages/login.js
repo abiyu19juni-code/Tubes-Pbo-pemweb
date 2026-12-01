@@ -20,7 +20,7 @@ P.login = () => {
         },
         clr = () => {
             say('');
-            [u, p].forEach(x => x.removeAttribute('aria-invalid'));
+            [u, p].forEach(bersihkanSorot);
         };
     if (mm) say(mm, 1);
     else if (MENU[nx]) say(`Silakan masuk untuk membuka halaman ${MENU[nx][0]}.`, 1);
@@ -34,8 +34,7 @@ P.login = () => {
         const un = u.value.trim();
         clr();
         if (!un) {
-            u.setAttribute('aria-invalid', 'true');
-            u.focus();
+            sorotKolom(u);
             return say('Isi username Anda dulu, lalu klik Lupa password.');
         }
         const x = db.users.find(y => y.u.toLowerCase() === un.toLowerCase() && y.r !== 'admin');
@@ -67,8 +66,7 @@ P.login = () => {
         clr();
         const miss = [u, p].filter(x => !x.value.trim());
         if (miss.length) {
-            miss.forEach(x => x.setAttribute('aria-invalid', 'true'));
-            miss[0].focus();
+            sorotKolom(miss[0]);
             return say('Isi username dan password terlebih dahulu.');
         }
         go.classList.add('busy');
@@ -84,8 +82,7 @@ P.login = () => {
             void f.offsetWidth;
             f.classList.add('shake');
             p.value = '';
-            p.setAttribute('aria-invalid', 'true');
-            p.focus();
+            sorotKolom(p);
             return say('Login gagal. Username atau password tidak cocok. Periksa lagi, lalu coba masuk.');
         }
         x.last = new Date().toISOString();

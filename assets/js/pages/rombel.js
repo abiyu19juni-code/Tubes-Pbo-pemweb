@@ -95,7 +95,7 @@ P.rombel = () => {
             nama = $('#nama').value.trim(),
             mem = $$('input:checked', swl).map(i => i.value);
         if (R.some(r => r.id !== id && r.nama.toLowerCase() === nama.toLowerCase()))
-            return flash('Nama kelas itu sudah dipakai di tahun ajaran ini.');
+            return sorotKolom($('#nama'), 'Nama kelas itu sudah dipakai di tahun ajaran ini.');
         R.filter(r => r.id !== id).forEach(r => {
             const n = r.members.length;
             r.members = r.members.filter(m => !mem.includes(m));
@@ -171,12 +171,21 @@ P.rombel = () => {
             .map(tr => {
                 const c = $('[data-i]', tr),
                     l = $('[data-l]', tr);
-                return { c, g: $('[data-g]', tr).value, nama: l ? l.value.trim() : MAPEL[c.dataset.i] };
+                const guru = $('[data-g]', tr);
+                return { c, guru, l, g: guru.value, nama: l ? l.value.trim() : MAPEL[c.dataset.i] };
             })
             .filter(x => x.c.checked && !x.c.disabled);
-        if (!L.length) return flash('Centang minimal satu mata pelajaran.');
+        if (!L.length) {
+            const c = $('#mpl [data-i]:not(:disabled)');
+            return c
+                ? sorotKolom(c, 'Centang minimal satu mata pelajaran.')
+                : flash('Tidak ada mata pelajaran yang bisa ditambahkan.');
+        }
         const x = L.find(x => !x.nama || !x.g);
-        if (x) return flash(x.nama ? `Pilih guru pengampu untuk ${x.nama}.` : 'Isi nama mapel lain yang dicentang.');
+        if (x)
+            return x.nama
+                ? sorotKolom(x.guru, `Pilih guru pengampu untuk ${x.nama}.`)
+                : sorotKolom(x.l, 'Isi nama mata pelajaran yang dicentang.');
         const nk = Math.min(100, Math.max(1, +$('#fmk').value || 75));
         L.forEach(x => {
             db.classes.push({

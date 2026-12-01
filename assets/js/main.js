@@ -15,6 +15,7 @@ if (PAGE === 'login') {
         remind();
         shell();
         P[PAGE]();
+        if (typeof pasangKalender === 'function') pasangKalender();
         document.body.classList.remove('memuat');
         document.body.classList.add('enter');
         setTimeout(() => document.body.classList.remove('enter'), 900);

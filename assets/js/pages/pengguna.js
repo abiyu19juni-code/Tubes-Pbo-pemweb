@@ -241,12 +241,13 @@ P.pengguna = () => {
         const alasan = r !== 'guru' && alasanUbahPeran(id);
         if (alasan) return flash(alasan);
         if (r === 'ortu' && !anakDipilih.length)
-            return flash('Akun orang tua harus dihubungkan ke minimal satu siswa.');
-        if (r === 'ortu' && !hub) return flash('Pilih hubungan orang tua: ayah, ibu, atau wali.');
-        if (!un || /\s/.test(un)) return flash('Username wajib diisi dan tidak boleh mengandung spasi.');
-        if (L.some(x => x.u.toLowerCase() === un.toLowerCase() && x.id !== id)) return flash('Username sudah dipakai.');
-        if (!id && !p) return flash('Password wajib diisi untuk akun baru.');
-        if (p && p.length < 6) return flash('Password minimal 6 karakter.');
+            return sorotKolom($('#an').hidden ? peran : $('#ca'), 'Hubungkan akun orang tua ke minimal satu siswa.');
+        if (r === 'ortu' && !hub) return sorotKolom($('#hb'), 'Pilih ayah, ibu, atau wali.');
+        if (!un || /\s/.test(un)) return sorotKolom($('#u'), 'Isi username tanpa spasi.');
+        if (L.some(x => x.u.toLowerCase() === un.toLowerCase() && x.id !== id))
+            return sorotKolom($('#u'), 'Username sudah dipakai.');
+        if (!id && !p) return sorotKolom($('#p'), 'Isi password untuk akun baru.');
+        if (p && p.length < 6) return sorotKolom($('#p'), 'Password minimal 6 karakter.');
         const o = {
             n: $('#n').value.trim(),
             u: un,
@@ -259,12 +260,13 @@ P.pengguna = () => {
             email: $('#em').value.trim(),
             alamat: $('#al').value.trim()
         };
-        if (o.hp && !tautanWhatsApp(o.hp, '')) return flash('Nomor HP tidak valid. Contoh: 081234567890.');
+        if (o.hp && !tautanWhatsApp(o.hp, ''))
+            return sorotKolom($('#hp'), 'Nomor HP tidak valid. Contoh: 081234567890.');
         if (o.tgl && o.tgl > new Date().toLocaleDateString('sv'))
-            return flash('Tanggal lahir tidak boleh di masa depan.');
+            return sorotKolom($('#tg'), 'Tanggal lahir tidak boleh di masa depan.');
         o.ttl = undefined; // format lama (teks bebas) diganti tempat + tanggal terpisah
         if (o.nis && L.some(x => x.id !== id && x.r === r && x.nis === o.nis))
-            return flash(`${r === 'guru' ? 'NIP' : 'NIS'} ${o.nis} sudah dipakai akun lain.`);
+            return sorotKolom($('#ni'), `${r === 'guru' ? 'NIP' : 'NIS'} ${o.nis} sudah dipakai akun lain.`);
         if (r === 'ortu') {
             o.anak = anakDipilih;
             o.hub = hub;
