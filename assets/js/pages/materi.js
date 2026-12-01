@@ -14,6 +14,7 @@ P.materi = () => {
             else { src = $('#ur').value.trim(); if (!/^https?:\/\//i.test(src)) return flash('Masukkan tautan yang diawali http:// atau https://.') }
             const o = { judul: $('#j').value, jenis: t, src }, mid = old ? old.id : uid('m'), simpan = $('button:not([type="button"])', e.currentTarget);
             if (simpan.disabled) return;
+            pastikanTerbaru();// sebelum berkas lama di IndexedDB ditimpa
             simpan.disabled = true;
             try { if (f && t === 'berkas') await fput(mid, f) }
             catch { return flash('Berkas materi gagal disimpan. Coba unggah lagi.') }
