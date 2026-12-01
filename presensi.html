@@ -75,21 +75,25 @@
                     </div>
                     <div class="flt">
                         <select id="ak" aria-label="Pilih anak" data-role="ortu"></select>
-                        <select id="ks" aria-label="Pilih mata pelajaran" data-role="guru"></select>
                     </div>
-                    <p data-kosong="ks" data-role="guru" hidden>Belum ada mata pelajaran semester ini.</p>
-                    <!-- Ringkasan kehadiran kelas terpilih (guru) -->
-                    <div class="cards" id="sum" data-role="guru" data-berisi="ks"></div>
-
-                    <!-- ===== Guru: isi presensi per pertemuan ===== -->
-                    <div data-role="guru" data-berisi="ks">
+                    <section data-role="guru" aria-labelledby="pj">
+                        <div class="sec"><h2 id="pj">Jadwal mengajar</h2></div>
+                        <ul class="presensi-jadwal" id="pjl"></ul>
+                        <p class="mut" data-kosong="pjl" hidden>Belum ada jadwal mengajar semester ini.</p>
+                        <div data-berisi="pjh" hidden>
+                            <div class="sec"><h2>Riwayat kelas tanpa jadwal</h2></div>
+                            <ul class="presensi-jadwal" id="pjh"></ul>
+                        </div>
+                    </section>
+                    <section id="presensi-pilihan" data-role="guru" aria-labelledby="pfj" hidden>
                         <form id="pf" class="box pfm">
-                            <h3 id="pfj" aria-level="2">Isi presensi</h3>
+                            <h2 id="pfj" tabindex="-1"></h2>
+                            <p class="mut" id="pfw"></p>
                             <div class="kzw">
-                                <label>Tanggal <input type="date" id="tg" required></label>
+                                <div class="tanggal-kolom"><label for="tg">Tanggal</label><div class="tanggal-input"><input type="date" id="tg" data-kalender required></div></div>
                                 <label class="grow">Pertemuan / topik <input id="tp" placeholder="mis. Pertemuan 5 · Turunan fungsi" maxlength="120"></label>
                             </div>
-                            <p class="mut" style="margin:0">Semua siswa otomatis Hadir; ubah hanya yang Sakit, Izin, atau Alpa. Orang tua siswa yang alpa langsung mendapat notifikasi.</p>
+                            <p class="mut" data-berisi="pl">Semua siswa diawali dengan status Hadir. Orang tua mendapat notifikasi jika siswa dicatat alpa.</p>
                             <div class="wrap" style="margin:0">
                                 <table>
                                     <thead><tr><th>Siswa</th><th>Kehadiran</th><th>Keterangan</th></tr></thead>
@@ -97,24 +101,26 @@
                                     <tbody data-kosong="pl" hidden><tr><td colspan="3">Belum ada siswa di kelas ini.</td></tr></tbody>
                                 </table>
                             </div>
-                            <div><button>Simpan presensi</button> <button type="button" class="s" id="bt" hidden>Batal ubah</button></div>
+                            <div><button id="simpan-presensi">Simpan presensi</button> <button type="button" class="s" id="bt">Kembali ke jadwal</button></div>
                         </form>
-                        <div class="sec"><h2>Riwayat pertemuan<small>Klik Ubah untuk memperbaiki presensi yang sudah tersimpan</small></h2></div>
-                        <div class="wrap">
-                            <table>
-                                <thead><tr><th>Tanggal</th><th>Pertemuan / topik</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th><th>Aksi</th></tr></thead>
-                                <tbody id="pr"></tbody>
-                                <tbody data-kosong="pr" hidden><tr><td colspan="7">Belum ada presensi tercatat di kelas ini.</td></tr></tbody>
-                            </table>
-                        </div>
-                        <div class="sec"><h2>Rekap per siswa<small>Kehadiran di bawah 80% atau ada alpa sebaiknya dikabarkan ke orang tua</small></h2><a href="#" id="csvp">Unduh rekap (CSV)</a></div>
-                        <div class="wrap">
-                            <table>
-                                <thead><tr><th>Siswa</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th><th>Kehadiran</th><th>Orang tua</th></tr></thead>
-                                <tbody id="rk"></tbody>
-                            </table>
-                        </div>
-                    </div>
+                        <details class="box presensi-rekap" id="presensi-rekap">
+                            <summary>Riwayat pertemuan dan rekap kelas</summary>
+                            <div class="wrap">
+                                <table>
+                                    <thead><tr><th>Tanggal</th><th>Jam</th><th>Pertemuan / topik</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Alpa</th><th>Aksi</th></tr></thead>
+                                    <tbody id="pr"></tbody>
+                                    <tbody data-kosong="pr" hidden><tr><td colspan="8">Belum ada presensi tercatat di kelas ini.</td></tr></tbody>
+                                </table>
+                            </div>
+                            <div class="sec"><h2>Rekap per siswa<small>Kehadiran di bawah 80% atau ada alpa sebaiknya dikabarkan ke orang tua</small></h2><a href="#" id="csvp">Unduh rekap (CSV)</a></div>
+                            <div class="wrap">
+                                <table>
+                                    <thead><tr><th>Siswa</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th><th>Kehadiran</th><th>Orang tua</th></tr></thead>
+                                    <tbody id="rk"></tbody>
+                                </table>
+                            </div>
+                        </details>
+                    </section>
 
                     <!-- ===== Siswa & orang tua: rekap per mata pelajaran (kartu buka-tutup) + detail tiap pertemuan ===== -->
                     <div class="psv" data-role="siswa ortu">
@@ -133,8 +139,12 @@
     </div>
 
     <!-- ===== Pola (template) khusus halaman ini: digandakan oleh JavaScript untuk tiap data ===== -->
-    <template id="t-sum">
-        <div class="card st"><b data-teks="n"></b><span data-teks="label"></span></div>
+    <template id="t-pjl">
+        <li><button type="button" class="s" aria-controls="presensi-pilihan" data-attr="data-pilih:i; aria-expanded:buka">
+            <span><b data-teks="mapel"></b><small data-teks="nama"></small></span>
+            <span class="presensi-jam"><small data-jika="hari" data-teks="hari"></small><span data-teks="jam"></span></span>
+            <i data-ic="kanan"></i>
+        </button></li>
     </template>
     <!-- satu siswa di form presensi: pilihan H/S/I/A -->
     <template id="t-pl">
@@ -143,8 +153,8 @@
             <td>
                 <div class="prs" role="radiogroup" data-attr="aria-label:label">
                     <label class="h"><input type="radio" value="H" data-attr="name:grp; checked:H"><span>Hadir</span></label>
-                    <label class="s"><input type="radio" value="S" data-attr="name:grp; checked:S"><span>Sakit</span></label>
                     <label class="i"><input type="radio" value="I" data-attr="name:grp; checked:I"><span>Izin</span></label>
+                    <label class="s"><input type="radio" value="S" data-attr="name:grp; checked:S"><span>Sakit</span></label>
                     <label class="a"><input type="radio" value="A" data-attr="name:grp; checked:A"><span>Alpa</span></label>
                 </div>
             </td>
@@ -154,10 +164,11 @@
     <template id="t-pr">
         <tr>
             <td data-teks="tanggal"></td>
+            <td data-teks="jam"></td>
             <td data-teks="topik"></td>
             <td data-teks="H"></td>
-            <td data-teks="S"></td>
             <td data-teks="I"></td>
+            <td data-teks="S"></td>
             <td><b data-teks="A"></b></td>
             <td><button class="s" data-attr="data-e:id">Ubah</button> <button class="d" data-attr="data-d:id">Hapus</button></td>
         </tr>
@@ -232,6 +243,7 @@
     <!-- ===== JavaScript: core (fondasi) -> halaman ini -> main (penjaga akses) ===== -->
     <script src="assets/js/core/data.js"></script>
     <script src="assets/js/core/ui.js"></script>
+    <script src="assets/js/core/kalender.js"></script>
     <script src="assets/js/core/layout.js"></script>
     <script src="assets/js/pages/presensi.js"></script>
     <script src="assets/js/main.js"></script>

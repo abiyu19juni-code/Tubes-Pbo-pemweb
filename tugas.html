@@ -112,7 +112,7 @@
                         <input type="hidden" id="id">
                         <label class="fl"><span>Judul tugas <i aria-hidden="true">*</i></span><input id="j" required></label>
                         <label class="fl"><span>Deskripsi <i aria-hidden="true">*</i></span><textarea id="ds" required></textarea></label>
-                        <label>Tenggat <input type="datetime-local" id="tg" required></label>
+                        <div class="tanggal-kolom fl"><label for="tg">Tenggat</label><div class="tanggal-input"><input type="datetime-local" id="tg" data-kalender required></div></div>
                         <label>Nilai maks <input type="number" id="mx" value="100" min="1" max="100" style="width:80px"></label>
                         <label class="dz" id="tz">
                             <input type="file" id="tf" class="sr" aria-label="Pilih lampiran tugas" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png">
@@ -246,6 +246,7 @@
     <!-- ===== JavaScript: core (fondasi) -> halaman ini -> main (penjaga akses) ===== -->
     <script src="assets/js/core/data.js"></script>
     <script src="assets/js/core/ui.js"></script>
+    <script src="assets/js/core/kalender.js"></script>
     <script src="assets/js/core/layout.js"></script>
     <script src="assets/js/core/kuis.js"></script>
     <script src="assets/js/pages/tugas.js"></script>

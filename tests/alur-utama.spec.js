@@ -143,6 +143,7 @@ test('alur lengkap admin → guru → siswa → orang tua', async ({ browser }) 
         expect(await pesan(guru, () => simpan(guru))).toContain('Kuis disimpan');
 
         await guru.goto('/presensi.html');
+        await guru.getByRole('button', { name: /Matematika.*XI IPA 1.*Senin/i }).click();
         await guru.locator('#tp').fill('Bab 1');
         await guru.locator('#pf input[type=radio][value="A"]').first().check();
         await guru.locator('#pf input[type=radio][value="H"]').nth(1).check();

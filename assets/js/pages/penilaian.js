@@ -117,7 +117,7 @@ P.penilaian = () => {
             (b.onclick = () => {
                 const x = jawabanMasuk.find(y => y.id === b.dataset.s),
                     v = inputNilai(x.id).value;
-                if (v === '') return flash(`Isi nilai 0 sampai ${t.max} untuk ${nm(x.s)}.`);
+                if (v === '') return sorotKolom(inputNilai(x.id), `Isi nilai 0 sampai ${t.max} untuk ${nm(x.s)}.`);
                 jawabanMasuk.forEach(catatDraf);
                 const ubah = beriNilai(x, t, v, inputFb(x.id).value.trim());
                 save();

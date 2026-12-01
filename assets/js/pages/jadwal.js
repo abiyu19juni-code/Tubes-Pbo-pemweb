@@ -109,14 +109,22 @@ P.jadwal = () => {
         e.preventDefault();
         const id = $('#id').value,
             o = { r, hari: +$('#hr').value, mulai: $('#jm').value, selesai: $('#sl').value, k: $('#kk').value };
-        if (o.mulai >= o.selesai) return flash('Jam selesai harus setelah jam mulai.');
+        if (o.mulai >= o.selesai) return sorotKolom($('#sl'), 'Jam selesai harus setelah jam mulai.');
         // Bentrok pada semester aktif: jam yang beririsan di hari yang sama untuk rombel atau guru yang sama
         const irisan = x => x.id !== id && x.hari === o.hari && x.mulai < o.selesai && o.mulai < x.selesai,
             g = kls(o.k).guru;
         const sama = jadwal.find(x => x.r === r && irisan(x));
-        if (sama) return flash(`Bentrok dengan ${kls(sama.k).mapel} (${sama.mulai}–${sama.selesai}) di kelas ini.`);
+        if (sama)
+            return sorotKolom(
+                $('#jm'),
+                `Bentrok dengan ${kls(sama.k).mapel} (${sama.mulai}–${sama.selesai}) di kelas ini.`
+            );
         const lain = jadwal.find(x => x.r !== r && irisan(x) && kls(x.k).guru === g);
-        if (lain) return flash(`${nm(g)} sudah mengajar ${kls(lain.k).mapel} di ${kls(lain.k).nama} pada jam itu.`);
+        if (lain)
+            return sorotKolom(
+                $('#jm'),
+                `${nm(g)} sudah mengajar ${kls(lain.k).mapel} di ${kls(lain.k).nama} pada jam itu.`
+            );
         if (id)
             Object.assign(
                 db.jadwal.find(x => x.id === id),

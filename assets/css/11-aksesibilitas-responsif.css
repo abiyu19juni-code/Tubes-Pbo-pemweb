@@ -147,3 +147,27 @@ input,
 textarea {
     max-width: 100%;
 }
+.box [data-kolom-salah],
+[data-kolom-salah],
+.dz:has([data-kolom-salah]) {
+    outline: 2px solid var(--bad, #c43c3c);
+    outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    [data-kolom-salah],
+    .dz:has([data-kolom-salah]) {
+        animation: kolom-goyang 250ms ease-in-out;
+    }
+}
+
+@keyframes kolom-goyang {
+    25%,
+    75% {
+        translate: -3px;
+    }
+
+    50% {
+        translate: 3px;
+    }
+}
