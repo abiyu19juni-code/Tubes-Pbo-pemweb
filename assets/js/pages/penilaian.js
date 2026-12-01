@@ -4,7 +4,7 @@ const beriNilai = (x, t, v, fb) => {
     const baru = x.nilai !== +v, fbBaru = !!fb && fb !== (x.fb || ''); x.nilai = +v; x.fb = fb; x.st = 'sudah dinilai';
     if (baru) { notify(x.s, `Nilai tugas "${t.judul}": ${x.nilai}`, 'riwayat'); ortuDari(x.s).forEach(o => notify(o.id, `${nm(x.s)} mendapat nilai ${x.nilai} untuk "${t.judul}"`, 'riwayat')) }
     else if (fbBaru) notify(x.s, `Umpan balik baru untuk tugas "${t.judul}"`, 'riwayat');
-    return baru || fbBaru
+    return { nilai: baru, fb: !baru && fbBaru }// fb hanya bila nilainya tetap: notifikasi nilai sudah mencakup umpan balik
 };
 P.penilaian = () => {
     const l = myK(), ts = db.tugas.filter(t => l.some(k => k.id === t.k)), sel = $('#ts'), kls = t => l.find(k => k.id === t.k);
@@ -31,19 +31,20 @@ P.penilaian = () => {
         const x = ks.find(y => y.id === b.dataset.s), v = inputNilai(x.id).value;
         if (v === '') return flash(`Isi nilai 0 sampai ${t.max} untuk ${nm(x.s)}.`);
         const draf = ks.filter(y => y !== x).map(y => [y.id, inputNilai(y.id).value, inputFb(y.id).value]);
-        const baru = beriNilai(x, t, v, inputFb(x.id).value.trim());
+        const ubah = beriNilai(x, t, v, inputFb(x.id).value.trim());
         save(); P.penilaian();
         for (const [id, nilai, fb] of draf) { inputNilai(id).value = nilai; inputFb(id).value = fb }
-        flash(baru ? `Nilai ${nm(x.s)} disimpan dan notifikasi dikirim.` : `Penilaian ${nm(x.s)} disimpan.`, 1)
+        flash(ubah.nilai ? `Nilai ${nm(x.s)} disimpan dan notifikasi dikirim.` : ubah.fb ? `Umpan balik untuk ${nm(x.s)} disimpan dan notifikasi dikirim.` : `Penilaian ${nm(x.s)} disimpan.`, 1)
     });
     // Simpan semua baris yang nilainya terisi dan berubah
     $('#sa').onclick = () => {
         const ub = ks.filter(x => { const v = inputNilai(x.id).value, fb = inputFb(x.id).value.trim(); return v !== '' && (+v !== x.nilai || fb !== (x.fb || '')) });
         if (!ub.length) return flash('Tidak ada nilai baru atau perubahan untuk disimpan.');
-        let baru = 0;
-        for (const x of ub) if (beriNilai(x, t, inputNilai(x.id).value, inputFb(x.id).value.trim())) baru++;
+        let nNilai = 0, nFb = 0;
+        for (const x of ub) { const ubah = beriNilai(x, t, inputNilai(x.id).value, inputFb(x.id).value.trim()); nNilai += ubah.nilai; nFb += ubah.fb }
         save(); P.penilaian();
-        flash(`Penilaian untuk ${ub.length} siswa disimpan.` + (baru ? ` Notifikasi dikirim untuk ${baru} nilai yang berubah.` : ''), 1)
+        const kabar = [nNilai && `${nNilai} nilai berubah`, nFb && `${nFb} umpan balik baru`].filter(Boolean).join(' dan ');
+        flash(`Penilaian untuk ${ub.length} siswa disimpan.` + (kabar ? ` Notifikasi dikirim untuk ${kabar}.` : ''), 1)
     };
     // Unduh semua berkas jawaban, diberi nama siswa agar mudah diarsip
     $('#ua').onclick = async () => {
