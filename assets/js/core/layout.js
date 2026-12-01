@@ -78,13 +78,17 @@ const mapelUntukRombel = (k, r) =>
         : k.nama.trim().toLowerCase() === r.nama.toLowerCase() || k.members.some(m => r.members.includes(m));
 const rombelJadwal = (j, k) => k.rombel || j.r;
 const periodeMapel = (k, set = db.set) => [k.tahun || set.tahun, k.sem || set.sem];
-// Catatan lama tanpa sesi mengikuti jadwal pertama mapel pada hari yang sama.
+// Catatan lama tanpa kolom slot mengikuti jadwal pertama mapel pada hari yang sama.
+// null berarti pertemuan dicatat tanpa jadwal dan tidak perlu dipetakan ulang.
 const slotPresensi = (p, jadwal) => {
-    if (p.slot) return p.slot;
+    if (p.slot !== undefined) return p.slot;
     const hari = new Date(p.tgl + 'T00:00').getDay();
     let pertama;
     for (const j of jadwal) if (j.k === p.k && j.hari === hari && (!pertama || j.mulai < pertama.mulai)) pertama = j;
     return pertama?.id;
+};
+const tetapkanSlotPresensi = () => {
+    for (const p of db.presensi) if (p.slot === undefined) p.slot = slotPresensi(p, db.jadwal) ?? null;
 };
 const bentrokJadwal = (slot, mapel, daftarMapel) => {
     const [tahun, sem] = periodeMapel(mapel),

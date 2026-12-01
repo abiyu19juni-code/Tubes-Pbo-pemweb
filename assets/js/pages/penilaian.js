@@ -39,9 +39,11 @@ P.penilaian = () => {
     }
     const k = kelasTugas(t),
         jawabanMasuk = db.kumpul.filter(x => x.t === idTugas).sort((a, b) => nm(a.s).localeCompare(nm(b.s))),
+        sudahKumpul = new Set(jawabanMasuk.map(x => x.s)),
+        belumKumpul = k.members.filter(s => !sudahKumpul.has(s)),
         sudahDinilai = jawabanMasuk.filter(x => x.nilai != null);
     $('#rk').textContent =
-        `Tenggat ${d(t.tenggat)} · ${jawabanMasuk.length} dari ${k.members.length} siswa mengumpulkan · ${sudahDinilai.length} sudah dinilai` +
+        `Tenggat ${d(t.tenggat)} · ${sudahKumpul.size} dari ${sudahKumpul.size + belumKumpul.length} siswa mengumpulkan · ${sudahDinilai.length} sudah dinilai` +
         (sudahDinilai.length ? ` · rata-rata ${rata(sudahDinilai.map(n100))} (skala 100, KKM ${kkm(k)})` : '');
     // Data tiap jawaban -> pola #t-nilai
     daftar(
@@ -66,7 +68,6 @@ P.penilaian = () => {
         }))
     );
     // Siswa yang belum mengumpulkan
-    const belumKumpul = k.members.filter(s => !jawabanMasuk.some(x => x.s === s));
     $('#blmc').hidden = !belumKumpul.length;
     $('#blmj').textContent =
         `Belum mengumpulkan (${belumKumpul.length})` +
