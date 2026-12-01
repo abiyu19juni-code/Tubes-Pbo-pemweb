@@ -105,8 +105,8 @@
                         <input type="hidden" id="id">
                         <label class="fl"><span>Judul kuis <i aria-hidden="true">*</i></span><input id="j" placeholder="mis. Ulangan Harian Bab 1" required></label>
                         <div class="kzw">
-                            <label>Dibuka <input type="datetime-local" id="bk" required></label>
-                            <label>Ditutup <input type="datetime-local" id="tt" required></label>
+                            <div class="tanggal-kolom"><label for="bk">Dibuka</label><div class="tanggal-input"><input type="datetime-local" id="bk" data-kalender required></div></div>
+                            <div class="tanggal-kolom"><label for="tt">Ditutup</label><div class="tanggal-input"><input type="datetime-local" id="tt" data-kalender required></div></div>
                             <label>Durasi (menit) <input type="number" id="dr" min="1" max="300" value="30" required></label>
                         </div>
                         <label class="cb"><input type="checkbox" id="ac"> Acak urutan soal untuk tiap siswa</label>
@@ -210,6 +210,7 @@
     <!-- ===== JavaScript: core (fondasi) -> halaman ini -> main (penjaga akses) ===== -->
     <script src="assets/js/core/data.js"></script>
     <script src="assets/js/core/ui.js"></script>
+    <script src="assets/js/core/kalender.js"></script>
     <script src="assets/js/core/layout.js"></script>
     <script src="assets/js/core/kuis.js"></script>
     <script src="assets/js/pages/kuis.js"></script>

@@ -194,13 +194,14 @@ P.tugas = () => {
             if (t === 'berkas') {
                 if (f) {
                     const pesan = masalahBerkas(f);
-                    if (pesan) return flash(pesan);
+                    if (pesan) return sorotKolom($('#mfl'), pesan);
                     src = f.name;
                 } else if (materiLama && materiLama.jenis === 'berkas') src = materiLama.src;
-                else return flash('Pilih berkas materi terlebih dahulu.');
+                else return sorotKolom($('#mfl'), 'Pilih berkas materi.');
             } else {
                 src = $('#mur').value.trim();
-                if (!/^https?:\/\//i.test(src)) return flash('Masukkan tautan yang diawali http:// atau https://.');
+                if (!/^https?:\/\//i.test(src))
+                    return sorotKolom($('#mur'), 'Masukkan tautan yang diawali http:// atau https://.');
             }
             const o = { judul: $('#mj').value.trim(), jenis: t, src },
                 idMateri = materiLama ? materiLama.id : uid('m');
@@ -244,9 +245,10 @@ P.tugas = () => {
                 o = { judul: $('#j').value, desk: $('#ds').value, tenggat: $('#tg').value, max: +$('#mx').value };
             // Tenggat baru (atau yang diubah) harus di masa depan; tugas lama yang tenggatnya tidak diubah tetap bisa disunting
             if (new Date(o.tenggat) <= new Date() && (!id || db.tugas.find(t => t.id === id).tenggat !== o.tenggat))
-                return flash('Tenggat harus setelah waktu sekarang.');
+                return sorotKolom($('#tg'), 'Tenggat harus setelah waktu sekarang.');
             if (f) {
-                if (!berkasValid(f)) return flash('Format atau ukuran lampiran tidak valid (' + FMT.teks + ').');
+                if (!berkasValid(f))
+                    return sorotKolom($('#tf'), 'Format atau ukuran lampiran tidak valid (' + FMT.teks + ').');
                 o.file = f.name;
             }
             pastikanTerbaru();
@@ -328,12 +330,13 @@ P.tugas = () => {
                     const f = $('#fl').files[0],
                         teks = $('#jt').value.trim(),
                         link = $('#jl').value.trim();
-                    if (f && !berkasValid(f)) return flash('Format atau ukuran berkas tidak valid (' + FMT.teks + ').');
+                    if (f && !berkasValid(f))
+                        return sorotKolom($('#fl'), 'Format atau ukuran berkas tidak valid (' + FMT.teks + ').');
                     if (link && !/^https?:\/\//i.test(link))
-                        return flash('Tautan harus diawali http:// atau https://.');
+                        return sorotKolom($('#jl'), 'Tautan harus diawali http:// atau https://.');
                     // berkas lama dipertahankan bila mengumpulkan ulang tanpa memilih berkas baru
                     if (!f && !teks && !link && !(lama && lama.file))
-                        return flash('Isi minimal salah satu: berkas, jawaban tertulis, atau tautan.');
+                        return sorotKolom($('#jt'), 'Isi minimal salah satu: berkas, jawaban tertulis, atau tautan.');
                     const fileLama = lama?.file ? kunciBerkasJawaban(lama) : null,
                         fileId = f ? uid('b') : fileLama;
                     const o = {

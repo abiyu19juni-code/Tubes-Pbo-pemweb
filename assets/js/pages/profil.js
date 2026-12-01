@@ -121,16 +121,10 @@ P.profil = () => {
     $('#gp').onsubmit = e => {
         e.preventDefault();
         const [a, b, c] = ['#p0', '#p1', '#p2'].map(s => $(s).value);
-        if (a !== x.p) {
-            $('#p0').focus();
-            return flash('Password sekarang tidak cocok.');
-        }
-        if (b.length < 6) return flash('Password baru minimal 6 karakter.');
-        if (b === a) return flash('Password baru harus berbeda dari password sekarang.');
-        if (b !== c) {
-            $('#p2').focus();
-            return flash('Ulangi password baru dengan isi yang sama.');
-        }
+        if (a !== x.p) return sorotKolom($('#p0'), 'Password sekarang tidak cocok.');
+        if (b.length < 6) return sorotKolom($('#p1'), 'Password baru minimal 6 karakter.');
+        if (b === a) return sorotKolom($('#p1'), 'Password baru harus berbeda dari password sekarang.');
+        if (b !== c) return sorotKolom($('#p2'), 'Ulangi password baru dengan isi yang sama.');
         x.p = b;
         delete x.minta;
         save();

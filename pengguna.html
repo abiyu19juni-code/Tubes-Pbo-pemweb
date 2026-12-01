@@ -132,7 +132,7 @@
                             <label class="fl"><span id="nil">NIS / NISN</span><input id="ni" maxlength="30"></label>
                             <label class="fl"><span>Jenis kelamin</span><select id="jk"><option value="">-</option><option>Laki-laki</option><option>Perempuan</option></select></label>
                             <label class="fl"><span>Tempat lahir</span><input id="tl" list="kota" placeholder="Ketik atau pilih kota" maxlength="60" autocomplete="off"></label>
-                            <label class="fl"><span>Tanggal lahir</span><input id="tg" type="date" min="1940-01-01"></label>
+                            <div class="tanggal-kolom fl"><label for="tg">Tanggal lahir</label><div class="tanggal-input"><input id="tg" type="date" min="1940-01-01" data-kalender></div></div>
                             <datalist id="kota"><option>Jakarta</option><option>Bandung</option><option>Bekasi</option><option>Bogor</option><option>Depok</option><option>Tangerang</option><option>Surabaya</option><option>Semarang</option><option>Yogyakarta</option><option>Solo</option><option>Malang</option><option>Medan</option><option>Palembang</option><option>Padang</option><option>Pekanbaru</option><option>Lampung</option><option>Pontianak</option><option>Banjarmasin</option><option>Balikpapan</option><option>Samarinda</option><option>Makassar</option><option>Manado</option><option>Denpasar</option><option>Mataram</option><option>Kupang</option><option>Ambon</option><option>Jayapura</option><option>Cirebon</option><option>Tasikmalaya</option><option>Garut</option></datalist>
                             <label class="fl"><span>Nomor HP / WhatsApp</span><input id="hp" inputmode="tel" placeholder="08xxxxxxxxxx" maxlength="20"></label>
                             <label class="fl"><span>Email</span><input id="em" type="email" maxlength="80"></label>
@@ -214,6 +214,7 @@
     <!-- ===== JavaScript: core (fondasi) -> halaman ini -> main (penjaga akses) ===== -->
     <script src="assets/js/core/data.js"></script>
     <script src="assets/js/core/ui.js"></script>
+    <script src="assets/js/core/kalender.js"></script>
     <script src="assets/js/core/layout.js"></script>
     <script src="assets/js/pages/pengguna.js"></script>
     <script src="assets/js/main.js"></script>
