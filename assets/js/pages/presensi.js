@@ -66,7 +66,7 @@ P.presensi = () => {
         let p = L.find(x => x.tgl === t); const lama = p ? { ...p.data } : {};
         if (p) Object.assign(p, { topik: $('#tp').value.trim(), data, ket }); else db.presensi.push(p = { id: uid('ps'), k: k.id, tgl: t, topik: $('#tp').value.trim(), data, ket });
         // orang tua langsung dikabari bila anaknya alpa (sekali per pertemuan)
-        k.members.filter(m => data[m] === 'A' && lama[m] !== 'A').forEach(m => ortuDari(m).forEach(o => notify(o.id, `${nm(m)} tercatat alpa (tidak hadir tanpa keterangan) di ${k.mapel}, ${tglP(t)}`, 'presensi', k.id)));
+        k.members.filter(m => data[m] === 'A' && lama[m] !== 'A').forEach(m => ortuDari(m).forEach(o => notify(o.id, `${nm(m)} tercatat alpa (tidak hadir tanpa keterangan) di ${k.mapel}, ${tglP(t)}`, 'presensi', k.id, m)));
         const c = hitungP([p]); P.presensi.tgl = null; save(); P.presensi(); flash(`Presensi ${tglP(t)} disimpan: hadir ${c.H}, sakit ${c.S}, izin ${c.I}, alpa ${c.A}.`, 1)
     };
     daftar('#pr', 't-pr', L.map(p => ({ id: p.id, tanggal: tglP(p.tgl), topik: p.topik || '-', ...hitungP([p]) })));

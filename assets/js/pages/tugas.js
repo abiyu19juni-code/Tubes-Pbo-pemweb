@@ -78,7 +78,12 @@ P.tugas = () => {
             if (id) Object.assign(db.tugas.find(t => t.id === id), o); else { db.tugas.push({ id: tid, k: s.c, ...o }); db.classes.find(k => k.id === s.c).members.forEach(m => notify(m, 'Tugas baru: ' + o.judul, 'tugas', s.c)) } save(); P.tugas(); flash('Tugas disimpan' + (id ? '.' : ' dan notifikasi dikirim ke siswa.'), 1)
         };
         $$('[data-e]').forEach(b => b.onclick = () => { const t = db.tugas.find(x => x.id === b.dataset.e); bukaModal($('#f'), 1); $('#id').value = t.id; $('#j').value = t.judul; $('#ds').value = t.desk; $('#tg').value = t.tenggat; $('#mx').value = t.max; $('#tz span').textContent = t.file || '' });
-        $$('[data-d]').forEach(b => b.onclick = async () => { if (!await tanya('Hapus tugas ini? Jawaban siswa ikut terhapus. Tindakan ini tidak bisa dibatalkan.')) return; const i = b.dataset.d; fdel(i); db.kumpul.filter(k => k.t === i).forEach(k => fdel(k.id)); db.tugas = db.tugas.filter(t => t.id !== i); db.kumpul = db.kumpul.filter(k => k.t !== i); save(); P.tugas() })
+        $$('[data-d]').forEach(b => b.onclick = async () => {
+            if (!await tanya('Hapus tugas ini? Jawaban siswa ikut terhapus. Tindakan ini tidak bisa dibatalkan.')) return;
+            const i = b.dataset.d, berkas = db.kumpul.filter(k => k.t === i && k.file).map(kunciBerkasJawaban);
+            db.tugas = db.tugas.filter(t => t.id !== i); db.kumpul = db.kumpul.filter(k => k.t !== i);
+            save(); fdel(i); berkas.forEach(fdel); P.tugas()
+        })
     }
     // Siswa: tombol Kumpulkan menampilkan form unggah jawaban (#uf) untuk tugas itu
     $$('[data-u]').forEach(b => b.onclick = () => {
@@ -97,15 +102,27 @@ P.tugas = () => {
             if (link && !/^https?:\/\//i.test(link)) return flash('Tautan harus diawali http:// atau https://.');
             // berkas lama dipertahankan bila mengumpulkan ulang tanpa memilih berkas baru
             if (!f && !teks && !link && !(lama && lama.file)) return flash('Isi minimal salah satu: berkas, jawaban tertulis, atau tautan.');
-            const o = { t: t.id, s: u.id, file: f ? f.name : lama && lama.file || '', teks, link, waktu: now.toISOString(), st: now > new Date(t.tenggat) ? 'terlambat' : 'terkumpul', nilai: null, fb: '' };
-            const pid = lama?.id || uid('p'), kirim = $('button[type="submit"]', uf);
+            const fileLama = lama?.file ? kunciBerkasJawaban(lama) : null, fileId = f ? uid('b') : fileLama;
+            const o = { ...lama, id: lama?.id || uid('p'), t: t.id, s: u.id, file: f ? f.name : lama?.file || '', fileId, teks, link, waktu: now.toISOString(), st: now > new Date(t.tenggat) ? 'terlambat' : 'terkumpul', nilai: null, fb: '' };
+            const kirim = $('button[type="submit"]', uf);
             if (kirim.disabled) return;
             kirim.disabled = true;
-            try { if (f) await fput(pid, f) }
+            // Tulis berkas baru dengan kunci terpisah hingga perubahan jawaban berhasil disimpan.
+            try { if (f) await fput(fileId, f) }
             catch { return flash('Berkas jawaban gagal disimpan. Coba unggah lagi.') }
             finally { kirim.disabled = false }
-            if (lama) Object.assign(lama, o); else db.kumpul.push({ id: pid, ...o });
-            save(); P.tugas();
+            if (f && !dataTerbaru()) { await fdel(fileId); return pastikanTerbaru() }
+            const i = lama ? db.kumpul.indexOf(lama) : db.kumpul.length;
+            db.kumpul[i] = o;
+            try { save() }
+            catch {
+                if (lama) db.kumpul[i] = lama; else db.kumpul.pop();
+                if (f) await fdel(fileId);
+                if (dataTerbaru()) flash('Jawaban belum disimpan. Coba kumpulkan lagi.');
+                return
+            }
+            if (f && fileLama) fdel(fileLama);
+            P.tugas();
             $$('#rows [data-item]').find(row => row.dataset.item === t.id)?.focus();
             flash(o.st === 'terlambat' ? `Jawaban “${t.judul}” terkumpul setelah tenggat.` : `Jawaban “${t.judul}” berhasil dikumpulkan.`, 1)
         }

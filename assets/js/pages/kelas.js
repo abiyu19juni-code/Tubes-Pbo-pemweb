@@ -91,9 +91,10 @@ P.kelas = () => {
     // dan notifikasinya ikut dibersihkan agar tidak jadi data yatim
     const hapusMapel = k => {
         const tid = db.tugas.filter(t => t.k === k).map(t => t.id), qid = db.kuis.filter(q => q.k === k).map(q => q.id);
-        [...db.materi.filter(m => m.k === k).map(m => m.id), ...tid, ...db.kumpul.filter(x => tid.includes(x.t)).map(x => x.id)].forEach(i => fdel(i));
+        const berkas = [...db.materi.filter(m => m.k === k).map(m => m.id), ...tid, ...db.kumpul.filter(x => x.file && tid.includes(x.t)).map(kunciBerkasJawaban)];
         db.classes = db.classes.filter(x => x.id !== k);['materi', 'tugas', 'forum', 'kuis', 'presensi', 'jadwal'].forEach(t => db[t] = db[t].filter(x => x.k !== k));
-        db.kumpul = db.kumpul.filter(x => !tid.includes(x.t)); db.kuisJ = db.kuisJ.filter(x => !qid.includes(x.q)); db.notif = db.notif.filter(n => n.k !== k)
+        db.kumpul = db.kumpul.filter(x => !tid.includes(x.t)); db.kuisJ = db.kuisJ.filter(x => !qid.includes(x.q)); db.notif = db.notif.filter(n => n.k !== k);
+        return berkas
     };
     const ISI = 'Materi, tugas, kuis, presensi, jadwal, jawaban dan nilai siswa, serta postingannya ikut terhapus. Tindakan ini tidak bisa dibatalkan.';
     // Hapus banyak sekaligus: centang baris (atau "pilih semua" di kepala tabel untuk semua yang sedang tampil)
@@ -105,7 +106,8 @@ P.kelas = () => {
     hb.onclick = async () => {
         const D = dipilih().map(c => db.classes.find(x => x.id === c.dataset.pk)), daftarNama = D.slice(0, 5).map(k => `${k.mapel} ${k.nama}`).join(', ') + (D.length > 5 ? `, dan ${D.length - 5} lainnya` : '');
         if (!await tanya(D.length === 1 ? `Hapus mata pelajaran ${daftarNama}? ${ISI}` : `Hapus ${D.length} mata pelajaran? ${daftarNama}. ${ISI}`)) return;
-        D.forEach(k => hapusMapel(k.id)); P.kelas.pilih = false; save(); P.kelas(); flash(`${D.length} mata pelajaran dihapus.`, 1)
+        const berkas = D.flatMap(k => hapusMapel(k.id));
+        P.kelas.pilih = false; save(); berkas.forEach(fdel); P.kelas(); flash(`${D.length} mata pelajaran dihapus.`, 1)
     };
     $$('[data-a]').forEach(s => s.onchange = () => { if (!s.value) return; const k = db.classes.find(x => x.id === s.dataset.a); k.members.push(s.value); save(); P.kelas(); flash('Siswa didaftarkan.', 1) });
     $$('[data-m]').forEach(b => b.onclick = async () => { if (!await tanya(`Keluarkan ${nm(b.dataset.m)} dari kelas ini?`)) return; const k = db.classes.find(x => x.id === b.dataset.k); k.members = k.members.filter(m => m !== b.dataset.m); save(); P.kelas(); flash('Siswa dikeluarkan dari kelas.', 1) });
