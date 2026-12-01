@@ -3977,6 +3977,10 @@ a.kc {
     color: var(--m)
 }
 
+.ct a { overflow-wrap: anywhere }
+.ct summary { cursor: pointer; color: var(--ac) }
+.ct-lain { display: grid; gap: 8px; margin-top: 8px }
+
 /* tautan lampiran berkas (mis. soal pada tugas) */
 .att {
     display: inline-flex;
