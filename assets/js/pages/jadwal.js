@@ -95,6 +95,8 @@ P.jadwal = () => {
         b =>
             (b.onclick = async () => {
                 if (!(await tanya('Hapus jam pelajaran ini dari jadwal?'))) return;
+                pastikanTerbaru();
+                tetapkanSlotPresensi();
                 db.jadwal = db.jadwal.filter(x => x.id !== b.dataset.d);
                 save();
                 P.jadwal();
@@ -116,6 +118,8 @@ P.jadwal = () => {
                     : `${nm(mapel.guru)} sudah mengajar ${mapel.mapel} di ${mapel.nama} pada jam itu.`
             );
         }
+        pastikanTerbaru();
+        tetapkanSlotPresensi();
         if (id)
             Object.assign(
                 db.jadwal.find(x => x.id === id),
