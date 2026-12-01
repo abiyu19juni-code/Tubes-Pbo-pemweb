@@ -2,15 +2,22 @@
 /* 8 Riwayat */
 P.riwayat = () => {
     const rows = [];
-    kids().forEach(a =>
-        db.classes
-            .filter(k => k.members.includes(a))
-            .forEach(k =>
-                db.tugas
-                    .filter(t => t.k === k.id)
-                    .forEach(t => rows.push({ a, k, t, x: db.kumpul.find(p => p.t === t.id && p.s === a) }))
-            )
-    );
+    const tugasPerMapel = new Map();
+    for (const t of db.tugas) {
+        if (!tugasPerMapel.has(t.k)) tugasPerMapel.set(t.k, []);
+        tugasPerMapel.get(t.k).push(t);
+    }
+    for (const a of kids()) {
+        const jawaban = new Map();
+        for (const x of db.kumpul) if (x.s === a && !jawaban.has(x.t)) jawaban.set(x.t, x);
+        for (const k of db.classes) {
+            const anggota = k.members.includes(a);
+            for (const t of tugasPerMapel.get(k.id) || []) {
+                const x = jawaban.get(t.id);
+                if (anggota || x) rows.push({ a, k, t, x });
+            }
+        }
+    }
     // Data tiap baris -> pola #t-riwayat
     daftar(
         '#rows',

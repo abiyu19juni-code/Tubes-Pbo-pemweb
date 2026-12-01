@@ -179,6 +179,26 @@ const validasiCadangan = o => {
         const i = o[bagian].findIndex(x => x[kolom] && !referensi.has(x[kolom]));
         if (i >= 0) return 'Periksa ' + bagian + '[' + i + '].' + kolom + '. Data yang dirujuk tidak ditemukan.';
     }
+    const rombelPerSiswa = new Map();
+    for (const r of o.rombel) {
+        const daftarPerSemester = [['daftar anggota saat ini', r.members]];
+        for (const sem of ['Ganjil', 'Genap']) {
+            // Anggota semester aktif ada di members. Salinan dari penutupan sebelumnya bisa berbeda.
+            if (r.tahun === o.set.tahun && sem === o.set.sem) continue;
+            daftarPerSemester.push(['semester ' + sem, anggotaTercatat(r, sem, o) || []]);
+        }
+        for (const [periode, daftar] of daftarPerSemester) {
+            for (const sid of daftar) {
+                const kunci = r.tahun + '|' + periode + '|' + sid;
+                const rombelLama = rombelPerSiswa.get(kunci);
+                if (rombelLama)
+                    return rombelLama.id === r.id
+                        ? `Siswa ${sid} tercatat lebih dari sekali di rombel ${r.nama} pada ${periode} ${r.tahun}.`
+                        : `Siswa ${sid} tercatat di rombel ${rombelLama.nama} dan ${r.nama} pada ${periode} ${r.tahun}.`;
+                rombelPerSiswa.set(kunci, r);
+            }
+        }
+    }
     const maksTugas = new Map(o.tugas.map(x => [x.id, x.max]));
     const nilaiLebih = o.kumpul.findIndex(x => x.nilai != null && x.nilai > maksTugas.get(x.t));
     if (nilaiLebih >= 0) return 'Periksa kumpul[' + nilaiLebih + '].nilai. Nilai melebihi nilai maksimal tugasnya.';
@@ -189,10 +209,11 @@ const validasiCadangan = o => {
             return `Periksa kumpul[${i}] dan kumpul[${jawabanPerTugas.get(pasangan)}]. Satu siswa hanya boleh memiliki satu jawaban untuk tugas yang sama.`;
         jawabanPerTugas.set(pasangan, i);
     }
-    const kuis = new Map(o.kuis.map(x => [x.id, x.soal.length])),
+    const kuis = new Map(o.kuis.map(x => [x.id, x])),
         percobaanPerKuis = new Map();
     for (const [i, jawaban] of o.kuisJ.entries()) {
-        const n = kuis.get(jawaban.q);
+        const q = kuis.get(jawaban.q),
+            n = q?.soal.length;
         if (
             n == null ||
             jawaban.jawab.length !== n ||
@@ -205,6 +226,19 @@ const validasiCadangan = o => {
         if (percobaanPerKuis.has(pasangan))
             return `Periksa kuisJ[${i}] dan kuisJ[${percobaanPerKuis.get(pasangan)}]. Satu siswa hanya boleh memiliki satu percobaan untuk kuis yang sama.`;
         percobaanPerKuis.set(pasangan, i);
+        if (jawaban.selesai) {
+            const skor = skorKuis(q, jawaban);
+            if (jawaban.skor != null && jawaban.skor !== skor)
+                return `Periksa kuisJ[${i}].skor. Jawaban dan kunci menghasilkan skor ${skor}.`;
+            jawaban.skor = skor;
+        }
+    }
+    const sesiTercatat = new Map();
+    for (const [i, p] of o.presensi.entries()) {
+        const kunci = p.k + '|' + p.tgl + '|' + (slotPresensi(p, o.jadwal) || '');
+        if (sesiTercatat.has(kunci))
+            return `Periksa presensi[${i}] dan presensi[${sesiTercatat.get(kunci)}]. Presensi ganda untuk mapel, tanggal, dan sesi yang sama.`;
+        sesiTercatat.set(kunci, i);
     }
     o.users.filter(x => x.r === 'ortu').forEach(x => (x.anak ??= []));
     return '';
