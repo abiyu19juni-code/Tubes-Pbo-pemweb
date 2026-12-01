@@ -13,6 +13,57 @@ const io =
         { threshold: 0.3 }
     );
 const reveal = () => $$('.chart,.pb').forEach(e => (io ? io.observe(e) : e.classList.add('seen')));
+// Invalid dipanggil untuk setiap kolom. Arahkan fokus sekali, ke kolom pertama.
+let kolomInvalid;
+document.addEventListener(
+    'invalid',
+    e => {
+        if (!e.target.form || kolomInvalid) return;
+        kolomInvalid = e.target;
+        setTimeout(() => {
+            const kolom = kolomInvalid;
+            kolomInvalid = null;
+            if (kolom.isConnected && !kolom.validity.valid) sorotKolom(kolom);
+        });
+    },
+    true
+);
+const bersihkanSorot = kolom => {
+    if (!kolom.hasAttribute('data-kolom-salah')) return;
+    kolom.removeAttribute('data-kolom-salah');
+    kolom.removeAttribute('aria-invalid');
+};
+const sorotKolom = (kolom, pesan) => {
+    const ulang = kolom.hasAttribute('data-kolom-salah');
+    $$('[data-kolom-salah]', kolom.form || document).forEach(bersihkanSorot);
+    if (ulang) void kolom.offsetWidth; // mulai ulang animasi saat kolom yang sama ditolak lagi
+    kolom.setAttribute('aria-invalid', 'true');
+    kolom.setAttribute('data-kolom-salah', '');
+    kolom.focus({ preventScroll: true });
+    (kolom.closest('.dz') || kolom).scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (pesan) flash(pesan);
+};
+document.addEventListener(
+    'submit',
+    e => {
+        const f = e.target;
+        if (f.noValidate || e.submitter?.formNoValidate) return;
+        const kosong = $$('input[required], textarea[required]', f).find(
+            kolom => ['text', 'search', 'textarea'].includes(kolom.type) && kolom.willValidate && !kolom.value.trim()
+        );
+        if (!kosong) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        sorotKolom(kosong, 'Isi kolom ini.');
+    },
+    true
+);
+['input', 'change', 'reset'].forEach(jenis =>
+    document.addEventListener(jenis, e => {
+        if (jenis === 'reset') $$('[data-kolom-salah]', e.target).forEach(bersihkanSorot);
+        else bersihkanSorot(e.target);
+    })
+);
 // Kurung fokus Tab di dalam el dan panggil tutup() saat Escape; mengembalikan fungsi pelepas yang memulihkan fokus semula
 // Didengarkan di dokumen (bukan di el) supaya Esc tetap bekerja saat fokus lepas ke area kosong; hanya dialog teratas yang aktif,
 // dan dialog yang elemennya sudah hilang karena halaman dirender ulang dibuang dari tumpukan
@@ -236,6 +287,7 @@ const dzBind = z => {
         const files = e.dataTransfer.files;
         if (!files.length) return;
         fi.files = files;
+        bersihkanSorot(fi);
         if (fi.form?.classList.contains('modal')) fi.form.berubah = true;
         sh();
     };
@@ -290,6 +342,8 @@ Object.assign(IC, {
     tautan: 'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1',
     cek: 'M20 6L9 17l-5-5',
     bawah: 'M6 9l6 6 6-6',
+    kiri: 'm15 6-6 6 6 6',
+    kanan: 'm9 6 6 6-6 6',
     info: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01',
     x: 'M18 6L6 18M6 6l12 12',
     jadwal: 'M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',

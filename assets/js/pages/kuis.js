@@ -179,8 +179,12 @@ P.kuis = () => {
         }));
         const i = soal.findIndex(x => !x.q || x.o.some(o => !o) || x.a == null);
         if (i >= 0) {
-            $$('.soal', sl)[i].scrollIntoView({ block: 'center' });
-            return flash(`Soal ${i + 1} belum lengkap: isi pertanyaan, keempat pilihan, dan tandai kunci jawabannya.`);
+            const baris = $$('.soal', sl)[i],
+                kosong = soal[i].o.findIndex(o => !o);
+            if (!soal[i].q) return sorotKolom($('[data-q]', baris), `Isi pertanyaan soal ${i + 1}.`);
+            if (kosong >= 0)
+                return sorotKolom($$('[data-o]', baris)[kosong], `Isi pilihan ${'ABCD'[kosong]} pada soal ${i + 1}.`);
+            return sorotKolom($('input[type=radio]', baris), `Pilih kunci jawaban untuk soal ${i + 1}.`);
         }
         const o = {
             judul: $('#j').value.trim(),
@@ -190,7 +194,7 @@ P.kuis = () => {
             acak: $('#ac').checked,
             soal: soal.map(x => ({ ...x, a: +x.a }))
         };
-        if (o.buka >= o.tutup) return flash('Waktu ditutup harus setelah waktu dibuka.');
+        if (o.buka >= o.tutup) return sorotKolom($('#tt'), 'Waktu ditutup harus setelah waktu dibuka.');
         if (id)
             Object.assign(
                 db.kuis.find(x => x.id === id),

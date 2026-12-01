@@ -81,8 +81,8 @@
                         <p data-kosong="ks" hidden>Belum ada mata pelajaran. Mata pelajaran muncul setelah admin memasukkan Anda ke kelas.</p>
                         <select id="lsw" aria-label="Pilih siswa" hidden></select>
                         <p id="lswk" hidden>Belum ada siswa.</p>
-                        <label>Tenggat dari <input type="date" id="ld"></label>
-                        <label>sampai <input type="date" id="ls"></label>
+                        <div class="tanggal-kolom tanggal-filter"><label for="ld">Tenggat dari</label><div class="tanggal-input"><input type="date" id="ld" data-kalender></div></div>
+                        <div class="tanggal-kolom tanggal-filter"><label for="ls">Sampai</label><div class="tanggal-input"><input type="date" id="ls" data-kalender></div></div>
                     </div>
                     <p><button id="pdf">Unduh PDF (cetak)</button> <button id="csv" class="s">Unduh Excel (CSV)</button></p>
 
@@ -133,6 +133,7 @@
     <!-- ===== JavaScript: core (fondasi) -> halaman ini -> main (penjaga akses) ===== -->
     <script src="assets/js/core/data.js"></script>
     <script src="assets/js/core/ui.js"></script>
+    <script src="assets/js/core/kalender.js"></script>
     <script src="assets/js/core/layout.js"></script>
     <script src="assets/js/pages/laporan.js"></script>
     <script src="assets/js/main.js"></script>
