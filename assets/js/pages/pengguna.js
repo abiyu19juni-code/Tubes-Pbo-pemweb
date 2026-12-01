@@ -60,9 +60,18 @@ P.pengguna = () => {
     });
 
     // Form tambah / ubah
-    const f = $('#f');
+    const f = $('#f'), peran = $('#r'), bantuanPeran = $('#rp');
+    const alasanUbahPeran = id => {
+        if (!L.some(x => x.id === id && x.r === 'guru')) return '';
+        const langkah = [];
+        if (db.classes.some(k => k.guru === id && aktif(k))) langkah.push('Alihkan guru pengampu di menu Mata Pelajaran.');
+        if (R.some(rb => rb.wali === id)) langkah.push('Alihkan wali kelas di menu Kelas & Wali Kelas.');
+        return langkah.length ? 'Peran masih terkunci karena guru ini punya penugasan aktif. ' + langkah.join(' ') : ''
+    };
     const tog = () => {
-        const r = $('#r').value, show = (e, on) => { e.hidden = !on; if (!on) $$('input', e).forEach(i => i.checked = false) };
+        const r = peran.value, pesan = alasanUbahPeran($('#id').value), show = (e, on) => { e.hidden = !on; if (!on) $$('input', e).forEach(i => i.checked = false) };
+        peran.disabled = !!pesan;
+        bantuanPeran.textContent = pesan; bantuanPeran.hidden = !pesan;
         show($('#an'), r === 'ortu' && $('#anl').children.length > 0); show($('#kl'), r === 'siswa' && $('#kll').children.length > 0);
         $('#hbw').hidden = r !== 'ortu'; if (r !== 'ortu') $('#hb').value = ''; $('#rbw').hidden = r !== 'siswa' || !R.length;
         $('#nil').textContent = r === 'guru' ? 'NIP' : r === 'siswa' ? 'NIS / NISN' : 'NIK (opsional)'
@@ -74,9 +83,11 @@ P.pengguna = () => {
         $('#pk').textContent = x.minta ? `Meminta reset sejak ${d(x.minta)}. Isi password baru (minimal 6 karakter).` : 'Minimal 6 karakter. Kosongkan jika tidak diubah.'; tog();
         $('#ca').dispatchEvent(new Event('input')); $$('#anl input').forEach(i => i.checked = (x.anak || []).includes(i.value)); $$('#kl input').forEach(i => i.checked = lain.find(k => k.id === i.value).members.includes(x.id))
     });
-    $('#r').onchange = tog; f.onreset = () => setTimeout(tog);
+    peran.onchange = tog; f.onreset = () => setTimeout(tog);
     f.onsubmit = e => {
         e.preventDefault(); const id = $('#id').value, r = $('#r').value, p = $('#p').value, an = $$('#an input:checked').map(i => i.value), hub = $('#hb').value, un = $('#u').value.trim();
+        const alasan = r !== 'guru' && alasanUbahPeran(id);
+        if (alasan) return flash(alasan);
         if (r === 'ortu' && !an.length) return flash('Akun orang tua harus dihubungkan ke minimal satu siswa.');
         if (r === 'ortu' && !hub) return flash('Pilih hubungan orang tua: ayah, ibu, atau wali.');
         if (!un || /\s/.test(un)) return flash('Username wajib diisi dan tidak boleh mengandung spasi.');
