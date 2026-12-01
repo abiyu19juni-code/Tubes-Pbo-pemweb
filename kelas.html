@@ -304,13 +304,13 @@
     </template>
     <!-- ruang kelas siswa: satu tugas -->
     <template id="t-rtugas">
-        <div class="row mi" data-kelas="dn:sudah">
+        <div class="row mi" tabindex="-1" data-kelas="dn:sudah">
             <i class="mic"><i data-ic data-attr="data-ic:ikon"></i></i>
             <div>
                 <b data-teks="judul"></b><small data-teks="info"></small><small data-teks="desk"></small>
                 <a class="att" href="#" data-jika="file" data-attr="data-o:id; data-fn:file" title="Buka berkas soal"><i data-ic="materi"></i><span data-teks="file"></span></a>
             </div>
-            <span class="ac"><span data-html="status"></span><a class="hb" data-go href="tugas.html" data-jika="bisaKumpul" data-teks="label"></a></span>
+            <span class="ac"><span data-html="status"></span><a class="hb" data-attr="href:link; data-batas-ulang:batasUlang" data-jika="bisaKumpul" data-teks="label"></a></span>
         </div>
     </template>
     <!-- ruang kelas guru: progres satu siswa -->
