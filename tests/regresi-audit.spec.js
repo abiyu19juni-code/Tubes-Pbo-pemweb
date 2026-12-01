@@ -19,7 +19,7 @@ const mapel = (id, nama, pelajaran, pengampu, members, r, sem = set.sem, tahun =
     kkm: 75
 });
 const jadwal = (id, k, r, mulai = '07:00', selesai = '08:00') => ({ id, k, r, hari: 1, mulai, selesai });
-const isi = async (page, data) => {
+const isi = async (page, data, periode = set) => {
     await page.goto('/index.html');
     await page.evaluate(
         ([data, set]) => {
@@ -27,7 +27,7 @@ const isi = async (page, data) => {
             for (const [key, entries] of Object.entries(data)) db[key].push(...entries);
             save();
         },
-        [data, set]
+        [data, periode]
     );
 };
 const masuk = async (page, username = 'admin', password = username === 'admin' ? 'admin123' : 'sandi123') => {
@@ -39,6 +39,172 @@ const masuk = async (page, username = 'admin', password = username === 'admin' ?
 };
 const konfirmasi = page => page.locator('.qo [data-v="1"]').click();
 const simpanForm = page => page.locator('#f button:not([type=button])').first().click();
+const gantiSemester = async (page, semester) => {
+    await page.goto('/data.html');
+    await page.locator('#ss').selectOption(semester);
+    await page.locator('#sf button').click();
+    await konfirmasi(page);
+    await expect(page.getByRole('status')).toContainText('Semester aktif sekarang ' + semester);
+};
+const imporCadangan = async (page, data) => {
+    await page.locator('#imp').setInputFiles({
+        name: 'cadangan.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify(data))
+    });
+    await konfirmasi(page);
+};
+
+test('periode mapel yang punya rekam akademik tetap tercatat di rapor asal', async ({ page, context }) => {
+    const lama = mapel('k1', 'XI A', 'Matematika lama', 'g1', ['s1'], 'r1');
+    delete lama.sem;
+    delete lama.tahun;
+    await isi(page, {
+        users: [...guru, ...siswa],
+        rombel: [rombel('r1', 'XI A', ['s1'], 'g1')],
+        classes: [lama, mapel('k2', 'XI A', 'Sejarah', 'g1', ['s1'], 'r1', 'Genap')],
+        tugas: [{ id: 't1', k: 'k1', judul: 'Tugas lama', tenggat: waktu, max: 100 }],
+        kumpul: [{ id: 'p1', t: 't1', s: 's1', waktu, st: 'sudah dinilai', nilai: 88 }],
+        presensi: [{ id: 'ps1', k: 'k1', tgl: '2026-11-02', data: { s1: 'H' } }]
+    });
+    await masuk(page);
+    await gantiSemester(page, 'Genap');
+    await page.goto('/kelas.html');
+    await page.locator('#fsm').selectOption('');
+    await page.locator('[data-e=k1]').click();
+    await expect(page.locator('#sm')).toHaveValue('Ganjil');
+    await page.locator('#sm').selectOption('Genap');
+    await simpanForm(page);
+    await expect(page.getByRole('alert')).toContainText('sudah punya riwayat belajar');
+    await expect(page.locator('#sm')).toBeFocused();
+
+    const tabSiswa = await context.newPage();
+    await masuk(tabSiswa, 's1');
+    await tabSiswa.goto('/rapor.html');
+    const nilaiLama = tabSiswa.locator('#rows tr').filter({ hasText: 'Matematika lama' });
+    await expect(nilaiLama).toHaveCount(0);
+    await tabSiswa.locator('#sm').selectOption('2026/2027|Ganjil');
+    await expect(nilaiLama).toContainText('88');
+    await expect(tabSiswa.locator('#rp dd[data-teks=hadir]')).toHaveText('100% dari 1 pertemuan');
+});
+
+test('nama dan akses wali rapor mengikuti semester termasuk saat semester lama diaktifkan ulang', async ({
+    page,
+    context
+}) => {
+    await isi(page, {
+        users: [...guru, ...siswa, orangTua],
+        rombel: [rombel('r1', 'XI A', ['s1'], 'g1')],
+        classes: [
+            mapel('k1', 'XI A', 'Matematika', 'g1', ['s1'], 'r1'),
+            mapel('k2', 'XI A', 'Matematika Lanjut', 'g2', ['s1'], 'r1', 'Genap')
+        ]
+    });
+    await masuk(page);
+    await gantiSemester(page, 'Genap');
+    await page.goto('/rombel.html');
+    await page.locator('[data-e=r1]').click();
+    await page.locator('#wl').selectOption('g2');
+    await simpanForm(page);
+    await expect(page.getByRole('status')).toContainText('Kelas XI A disimpan');
+    await page.goto('/pengguna.html');
+    await page.locator('[data-e=g1]').click();
+    await expect(page.locator('#r')).toBeDisabled();
+    await expect(page.locator('#rp')).toContainText('wali kelas XI A');
+
+    const ortu = await context.newPage();
+    await masuk(ortu, 'o1');
+    await ortu.goto('/rapor.html');
+    const wali = ortu.locator('#rp dd[data-teks=wali]');
+    await expect(wali).toHaveText('Pak Budi');
+    await ortu.locator('#sm').selectOption('2026/2027|Ganjil');
+    await expect(wali).toHaveText('Bu Sari');
+
+    const waliBaru = await context.newPage();
+    await masuk(waliBaru, 'g2');
+    await waliBaru.goto('/rapor.html');
+    await expect(waliBaru.locator('#rp')).toBeVisible();
+    await waliBaru.locator('#sm').selectOption('2026/2027|Ganjil');
+    await expect(waliBaru.locator('#rk0')).toContainText('Anda belum menjadi wali kelas pada semester Ganjil');
+    const waliLama = await context.newPage();
+    await masuk(waliLama, 'g1');
+    await waliLama.goto('/rapor.html');
+    await waliLama.locator('#sm').selectOption('2026/2027|Ganjil');
+    await expect(waliLama.locator('#ct')).toBeVisible();
+
+    await gantiSemester(page, 'Ganjil');
+    await ortu.reload();
+    await expect(wali).toHaveText('Bu Sari');
+    await gantiSemester(page, 'Genap');
+    await ortu.reload();
+    await expect(wali).toHaveText('Bu Sari');
+    await ortu.locator('#sm').selectOption('2026/2027|Genap');
+    await expect(wali).toHaveText('Pak Budi');
+});
+
+test('perubahan wali di data lama yang sudah Genap mempertahankan wali Ganjil', async ({ page }) => {
+    await isi(
+        page,
+        {
+            users: [...guru, ...siswa],
+            rombel: [rombel('r1', 'XI A', ['s1'], 'g1')],
+            classes: [mapel('k1', 'XI A', 'Matematika', 'g1', ['s1'], 'r1')]
+        },
+        { ...set, sem: 'Genap' }
+    );
+    await masuk(page);
+    await page.goto('/rombel.html');
+    await page.locator('[data-e=r1]').click();
+    await page.locator('#wl').selectOption('g2');
+    await simpanForm(page);
+    await expect(page.getByRole('status')).toContainText('Kelas XI A disimpan');
+    await page.goto('/rapor.html');
+    await page.locator('#sm').selectOption('2026/2027|Ganjil');
+    await expect(page.locator('#rp dd[data-teks=wali]')).toHaveText('Bu Sari');
+});
+
+test('impor menolak jawaban dengan pasangan siswa dan tugas yang sama', async ({ page }) => {
+    await isi(page, {
+        users: [...guru, ...siswa],
+        classes: [mapel('k1', 'XI A', 'Matematika', 'g1', ['s1'])],
+        tugas: [{ id: 't1', k: 'k1', judul: 'Tugas tunggal', tenggat: waktu, max: 100 }],
+        kumpul: [{ id: 'p1', t: 't1', s: 's1', waktu, st: 'sudah dinilai', nilai: 80 }]
+    });
+    await masuk(page);
+    await page.goto('/data.html');
+    const tersimpan = await page.locator('#js').inputValue(),
+        cadangan = JSON.parse(tersimpan);
+    cadangan.kumpul.push({ ...cadangan.kumpul[0], id: 'p2', nilai: 20 });
+    await imporCadangan(page, cadangan);
+    await expect(page.getByRole('alert')).toContainText(
+        'Satu siswa hanya boleh memiliki satu jawaban untuk tugas yang sama'
+    );
+    await expect(page.locator('#js')).toHaveValue(tersimpan);
+    await page.reload();
+    await expect(page.locator('#js')).toHaveValue(tersimpan);
+});
+
+test('pemulihan cadangan parsial melaporkan jumlah berkas yang ada dan lampiran yang hilang', async ({ page }) => {
+    await isi(page, {
+        users: [...guru, ...siswa],
+        classes: [mapel('k1', 'XI A', 'Matematika', 'g1', ['s1'])],
+        materi: [{ id: 'm1', k: 'k1', judul: 'Modul belum tersedia', jenis: 'berkas', src: 'modul.pdf', done: [] }],
+        tugas: [{ id: 't1', k: 'k1', judul: 'Soal', tenggat: waktu, max: 100, file: 'soal.pdf' }]
+    });
+    await masuk(page);
+    await page.goto('/data.html');
+    const data = JSON.parse(await page.locator('#js').inputValue());
+    await imporCadangan(page, { format: 'elma-cadangan', versi: 1, data, berkas: [] });
+    await expect(page.getByRole('status')).toContainText('0 berkas dipulihkan. 2 lampiran tidak tersedia di cadangan.');
+    await imporCadangan(page, {
+        format: 'elma-cadangan',
+        versi: 1,
+        data,
+        berkas: [{ id: 't1', isi: Buffer.from('Isi soal').toString('base64') }]
+    });
+    await expect(page.getByRole('status')).toContainText('1 berkas dipulihkan. 1 lampiran tidak tersedia di cadangan.');
+    expect(await page.evaluate(async () => (await fget('t1')).text())).toBe('Isi soal');
+});
 
 test('cadangan lengkap memulihkan lampiran dan foto setelah reset serta menolak paket rusak', async ({ page }) => {
     await isi(page, {
@@ -69,18 +235,10 @@ test('cadangan lengkap memulihkan lampiran dan foto setelah reset serta menolak 
     const paket = JSON.parse(Buffer.concat(potongan));
     expect(paket.berkas.map(b => b.id).sort()).toEqual(['av:s1', 'b1', 'm1', 't1']);
 
-    const pulihkan = async data => {
-        await page.locator('#imp').setInputFiles({
-            name: 'cadangan.json',
-            mimeType: 'application/json',
-            buffer: Buffer.from(JSON.stringify(data))
-        });
-        await konfirmasi(page);
-    };
     const rusak = structuredClone(paket);
     rusak.berkas.find(b => b.id === 'm1').isi = '!';
     rusak.data.materi[0].judul = 'Tidak boleh tersimpan';
-    await pulihkan(rusak);
+    await imporCadangan(page, rusak);
     await expect(page.getByRole('alert')).toContainText('Data sebelumnya tetap tersimpan');
     await expect(page.locator('#js')).toHaveValue(/Modul latihan/);
     expect(await page.evaluate(async () => (await fget('m1')).text())).toBe('isi modul');
@@ -98,7 +256,7 @@ test('cadangan lengkap memulihkan lampiran dan foto setelah reset serta menolak 
             return setItem.call(this, key, value);
         };
     });
-    await pulihkan(gagalSimpan);
+    await imporCadangan(page, gagalSimpan);
     await expect(page.getByRole('alert')).toContainText('Data gagal disimpan');
     await page.reload();
     await expect(page.locator('#js')).toHaveValue(/Modul latihan/);
@@ -108,8 +266,9 @@ test('cadangan lengkap memulihkan lampiran dan foto setelah reset serta menolak 
     await konfirmasi(page);
     await expect(page.getByRole('status')).toContainText('Semua data dikosongkan');
     expect(await page.evaluate(() => fget('m1').then(b => !!b))).toBe(false);
-    await pulihkan(paket);
-    await expect(page.getByRole('status')).toContainText('Berkas dalam cadangan dipulihkan');
+    await imporCadangan(page, paket);
+    await expect(page.getByRole('status')).toContainText('4 berkas dipulihkan');
+    await expect(page.getByRole('status')).not.toContainText('lampiran tidak tersedia');
     await page.reload();
     expect(
         await page.evaluate(async () => {

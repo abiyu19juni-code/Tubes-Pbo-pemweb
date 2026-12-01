@@ -104,8 +104,18 @@ P.rombel = () => {
         const o = { nama, tingkat: $('#tk').value, wali: $('#wl').value, members: mem },
             lama = id && cariRombel(id).wali;
         let r;
-        if (id) Object.assign((r = cariRombel(id)), o);
-        else db.rombel.push((r = { id: uid('r'), tahun: db.set.tahun, ...o }));
+        if (id) {
+            r = cariRombel(id);
+            // Cadangan lama yang sudah berada di Genap belum menyimpan wali Ganjil.
+            if (
+                o.wali !== lama &&
+                db.set.sem === 'Genap' &&
+                !Object.hasOwn(r.waliSemester || {}, 'Ganjil') &&
+                db.classes.some(k => k.rombel === r.id && k.sem === 'Ganjil')
+            )
+                simpanWaliSemester(r, 'Ganjil');
+            Object.assign(r, o);
+        } else db.rombel.push((r = { id: uid('r'), tahun: db.set.tahun, ...o }));
         if (o.wali && o.wali !== lama) notify(o.wali, `Anda menjadi wali kelas ${nama}`, 'rapor');
         syncR(r);
         save();
