@@ -5509,3 +5509,77 @@ td.nw > a {
         toast-in 0.32s var(--ease-out),
         toast-out 0.25s ease-in 7.2s forwards;
 }
+
+/* ---------- Responsif HP ---------- */
+/* Bilah atas: tombol tidak boleh menyusut; judul halaman yang mengalah dan dipotong dengan "…" */
+.top > * {
+    flex-shrink: 0;
+}
+
+.top > .pt {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.pt > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Baris daftar (tugas, antrean nilai, dst.): di layar sempit tombol aksi turun ke baris berikutnya */
+@media (max-width: 480px) {
+    .row {
+        flex-wrap: wrap;
+    }
+
+    .row > :first-child {
+        min-width: 0;
+        flex: 1 1 160px;
+    }
+
+    .row > .ac {
+        flex-wrap: wrap;
+        margin-left: auto;
+    }
+}
+
+/* Tabel .tumpuk (Tugas, Riwayat): di layar sempit tiap baris jadi kartu, sel diberi label kolom dari data-label */
+@media (max-width: 600px) {
+    table.tumpuk thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+
+    table.tumpuk tbody,
+    table.tumpuk tr,
+    table.tumpuk td {
+        display: block;
+    }
+
+    table.tumpuk tr {
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--b);
+    }
+
+    table.tumpuk td {
+        padding: 3px 0;
+        border: 0;
+    }
+
+    table.tumpuk td[data-label]:not(:first-child, :last-child)::before {
+        content: attr(data-label) ': ';
+        color: var(--m);
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    table.tumpuk td:last-child:not(:empty) {
+        padding-top: 8px;
+    }
+}

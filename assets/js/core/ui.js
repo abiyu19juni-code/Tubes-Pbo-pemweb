@@ -127,6 +127,21 @@ const daftar = (w, id, L) => {
     reveal();
     return w;
 };
+// Tabel .tumpuk tampil sebagai kartu di layar sempit: tiap sel diberi label dari judul kolom yang tampil (lihat style.css),
+// dan role ARIA dipasang agar pembaca layar tetap mengenali struktur tabel walau display-nya diubah CSS
+const labelKolom = tabel => {
+    tabel.setAttribute('role', 'table');
+    const judul = $$('thead th', tabel).map(th => {
+        th.setAttribute('role', 'columnheader');
+        return th.textContent.trim();
+    });
+    $$('tr', tabel).forEach(tr => tr.setAttribute('role', 'row'));
+    $$('tbody td', tabel).forEach(td => {
+        td.setAttribute('role', 'cell');
+        const i = td.cellIndex;
+        if (judul[i] && td.colSpan === 1) td.dataset.label = judul[i];
+    });
+};
 // tampil(nama): dari beberapa elemen [data-tampilan="..."], hanya yang bernama itu yang terlihat
 const tampil = n => $$('[data-tampilan]').forEach(e => (e.hidden = e.dataset.tampilan !== n));
 // Form pop-up: <form class="box modal"> dibuka tombol [data-buka="<id form>"], ditutup tombol [data-tutup], Esc, atau tutupModal() setelah simpan.

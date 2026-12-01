@@ -24,4 +24,5 @@ P.riwayat = () => {
             fb: (r.x && r.x.fb) || '-'
         }))
     );
+    labelKolom($('#rows').closest('table'));
 };
