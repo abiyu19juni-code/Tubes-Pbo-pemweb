@@ -1,9 +1,10 @@
 /* Kuis untuk siswa: mengerjakan dan melihat hasil dalam layar penuh yang bisa dibuka dari Beranda, Tugas & Kuis, atau halaman Kuis.
    Tampilannya dibangun di sini (bukan dari <template> halaman) karena dipakai beberapa halaman sekaligus.
-   Data: db.kuis  = { id, k, judul, buka, tutup, durasi (menit), acak, soal: [{ q, o: [4 pilihan], a: indeks kunci }] }
+   Data: db.kuis  = { id, k, judul, buka, tutup, durasi (menit), acak, tampilkanNilai?, izinkanTinjauan?, soal: [{ q, o: [4 pilihan], a: indeks kunci }] }
          db.kuisJ = { id, q, s, mulai, selesai, jawab: [indeks per soal asli], urut: [urutan tampil], skor 0-100 } */
 const ABCD = 'ABCD';
 const kelasQ = q => db.classes.find(k => k.id === q.k) || { mapel: '-', nama: '-', members: [] };
+const tinjauanKuisDiizinkan = q => q.izinkanTinjauan !== false; // kuis lama mengizinkan tinjauan setelah ditutup
 // waktu habis = mulai + durasi, tetapi tidak melewati jam tutup kuis
 const batas = (q, j) => Math.min(new Date(j.mulai).getTime() + q.durasi * 6e4, new Date(q.tutup).getTime());
 const benarQ = (q, j) => q.soal.filter((s, i) => j.jawab[i] === s.a).length;
@@ -52,7 +53,8 @@ const kuisSiswa = (q, u = me(), now = new Date()) => {
     return {
         j,
         st,
-        status: st === 'selesai' && j ? [tag('selesai', 'dinilai'), ' ', tag('skor ' + j.skor)] : tag(st, TAGQ[st]),
+        status:
+            j?.selesai && nilaiKuisTerlihat(q) ? [tag(st, TAGQ[st]), ' ', tag('skor ' + j.skor)] : tag(st, TAGQ[st]),
         bisaMulai: st === 'tersedia' || st === 'sedang dikerjakan',
         labelMulai: st === 'tersedia' ? 'Mulai kuis' : 'Lanjutkan',
         bisaHasil: st === 'selesai'
@@ -201,12 +203,8 @@ const kerjakanKuis = async (qid, segar) => {
         akhiri(q, j);
         save();
         tutup();
-        flash(
-            otomatis
-                ? `Waktu habis, jawaban terkumpul otomatis. Skor Anda: ${j.skor}`
-                : `Jawaban terkumpul. Skor Anda: ${j.skor}`,
-            1
-        );
+        const pesan = otomatis ? 'Waktu habis, jawaban terkumpul otomatis.' : 'Jawaban terkumpul.';
+        flash(pesan + (nilaiKuisTerlihat(q) ? ` Skor Anda: ${j.skor}` : ''), 1);
         hasilKuis(qid, segar);
     };
     keluar.onclick = async () => {
@@ -239,14 +237,16 @@ const kerjakanKuis = async (qid, segar) => {
     if (r1) r1.focus();
 };
 
-// Hasil kuis siswa: skor, status KKM, dan pembahasan (hanya setelah kuis ditutup agar kunci tidak tersebar)
+// Hasil siswa menampilkan skor sesuai pengaturan. Tinjauan hanya dibuka setelah kuis ditutup.
 const hasilKuis = (qid, segar) => {
     const u = me(),
         q = db.kuis.find(x => x.id === qid),
-        k = kelasQ(q),
-        x = db.kuisJ.find(y => y.q === qid && y.s === u.id),
-        ok = x && x.selesai,
-        tt = new Date() > new Date(q.tutup),
+        x = db.kuisJ.find(y => y.q === qid && y.s === u.id && y.selesai);
+    if (!q || !x) return;
+    const k = kelasQ(q),
+        lihatNilai = nilaiKuisTerlihat(q),
+        bolehTinjau = tinjauanKuisDiizinkan(q),
+        selesai = new Date() >= new Date(q.tutup),
         L = lapisKuis('Hasil ' + q.judul);
     const tutupB = el('button', { type: 'button', text: 'Tutup' }),
         tutup = () => {
@@ -266,30 +266,32 @@ const hasilKuis = (qid, segar) => {
                 el('small', { text: k.mapel + ' · ' + k.nama }),
                 el('h1', { text: q.judul }),
                 el('small', {
-                    text: ok
-                        ? `Jawaban terkumpul pada ${d(x.selesai)} · ${benarQ(q, x)} dari ${q.soal.length} soal benar`
-                        : 'Anda belum mengerjakan kuis ini.'
+                    text:
+                        `Jawaban terkumpul pada ${d(x.selesai)}` +
+                        (lihatNilai ? ` · ${benarQ(q, x)} dari ${q.soal.length} soal benar` : '')
                 })
             ),
             tutupB
         ),
-        el(
-            'div',
-            { class: 'kzs card' },
-            el('b', { text: ok ? String(x.skor) : '-' }),
-            el('small', { text: 'Skor Anda' }),
-            ok ? tuntas(x.skor, k) : null
-        ),
+        lihatNilai
+            ? el(
+                  'div',
+                  { class: 'kzs card' },
+                  el('b', { text: String(x.skor) }),
+                  el('small', { text: 'Skor Anda' }),
+                  tuntas(x.skor, k)
+              )
+            : el('p', { class: 'mut', text: 'Guru menyembunyikan nilai kuis ini.' }),
         el('p', {
             class: 'mut',
-            text: !ok
-                ? ''
-                : tt
-                  ? 'Pembahasan: bandingkan jawaban Anda dengan kuncinya.'
-                  : `Pembahasan dan kunci jawaban tampil setelah kuis ditutup pada ${d(q.tutup)}, agar tidak tersebar ke teman yang belum mengerjakan.`
+            text: !bolehTinjau
+                ? 'Guru menonaktifkan tinjauan soal dan kunci jawaban.'
+                : selesai
+                  ? 'Bandingkan jawaban Anda dengan kunci jawaban.'
+                  : `Tinjauan soal dan kunci jawaban tersedia setelah kuis ditutup pada ${d(q.tutup)}.`
         })
     );
-    if (ok && tt)
+    if (bolehTinjau && selesai)
         q.soal.forEach((s, i) => {
             const b = x.jawab[i] === s.a;
             L.w.append(

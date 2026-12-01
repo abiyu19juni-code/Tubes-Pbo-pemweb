@@ -94,6 +94,8 @@ const validasiCadangan = o => {
             buka: waktu,
             tutup: waktu,
             durasi: batasAngka(1, 300),
+            tampilkanNilai: opsional(opsi(true, false)),
+            izinkanTinjauan: opsional(opsi(true, false)),
             soal: x => daftarDari(soal)(x) && x.length > 0
         },
         kuisJ: {

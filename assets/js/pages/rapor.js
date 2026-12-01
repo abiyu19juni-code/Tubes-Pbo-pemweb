@@ -19,20 +19,20 @@ const ukuranRapor = new ResizeObserver(cekLebarRapor);
 ukuranRapor.observe(tabelRapor);
 ukuranRapor.observe($('table', tabelRapor));
 // Nilai satu siswa di satu mata pelajaran
-const nilaiMapel = (k, s) => {
+const nilaiMapel = (k, s, tampilkanNilaiTersembunyi) => {
     const tugasMapel = db.tugas.filter(t => t.k === k.id),
         jawabanSiswa = db.kumpul.filter(x => x.s === s && tugasMapel.some(t => t.id === x.t)),
         tg = rata(jawabanSiswa.filter(x => x.nilai != null).map(n100)),
-        qz = rata(
-            db.kuisJ
-                .filter(j => j.s === s && j.selesai && db.kuis.some(q => q.id === j.q && q.k === k.id))
-                .map(j => j.skor)
-        ),
-        akhir = tg != null && qz != null ? Math.round(tg * 0.6 + qz * 0.4) : (tg ?? qz),
+        kuisMapel = new Map(db.kuis.filter(q => q.k === k.id).map(q => [q.id, q])),
+        jawabanKuis = db.kuisJ.filter(j => j.s === s && j.selesai && kuisMapel.has(j.q)),
+        nilaiTersembunyi = jawabanKuis.some(j => !nilaiKuisTerlihat(kuisMapel.get(j.q))),
+        ditahan = !tampilkanNilaiTersembunyi && nilaiTersembunyi,
+        qz = ditahan ? null : rata(jawabanKuis.map(j => j.skor)),
+        akhir = ditahan ? null : tg != null && qz != null ? Math.round(tg * 0.6 + qz * 0.4) : (tg ?? qz),
         bolong = tugasMapel.filter(
             t => new Date(t.tenggat) < new Date() && !jawabanSiswa.some(x => x.t === t.id)
         ).length;
-    return { tg, qz, akhir, bolong };
+    return { tg, qz, akhir, bolong, nilaiTersembunyi, ditahan };
 };
 P.rapor = () => {
     const u = me(),
@@ -135,7 +135,7 @@ P.rapor = () => {
         rb =
             K.map(k => cariRombel(k.rombel)).find(Boolean) ||
             db.rombel.find(r => r.tahun === T && r.members.includes(sid)),
-        N = K.map(k => ({ k, ...nilaiMapel(k, sid) })),
+        N = K.map(k => ({ k, ...nilaiMapel(k, sid, u.r === 'guru' || u.r === 'admin') })),
         nilaiAkhir = N.map(n => n.akhir).filter(n => n != null),
         c = { H: 0, S: 0, I: 0, A: 0 };
     db.presensi.filter(p => K.some(k => k.id === p.k) && p.data[sid]).forEach(p => c[p.data[sid]]++);
@@ -148,7 +148,7 @@ P.rapor = () => {
         nis: x.nis || '-',
         rombel: rb ? `${rb.nama} (tingkat ${rb.tingkat})` : '-',
         wali: rb && rb.wali ? nm(rb.wali) : '-',
-        rata: nilaiAkhir.length ? String(rata(nilaiAkhir)) : '-',
+        rata: nilaiAkhir.length && !N.some(n => n.ditahan) ? String(rata(nilaiAkhir)) : '-',
         S: c.S + ' kali',
         I: c.I + ' kali',
         A: c.A + ' kali',
@@ -170,7 +170,11 @@ P.rapor = () => {
                 kuis: n.qz ?? '-',
                 akhir: n.akhir ?? '-',
                 predikat: p ? tag(p, PRED[p]) : '-',
-                tuntas: n.akhir == null ? 'belum ada nilai' : tuntas(n.akhir, n.k),
+                tuntas: n.ditahan
+                    ? 'Ada nilai kuis yang belum ditampilkan'
+                    : n.akhir == null
+                      ? 'belum ada nilai'
+                      : tuntas(n.akhir, n.k),
                 bolong: n.bolong ? n.bolong + ' tugas tidak dikumpulkan' : ''
             };
         })
@@ -222,9 +226,9 @@ P.rapor = () => {
             tautanWhatsApp(
                 o.hp,
                 `Yth. ${o.n}, berikut ringkasan rapor ${x.n} semester ${SM} ${T}: ` +
-                    (N.filter(n => n.akhir != null)
+                    (N.filter(n => n.akhir != null && !n.nilaiTersembunyi)
                         .map(n => `${n.k.mapel} ${n.akhir} (${predikat(n.akhir, n.k)})`)
-                        .join(', ') || 'belum ada nilai') +
+                        .join(', ') || 'belum ada nilai yang bisa ditampilkan') +
                     `. Ketidakhadiran: sakit ${c.S}, izin ${c.I}, tanpa keterangan ${c.A}. Rapor lengkap dapat dilihat di ELMA. Terima kasih. - ${u.n}`
             );
     $('#war').hidden = !link;
