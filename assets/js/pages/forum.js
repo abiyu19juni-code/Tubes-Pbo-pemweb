@@ -64,7 +64,8 @@ P.forum = () => {
                       ' ',
                       tag(kls(p.k).nama),
                       ' ',
-                      tag(p.tipe, p.tipe === 'pengumuman' ? 'terkumpul' : '')
+                      // postingan lama/hasil impor bisa tanpa tipe: dianggap diskusi agar tidak muncul label kosong
+                      tag(p.tipe || 'diskusi', p.tipe === 'pengumuman' ? 'terkumpul' : '')
                   ],
             bisaHapus: p.sekolah ? adm : mod || p.dari === u.id,
             bisaBalas: !p.sekolah && u.r !== 'ortu',

@@ -125,6 +125,7 @@ P.tugas = () => {
         .sort((a, b) => (g ? 0 : a.selesai - b.selesai) || a.urut.localeCompare(b.urut));
     $('#rows').replaceChildren(...R.map(r => pola(r.tpl, r)));
     $$('[data-kosong="rows"]').forEach(e => (e.hidden = R.length > 0));
+    labelKolom($('#rows').closest('table'));
     if (!g) pantauTenggatUlang($('#rows'));
     if (target)
         requestAnimationFrame(() =>
