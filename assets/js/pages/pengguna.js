@@ -153,7 +153,7 @@ P.pengguna = () => {
                     return flash(
                         `${x.n} masih mengampu ${nk} kelas. Ganti guru pengampu atau hapus kelasnya dulu di menu Kelas.`
                     );
-                const kelasWali = db.rombel.filter(r => r.wali === x.id);
+                const kelasWali = db.rombel.filter(r => pernahWali(r, x.id));
                 if (kelasWali.length)
                     return flash(
                         `${x.n} masih tercatat sebagai wali kelas ${kelasWali.map(r => `${r.nama} (${r.tahun})`).join(', ')}. Akun ini diperlukan untuk rapor kelas tersebut.`
@@ -185,7 +185,7 @@ P.pengguna = () => {
             langkah.push('Alihkan wali kelas di menu Kelas & Wali Kelas.');
         if (langkah.length) return 'Peran masih terkunci karena guru ini punya penugasan aktif. ' + langkah.join(' ');
         // wali kelas tahun ajaran lalu tetap tercantum di rapor arsip, jadi akunnya harus tetap berperan guru
-        const waliLama = db.rombel.filter(rb => rb.wali === id && rb.tahun !== db.set.tahun);
+        const waliLama = db.rombel.filter(rb => pernahWali(rb, id));
         return waliLama.length
             ? `Peran terkunci karena guru ini tercatat sebagai wali kelas ${waliLama.map(rb => `${rb.nama} (${rb.tahun})`).join(', ')} di rapor arsip. Buat akun baru bila peran akun ini memang salah.`
             : '';

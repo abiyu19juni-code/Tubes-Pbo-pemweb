@@ -315,7 +315,23 @@ P.kelas = () => {
             const r = db.rombel.find(r => r.tahun === o.tahun && r.nama.toLowerCase() === o.nama.toLowerCase());
             if (r) o.rombel = r.id;
         }
-        if (o.rombel && cariRombel(o.rombel).tahun !== o.tahun)
+        const mapelLama = db.classes.find(k => k.id === id),
+            [tahunLama, semLama] = periodeMapel(mapelLama || o);
+        if (mapelLama && (o.tahun !== tahunLama || o.sem !== semLama)) {
+            const tugasMapel = new Set(db.tugas.filter(t => t.k === id).map(t => t.id)),
+                kuisMapel = new Set(db.kuis.filter(q => q.k === id).map(q => q.id));
+            if (
+                db.kumpul.some(x => tugasMapel.has(x.t)) ||
+                db.kuisJ.some(x => kuisMapel.has(x.q)) ||
+                db.presensi.some(p => p.k === id) ||
+                db.materi.some(m => m.k === id && (m.done?.length || m.lihat?.length))
+            )
+                return sorotKolom(
+                    $(o.tahun !== tahunLama ? '#th' : '#sm'),
+                    'Mata pelajaran ini sudah punya riwayat belajar. Buat mata pelajaran baru untuk periode tujuan.'
+                );
+        }
+        if (o.rombel && cariRombel(o.rombel)?.tahun !== o.tahun)
             return sorotKolom($('#rb'), 'Pilih kelas dengan tahun ajaran yang sama dengan mata pelajaran.');
         // Materi awal (admin): divalidasi dulu dengan aturan yang sama seperti menu Materi, agar kelas tidak tersimpan setengah jadi
         const berkasMateri = $('#mf') && $('#mf').files[0],
@@ -324,10 +340,8 @@ P.kelas = () => {
             return sorotKolom($('#mf'), 'Format atau ukuran berkas materi tidak valid (' + FMT.teks + ').');
         if (tautanMateri && !/^https?:\/\//i.test(tautanMateri))
             return sorotKolom($('#mu'), 'Tautan video harus diawali http:// atau https://.');
-        const mapelLama = db.classes.find(k => k.id === id),
-            jadwalMapel = db.jadwal.filter(j => j.k === id);
+        const jadwalMapel = db.jadwal.filter(j => j.k === id);
         if (mapelLama && jadwalMapel.length) {
-            const [tahunLama, semLama] = periodeMapel(mapelLama);
             let kolom = '';
             if (o.rombel !== (mapelLama.rombel || undefined) || jadwalMapel.some(j => j.r !== rombelJadwal(j, o)))
                 kolom = '#rb';
@@ -352,11 +366,7 @@ P.kelas = () => {
             }
         }
         const idMapel = id || uid('k');
-        if (id)
-            Object.assign(
-                db.classes.find(k => k.id === id),
-                o
-            );
+        if (mapelLama) Object.assign(mapelLama, o);
         else db.classes.push({ id: idMapel, guru: u.r === 'guru' ? u.id : o.guru, members: [], ...o });
         if (o.rombel) jadwalMapel.forEach(j => (j.r = o.rombel));
         if (o.rombel) db.classes.find(k => k.id === idMapel).members = [...cariRombel(o.rombel).members];
@@ -401,8 +411,9 @@ P.kelas = () => {
                 $('#id').value = k.id;
                 $('#nama').value = k.nama;
                 $('#mapel').value = k.mapel;
-                $('#th').value = k.tahun;
-                $('#sm').value = k.sem || db.set.sem;
+                const [tahun, semester] = periodeMapel(k);
+                $('#th').value = tahun;
+                $('#sm').value = semester;
                 $('#kk').value = kkm(k);
                 if ($('#gr')) $('#gr').value = k.guru;
                 if ($('#rb')) $('#rb').value = k.rombel || '';
