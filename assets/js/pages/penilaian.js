@@ -1,9 +1,10 @@
 /* Halaman Penilaian: guru memberi nilai dan umpan balik (satu per satu atau sekaligus), membuka jawaban, dan berkomentar. Tampilannya ada di penilaian.html */
 // Simpan nilai satu jawaban lalu kabari siswa dan orang tuanya
 const beriNilai = (x, t, v, fb) => {
-    const baru = x.nilai !== +v; x.nilai = +v; x.fb = fb; x.st = 'sudah dinilai';
+    const baru = x.nilai !== +v, fbBaru = !!fb && fb !== (x.fb || ''); x.nilai = +v; x.fb = fb; x.st = 'sudah dinilai';
     if (baru) { notify(x.s, `Nilai tugas "${t.judul}": ${x.nilai}`, 'riwayat'); ortuDari(x.s).forEach(o => notify(o.id, `${nm(x.s)} mendapat nilai ${x.nilai} untuk "${t.judul}"`, 'riwayat')) }
-    return baru
+    else if (fbBaru) notify(x.s, `Umpan balik baru untuk tugas "${t.judul}"`, 'riwayat');
+    return baru || fbBaru
 };
 P.penilaian = () => {
     const l = myK(), ts = db.tugas.filter(t => l.some(k => k.id === t.k)), sel = $('#ts'), kls = t => l.find(k => k.id === t.k);

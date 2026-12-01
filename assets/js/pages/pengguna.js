@@ -108,7 +108,7 @@ P.pengguna = () => {
         if (!h.length && rusak) return flash(`Baris ${rusak}: tanda kutip pembuka tidak ditutup. Perbaiki berkas lalu coba lagi.`);
         if (!['nama', 'username', 'peran'].every(k => h.includes(k))) return flash('Kolom wajib: nama, username, peran. Unduh contoh CSV untuk format lengkapnya.');
         const ok = [], gagal = [], peringatan = [], peran = r => col(r, 'peran').toLowerCase().replace('orang tua', 'ortu');
-        if (rusak) gagal.push({ no: rusak, akun: '', pesan: 'Tanda kutip pembuka tidak ditutup. Periksa baris ini dan baris setelahnya.' });
+        if (rusak) gagal.push({ no: rusak, akun: '', pesan: 'Tanda kutip pembuka tidak ditutup, sehingga baris ini dan semua baris setelahnya tidak diproses.' });
         // siswa diproses lebih dulu agar kolom "anak" milik orang tua bisa merujuk siswa di berkas yang sama
         rows.sort((a, b) => (peran(a.r) === 'ortu') - (peran(b.r) === 'ortu')).forEach(({ r, no }) => {
             const n = col(r, 'nama'), un = col(r, 'username'), pr = peran(r), tolak = pesan => gagal.push({ no, akun: un || n, pesan });
@@ -127,7 +127,7 @@ P.pengguna = () => {
             const rn = col(r, 'rombel'); if (pr === 'siswa' && rn) { const rb = R.find(z => z.nama.toLowerCase() === rn.toLowerCase()); if (rb) { rb.members.push(x.id); syncR(rb) } else peringatan.push({ no, akun: un, pesan: `Kelas “${rn}” tidak ditemukan. Atur kelas melalui Ubah pengguna.` }) }
         });
         save(); P.pengguna(); $('#hi').hidden = false;
-        $('#hij').textContent = `${ok.length} akun dibuat. ${gagal.length} baris gagal.`;
+        $('#hij').textContent = `${ok.length} akun dibuat. ${gagal.length} baris gagal.` + (rusak ? ` Baris ${rusak} sampai akhir berkas tidak diproses.` : '');
         const tampilCatatan = (id, catatan) => daftar(id, 't-li', catatan.sort((a, b) => a.no - b.no).map(x => ({ baris: 'Baris ' + x.no + (x.akun ? ' · ' + x.akun : ''), pesan: x.pesan })));
         tampilCatatan('#hil', gagal); tampilCatatan('#hip', peringatan);
         $('#hiu').hidden = !ok.length; $('#hiu').onclick = () => unduh('akun-baru-' + new Date().toISOString().slice(0, 10) + '.csv', csv([['Nama', 'Username', 'Password', 'Peran'], ...ok]));
