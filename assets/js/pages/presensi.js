@@ -242,11 +242,14 @@ const presensiGuru = u => {
     if (slot) terbaru.setDate(terbaru.getDate() - ((terbaru.getDay() - slot.hari + 7) % 7));
     const tgl = pilihanPresensi.tgl || (slot ? terbaru.toLocaleDateString('sv') : L[0].tgl);
     // Slot yang dibuat ulang punya ID baru, tetapi jam asli pertemuannya tersimpan.
+    // Pencocokan jam hanya berlaku bila tanggal yang dipilih jatuh pada hari jadwal ini.
     const pertemuanTanggal = L.filter(p => p.tgl === tgl),
+        hariCocok = slot && new Date(tgl + 'T00:00').getDay() === slot.hari,
         pertemuanJadwal = slot
             ? pertemuanTanggal.find(p => slotPresensi(p, jadwal) === slot.id) ||
               pertemuanTanggal.find(
                   p =>
+                      hariCocok &&
                       p.slot &&
                       p.jam?.mulai === slot.mulai &&
                       p.jam.selesai === slot.selesai &&

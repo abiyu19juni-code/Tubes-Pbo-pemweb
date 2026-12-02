@@ -135,7 +135,7 @@ const validasiCadangan = o => {
             id,
             k: id,
             slot: opsional(id),
-            jam: opsional(x => objek(x) && jam(x.mulai) && jam(x.selesai)),
+            jam: opsional(x => objek(x) && jam(x.mulai) && jam(x.selesai) && waktuJadwalValid(x)),
             tgl: tanggal,
             data: x => objek(x) && Object.values(x).every(opsi('H', 'S', 'I', 'A'))
         },
@@ -444,7 +444,7 @@ P.data = () => {
     };
     const prosesCadangan = async aksi => {
         const tombol = $$('#kos,#exp,#impb,#sv');
-        if (tombol.some(b => b.disabled)) return;
+        if (tombol.some(b => b.disabled)) return flash('Tunggu proses data sebelumnya selesai.');
         tombol.forEach(b => (b.disabled = true));
         try {
             await aksi();

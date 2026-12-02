@@ -180,9 +180,9 @@ Sumber: `pages/rapor.js`, `pages/laporan.js`.
 |---|---|---|
 | R1 | Nilai akhir mapel = `60% rata-rata tugas + 40% rata-rata kuis`; bila salah satu kosong, pakai yang ada | — |
 | R2 | Predikat menurut KKM: di bawah KKM = D; rentang KKM–100 dibagi tiga: C, B, A | — |
-| R3 | Rapor memakai rombel pada semester yang dipilih. Jika siswa pindah rombel, nilai kuis, pengumpulan tugas, dan presensi yang sudah tercatat tetap tampil pada periode asal. Riwayat tetap menampilkan tugas yang pernah dikumpulkan. | — |
+| R3 | Rapor memakai rombel pada semester yang dipilih. Jika siswa pindah rombel, nilai kuis, pengumpulan tugas, dan presensi yang sudah tercatat tetap tampil pada periode asal. Riwayat tetap menampilkan tugas yang pernah dikumpulkan. Di mapel yang tidak lagi diikuti, Laporan per siswa hanya menampilkan tugas yang dikumpulkan (tugas yang tidak dikumpulkan tidak dihitung terlewat) dan memberi label periode pada mapel di luar semester aktif. | — |
 | R3a | Identitas dan hak akses wali kelas pada rapor arsip mengikuti penugasan semester tersebut. Penugasan disalin saat semester aktif diganti. | — |
-| R4 | Catatan wali kelas hanya ditulis oleh wali rombel itu atau admin; satu catatan per siswa per semester | 403 |
+| R4 | Catatan wali kelas hanya ditulis oleh wali rombel itu atau admin; satu catatan per siswa per semester. Data lama yang berisi catatan ganda tetap bisa diimpor: rapor menampilkan yang terbaru dan menyatukannya saat catatan disimpan | 403 |
 | R5 | Ringkasan WhatsApp ke orang tua: hanya wali kelas/admin, hanya bila orang tua punya nomor HP, tanpa nilai kuis tersembunyi | — |
 
 ## 12. Berkas, data, dan keamanan
