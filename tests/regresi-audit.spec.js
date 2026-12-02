@@ -47,6 +47,8 @@ const gantiSemester = async (page, semester) => {
     await expect(page.getByRole('status')).toContainText('Semester aktif sekarang ' + semester);
 };
 const imporCadangan = async (page, data) => {
+    // Pesan status impor sebelumnya bisa masih tampil; tunggu prosesnya benar-benar selesai.
+    await expect(page.locator('#impb')).toBeEnabled();
     await page.locator('#imp').setInputFiles({
         name: 'cadangan.json',
         mimeType: 'application/json',
@@ -534,6 +536,9 @@ test('impor menolak jam terbalik serta bentrok rombel dan guru dalam satu semest
         await page.reload();
         expect(JSON.parse(await page.locator('#js').inputValue()).jadwal).toEqual(cadangan.data.jadwal);
     }
+    const presensiTerbalik = { id: 'ps1', k: 'k1', slot: 'j1', jam: { mulai: '09:00', selesai: '08:00' }, tgl: '2026-11-02', data: {} };
+    await imporCadangan(page, { ...cadangan, data: { ...cadangan.data, presensi: [presensiTerbalik] } });
+    await expect(page.getByRole('alert')).toContainText('presensi[0].jam');
 
     cadangan.data.jadwal.push(jadwal('j2', 'k4', 'r1'), jadwal('j3', 'k2', 'r2', '08:00', '09:00'));
     await imporCadangan(page, cadangan);
@@ -601,6 +606,25 @@ test.describe('waktu lokal tugas, kuis, dan Laporan', () => {
         await ortu.locator('#ld').fill('2026-11-01');
         await ortu.locator('#ls').fill('2026-11-01');
         await expect(baris).toHaveCount(0);
+    });
+
+    test('laporan per siswa memberi label periode pada mapel semester lain', async ({ page }) => {
+        await isi(
+            page,
+            {
+                users: [...guru, ...siswa, { ...orangTua, anak: ['s1'] }],
+                classes: [mapel('k1', 'XI A', 'Matematika', 'g1', ['s1'])],
+                tugas: [{ id: 't1', k: 'k1', judul: 'Tugas Ganjil', tenggat: waktu, max: 100 }],
+                kumpul: [{ id: 'p1', t: 't1', s: 's1', waktu, st: 'sudah dinilai', nilai: 80 }]
+            },
+            { ...set, sem: 'Genap' }
+        );
+        await masuk(page, 'o1');
+        await page.goto('/laporan.html');
+        await page.locator('#lm').selectOption('siswa');
+        await expect(page.locator('#rows tr').filter({ hasText: 'Tugas Ganjil' })).toContainText(
+            'XI A · Matematika (Ganjil 2026/2027)'
+        );
     });
 
     test('waktu impor terisi di editor dan tetap sama saat judul tugas atau kuis diubah', async ({ page, context }) => {
