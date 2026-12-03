@@ -51,7 +51,7 @@ Sumber: `pages/login.js`, `pages/pengguna.js`, `pages/profil.js`.
 Impor akun dari CSV (`pages/pengguna.js → bacaCSV`):
 
 - **U16.** Pemisah koma atau titik koma (Excel Indonesia); kolom wajib `nama`, `username`, `peran`. Baris dengan tanda kutip tidak tertutup → baris itu dan sesudahnya tidak diproses.
-- **U17.** Setiap baris divalidasi dengan aturan U1–U6; password kosong → dibuatkan acak. Siswa diproses lebih dulu agar kolom `anak` milik orang tua bisa merujuk siswa di berkas yang sama.
+- **U17.** Setiap baris divalidasi dengan aturan U1–U6 (termasuk NIS/NIP unik, nomor HP, dan kolom `hubungan` wajib `ayah`, `ibu`, atau `wali` untuk orang tua); password kosong → dibuatkan acak. Siswa diproses lebih dulu agar kolom `anak` milik orang tua bisa merujuk siswa di berkas yang sama.
 - **U18.** Rombel yang tidak ditemukan → akun tetap dibuat, diberi peringatan.
 
 ## 3. Rombel, mata pelajaran, dan semester
@@ -153,7 +153,7 @@ Sumber: `pages/presensi.js`.
 | # | Aturan | Jenis |
 |---|---|---|
 | P1 | Guru mengisi presensi **dari jadwal mengajarnya**; guru tanpa jadwal diarahkan meminta admin menambahkan jadwal | — |
-| P2 | Tanggal tidak boleh di masa depan | Tolak |
+| P2 | Tanggal tidak boleh di masa depan, dan presensi baru harus jatuh pada hari jadwalnya (catatan lama tetap bisa diubah pada tanggal aslinya) | Tolak |
 | P3 | Satu catatan per mapel, tanggal, dan sesi jadwal; mengisi ulang = mengubah catatan itu | — |
 | P4 | Status per siswa: Hadir, Sakit, Izin, Alpa (bawaan Hadir) + keterangan opsional | — |
 | P5 | Orang tua diberi notifikasi **hanya saat status anak berubah menjadi Alpa** (sekali per pertemuan) | — |

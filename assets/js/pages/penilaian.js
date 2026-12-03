@@ -1,5 +1,7 @@
 /* Halaman Penilaian: guru memberi nilai dan umpan balik (satu per satu atau sekaligus), membuka jawaban, dan berkomentar. Tampilannya ada di penilaian.html */
 const drafPenilaian = new Map();
+// N1: dicek lagi saat menyimpan, karena oninput tidak terpicu untuk isian otomatis browser
+const nilaiSah = (v, t) => v !== '' && Number.isInteger(+v) && +v >= 0 && +v <= t.max;
 // Simpan nilai satu jawaban lalu kabari siswa dan orang tuanya
 const beriNilai = (x, t, v, fb) => {
     const baru = x.nilai !== +v,
@@ -120,7 +122,8 @@ P.penilaian = () => {
             (b.onclick = () => {
                 const x = jawabanMasuk.find(y => y.id === b.dataset.s),
                     v = inputNilai(x.id).value;
-                if (v === '') return sorotKolom(inputNilai(x.id), `Isi nilai 0 sampai ${t.max} untuk ${nm(x.s)}.`);
+                if (!nilaiSah(v, t))
+                    return sorotKolom(inputNilai(x.id), `Isi nilai bilangan bulat 0 sampai ${t.max} untuk ${nm(x.s)}.`);
                 jawabanMasuk.forEach(catatDraf);
                 const ubah = beriNilai(x, t, v, inputFb(x.id).value.trim());
                 save();
@@ -144,6 +147,9 @@ P.penilaian = () => {
             return v !== '' && (+v !== x.nilai || fb !== (x.fb || ''));
         });
         if (!jawabanBerubah.length) return flash('Tidak ada nilai baru atau perubahan untuk disimpan.');
+        const salah = jawabanBerubah.find(x => !nilaiSah(inputNilai(x.id).value, t));
+        if (salah)
+            return sorotKolom(inputNilai(salah.id), `Isi nilai bilangan bulat 0 sampai ${t.max} untuk ${nm(salah.s)}.`);
         jawabanMasuk.forEach(catatDraf);
         let nNilai = 0,
             nFb = 0;

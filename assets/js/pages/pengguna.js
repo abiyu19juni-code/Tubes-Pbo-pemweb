@@ -392,14 +392,23 @@ P.pengguna = () => {
             if (db.users.some(x => x.u.toLowerCase() === un.toLowerCase())) return tolak('username sudah dipakai');
             const pw = col(r, 'password') || sandi();
             if (pw.length < 6) return tolak('password minimal 6 karakter (atau kosongkan agar dibuatkan otomatis)');
+            // Aturan yang sama dengan form Ubah pengguna, agar akun hasil impor tetap bisa disunting
+            const nis = col(r, 'nis'),
+                hp = col(r, 'hp'),
+                hubunganBaris = col(r, 'hubungan').toLowerCase();
+            if (nis && db.users.some(y => y.r === peranBaris && y.nis === nis))
+                return tolak(`${peranBaris === 'guru' ? 'NIP' : 'NIS'} ${nis} sudah dipakai akun lain`);
+            if (hp && !tautanWhatsApp(hp, '')) return tolak('nomor HP tidak valid, contoh 081234567890');
+            if (peranBaris === 'ortu' && !['ayah', 'ibu', 'wali'].includes(hubunganBaris))
+                return tolak('kolom hubungan harus ayah, ibu, atau wali');
             const x = {
                 id: uid('u'),
                 n,
                 u: un,
                 p: pw,
                 r: peranBaris,
-                nis: col(r, 'nis'),
-                hp: col(r, 'hp'),
+                nis,
+                hp,
                 email: col(r, 'email')
             };
             if (peranBaris === 'ortu') {
@@ -412,9 +421,8 @@ P.pengguna = () => {
                     return tolak(
                         'kolom anak harus berisi username siswa yang sudah ada (pisahkan beberapa anak dengan |)'
                     );
-                const hubunganBaris = col(r, 'hubungan').toLowerCase();
                 x.anak = anak;
-                x.hub = ['ayah', 'ibu', 'wali'].includes(hubunganBaris) ? hubunganBaris : 'wali';
+                x.hub = hubunganBaris;
             }
             db.users.push(x);
             ok.push([n, un, pw, ROLE[peranBaris]]);

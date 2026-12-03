@@ -59,7 +59,7 @@ P.materi = () => {
                 if (!/^https?:\/\//i.test(src))
                     return sorotKolom($('#ur'), 'Masukkan tautan yang diawali http:// atau https://.');
             }
-            const o = { judul: $('#j').value, jenis: t, src },
+            const o = { judul: $('#j').value.trim(), jenis: t, src },
                 mid = old ? old.id : uid('m'),
                 simpan = $('button:not([type="button"])', e.currentTarget);
             if (simpan.disabled) return;
@@ -73,10 +73,16 @@ P.materi = () => {
                 simpan.disabled = false;
             }
             if (old) Object.assign(old, o);
-            else db.materi.push({ id: mid, k: s.c, done: [], ...o });
+            else {
+                db.materi.push({ id: mid, k: s.c, done: [], ...o });
+                // M3: sama seperti tambah materi dari halaman Tugas
+                (db.classes.find(k => k.id === s.c)?.members || []).forEach(m =>
+                    notify(m, 'Materi baru: ' + o.judul, 'materi', s.c)
+                );
+            }
             save();
             P.materi();
-            flash(old ? 'Materi diperbarui.' : 'Materi ditambahkan.', 1);
+            flash(old ? 'Materi diperbarui.' : 'Materi ditambahkan dan siswa diberi notifikasi.', 1);
         };
         $$('[data-e]').forEach(
             b =>

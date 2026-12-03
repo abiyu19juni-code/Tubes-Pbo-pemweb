@@ -96,10 +96,13 @@ P.rombel = () => {
             mem = $$('input:checked', swl).map(i => i.value);
         if (R.some(r => r.id !== id && r.nama.toLowerCase() === nama.toLowerCase()))
             return sorotKolom($('#nama'), 'Nama kelas itu sudah dipakai di tahun ajaran ini.');
+        const dipindah = []; // siswa yang keluar dari rombel lain tahun ini, agar admin tahu
         R.filter(r => r.id !== id).forEach(r => {
-            const n = r.members.length;
+            const keluar = r.members.filter(m => mem.includes(m));
+            if (!keluar.length) return;
+            dipindah.push(...keluar.map(m => `${nm(m)} (dari ${r.nama})`));
             r.members = r.members.filter(m => !mem.includes(m));
-            if (r.members.length !== n) syncR(r);
+            syncR(r);
         });
         const o = { nama, tingkat: $('#tk').value, wali: $('#wl').value, members: mem },
             rombelLama = id && cariRombel(id),
@@ -125,7 +128,11 @@ P.rombel = () => {
         if (anggotaBerubah) syncR(r);
         save();
         P.rombel();
-        flash(`Kelas ${nama} disimpan dengan ${mem.length} siswa.`, 1);
+        flash(
+            `Kelas ${nama} disimpan dengan ${mem.length} siswa.` +
+                (dipindah.length ? ` Dipindahkan ke kelas ini: ${dipindah.join(', ')}.` : ''),
+            1
+        );
     };
     $$('[data-d]').forEach(
         b =>
