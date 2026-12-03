@@ -302,6 +302,13 @@ const presensiGuru = u => {
     tanggal.onchange = async () => {
         const t = tanggal.value;
         if (!slot || !t || t > tglIni() || t === tgl) return;
+        if (new Date(t + 'T00:00').getDay() !== slot.hari) {
+            tanggal.value = tgl;
+            return sorotKolom(
+                tanggal,
+                `Jadwal ini hari ${HARI[slot.hari]}. Pilih tanggal yang jatuh pada hari ${HARI[slot.hari]}.`
+            );
+        }
         if (!(await bolehPindah())) {
             tanggal.value = tgl;
             return;
@@ -323,6 +330,12 @@ const presensiGuru = u => {
         if (!dapatSimpan || !t) return;
         if (t > tglIni()) return sorotKolom(tanggal, 'Tanggal presensi tidak boleh di masa depan.');
         if (t !== tgl) return; // tunggu konfirmasi sebelum mengganti tanggal dan memuat formulirnya
+        // Catatan baru harus jatuh pada hari jadwalnya; catatan lama tetap bisa diubah pada tanggal aslinya.
+        if (!pertemuanIni && !hariCocok)
+            return sorotKolom(
+                tanggal,
+                `Jadwal ini hari ${HARI[slot.hari]}. Pilih tanggal yang jatuh pada hari ${HARI[slot.hari]}.`
+            );
         pastikanTerbaru();
         const isian = new FormData(form);
         const data = {},
