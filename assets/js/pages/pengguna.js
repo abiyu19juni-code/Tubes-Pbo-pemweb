@@ -395,10 +395,14 @@ P.pengguna = () => {
             // Aturan yang sama dengan form Ubah pengguna, agar akun hasil impor tetap bisa disunting
             const nis = col(r, 'nis'),
                 hp = col(r, 'hp'),
-                hubunganBaris = col(r, 'hubungan').toLowerCase();
+                hubunganBaris = col(r, 'hubungan').toLowerCase(),
+                email = col(r, 'email');
             if (nis && db.users.some(y => y.r === peranBaris && y.nis === nis))
                 return tolak(`${peranBaris === 'guru' ? 'NIP' : 'NIS'} ${nis} sudah dipakai akun lain`);
             if (hp && !tautanWhatsApp(hp, '')) return tolak('nomor HP tidak valid, contoh 081234567890');
+            // Aturan bawaan browser yang sama dengan kolom email bertipe email di form Ubah pengguna
+            if (email && !Object.assign(document.createElement('input'), { type: 'email', value: email }).checkValidity())
+                return tolak('email tidak valid, contoh nama@sekolah.sch.id');
             if (peranBaris === 'ortu' && !['ayah', 'ibu', 'wali'].includes(hubunganBaris))
                 return tolak('kolom hubungan harus ayah, ibu, atau wali');
             const x = {
@@ -409,7 +413,7 @@ P.pengguna = () => {
                 r: peranBaris,
                 nis,
                 hp,
-                email: col(r, 'email')
+                email
             };
             if (peranBaris === 'ortu') {
                 const anak = col(r, 'anak')

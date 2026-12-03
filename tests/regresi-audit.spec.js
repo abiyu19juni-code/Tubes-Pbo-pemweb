@@ -923,6 +923,23 @@ test('impor menolak jawaban dengan pasangan siswa dan tugas yang sama', async ({
     await expect(page.locator('#js')).toHaveValue(tersimpan);
 });
 
+test('impor menolak nilai pecahan yang tidak bisa disunting di Penilaian', async ({ page }) => {
+    await isi(page, {
+        users: [...guru, ...siswa],
+        classes: [mapel('k1', 'XI A', 'Matematika', 'g1', ['s1'])],
+        tugas: [{ id: 't1', k: 'k1', judul: 'Tugas tunggal', tenggat: waktu, max: 100 }],
+        kumpul: [{ id: 'p1', t: 't1', s: 's1', waktu, st: 'sudah dinilai', nilai: 80 }]
+    });
+    await masuk(page);
+    await page.goto('/data.html');
+    const tersimpan = await page.locator('#js').inputValue(),
+        cadangan = JSON.parse(tersimpan);
+    cadangan.kumpul[0].nilai = 85.5;
+    await imporCadangan(page, cadangan);
+    await expect(page.getByRole('alert')).toContainText('kumpul[0].nilai');
+    await expect(page.locator('#js')).toHaveValue(tersimpan);
+});
+
 test('pemulihan cadangan parsial melaporkan jumlah berkas yang ada dan lampiran yang hilang', async ({ page }) => {
     await isi(page, {
         users: [...guru, ...siswa],
@@ -1150,14 +1167,16 @@ test.describe('perbaikan hasil uji skenario', () => {
         await masuk(page);
         await page.goto('/pengguna.html');
         const csvAkun = [
-            'nama;username;password;peran;nis;anak;hubungan;hp',
-            'Dina;dina;sandi123;siswa;2425001;;;',
-            'Raka;raka;sandi123;siswa;2425001;;;',
-            'Bu Rina;rina;sandi123;ortu;;dina;ibu;12',
-            'Pak Joko;joko;sandi123;ortu;;dina;paman;081234567890'
+            'nama;username;password;peran;nis;anak;hubungan;hp;email',
+            'Dina;dina;sandi123;siswa;2425001;;;;dina@sekolah.sch.id',
+            'Raka;raka;sandi123;siswa;2425001;;;;',
+            'Bu Rina;rina;sandi123;ortu;;dina;ibu;12;',
+            'Pak Joko;joko;sandi123;ortu;;dina;paman;081234567890;',
+            'Sari;sari;sandi123;siswa;2425002;;;;bukan-email'
         ].join('\n');
         await page.locator('#impf').setInputFiles({ name: 'akun.csv', mimeType: 'text/csv', buffer: Buffer.from(csvAkun) });
-        await expect(page.locator('#hij')).toContainText('1 akun dibuat. 3 baris gagal.');
+        await expect(page.locator('#hij')).toContainText('1 akun dibuat. 4 baris gagal.');
+        await expect(page.locator('#hil')).toContainText('email tidak valid');
         await expect(page.locator('#hil')).toContainText('NIS 2425001 sudah dipakai akun lain');
         await expect(page.locator('#hil')).toContainText('nomor HP tidak valid');
         await expect(page.locator('#hil')).toContainText('kolom hubungan harus ayah, ibu, atau wali');

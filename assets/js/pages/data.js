@@ -32,6 +32,8 @@ const validasiCadangan = o => {
     const daftarDari = valid => x => Array.isArray(x) && x.every(valid);
     const batasAngka = (min, max) => x => Number.isFinite(x) && x >= min && x <= max;
     const indeks = x => Number.isInteger(x) && x >= 0;
+    // Form tugas dan Penilaian hanya menerima bilangan bulat; cadangan wajib sama agar nilai tetap bisa disunting
+    const bulat = (min, max) => x => Number.isInteger(x) && x >= min && x <= max;
     const pilihan = opsi(0, 1, 2, 3);
     const semester = opsi('Ganjil', 'Genap');
     const peran = opsi('admin', 'guru', 'siswa', 'ortu');
@@ -67,7 +69,7 @@ const validasiCadangan = o => {
             done: anggota,
             lihat: opsional(anggota)
         },
-        tugas: { id, k: id, judul: teks, tenggat: waktu, max: batasAngka(1, 100), file: opsional(teks) },
+        tugas: { id, k: id, judul: teks, tenggat: waktu, max: bulat(1, 100), file: opsional(teks) },
         kumpul: {
             id,
             t: id,
@@ -76,7 +78,7 @@ const validasiCadangan = o => {
             dinilaiPada: opsional(waktu),
             st: opsi('terkumpul', 'terlambat', 'sudah dinilai'),
             terlambat: opsional(opsi(true, false)),
-            nilai: opsional(batasAngka(0, 100)),
+            nilai: opsional(bulat(0, 100)),
             file: opsional(teks),
             fileId: opsional(x => x === '' || id(x)),
             kom: opsional(daftarDari(pesan))
