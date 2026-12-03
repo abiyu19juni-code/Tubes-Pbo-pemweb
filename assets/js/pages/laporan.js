@@ -57,13 +57,24 @@ P.laporan = () => {
             tugasLaporan = db.tugas.filter(t => idMapelLaporan.has(t.k)),
             idTugasLaporan = new Set(tugasLaporan.map(t => t.id)),
             jawabanLaporan = db.kumpul.filter(x => idTugasLaporan.has(x.t)),
+            // Siswa yang pindah rombel tetap bisa dipilih lewat jawabannya di semester aktif; alumni tidak ikut terdaftar.
+            idMapelAktif = new Set(mapelLaporan.filter(aktif).map(k => k.id)),
+            idTugasAktif = new Set(tugasLaporan.filter(t => idMapelAktif.has(t.k)).map(t => t.id)),
             daftarSiswa = [
                 ...new Set(
                     u.r === 'ortu'
                         ? u.anak || []
-                        : [...mapelSaatIni.flatMap(k => k.members), ...jawabanLaporan.map(x => x.s)]
+                        : [
+                              ...mapelSaatIni.flatMap(k => k.members),
+                              ...jawabanLaporan.filter(x => idTugasAktif.has(x.t)).map(x => x.s)
+                          ]
                 )
-            ];
+            ],
+            // Mapel semester lain diberi label periode agar Ganjil dan Genap tidak tertukar.
+            labelMapel = k => {
+                const [tahun, sem] = periodeMapel(k);
+                return k.nama + ' · ' + k.mapel + (aktif(k) ? '' : ` (${sem} ${tahun})`);
+            };
         let sid = S.getItem('lsw');
         if (!daftarSiswa.includes(sid)) sid = daftarSiswa[0];
         const jawabanSiswa = new Map(jawabanLaporan.filter(x => x.s === sid).map(x => [x.t, x])),
@@ -90,7 +101,7 @@ P.laporan = () => {
             tugas.map(t => {
                 const x = jawabanSiswa.get(t.id);
                 return [
-                    k.nama + ' · ' + k.mapel,
+                    labelMapel(k),
                     t.judul,
                     d(t.tenggat),
                     x
@@ -111,7 +122,7 @@ P.laporan = () => {
                         .filter(x => x && x.nilai != null)
                         .map(n100);
                     return [
-                        'Ringkasan ' + k.mapel,
+                        'Ringkasan ' + labelMapel(k),
                         'Rata-rata ' + rataTeks(v) + ' (skala 100, KKM ' + kkm(k) + ')',
                         '',
                         'Progres materi ' +

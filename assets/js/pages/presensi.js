@@ -242,11 +242,14 @@ const presensiGuru = u => {
     if (slot) terbaru.setDate(terbaru.getDate() - ((terbaru.getDay() - slot.hari + 7) % 7));
     const tgl = pilihanPresensi.tgl || (slot ? terbaru.toLocaleDateString('sv') : L[0].tgl);
     // Slot yang dibuat ulang punya ID baru, tetapi jam asli pertemuannya tersimpan.
+    // Pencocokan jam hanya berlaku bila tanggal yang dipilih jatuh pada hari jadwal ini.
     const pertemuanTanggal = L.filter(p => p.tgl === tgl),
+        hariCocok = slot && new Date(tgl + 'T00:00').getDay() === slot.hari,
         pertemuanJadwal = slot
             ? pertemuanTanggal.find(p => slotPresensi(p, jadwal) === slot.id) ||
               pertemuanTanggal.find(
                   p =>
+                      hariCocok &&
                       p.slot &&
                       p.jam?.mulai === slot.mulai &&
                       p.jam.selesai === slot.selesai &&
@@ -299,6 +302,13 @@ const presensiGuru = u => {
     tanggal.onchange = async () => {
         const t = tanggal.value;
         if (!slot || !t || t > tglIni() || t === tgl) return;
+        if (new Date(t + 'T00:00').getDay() !== slot.hari) {
+            tanggal.value = tgl;
+            return sorotKolom(
+                tanggal,
+                `Jadwal ini hari ${HARI[slot.hari]}. Pilih tanggal yang jatuh pada hari ${HARI[slot.hari]}.`
+            );
+        }
         if (!(await bolehPindah())) {
             tanggal.value = tgl;
             return;
@@ -320,6 +330,12 @@ const presensiGuru = u => {
         if (!dapatSimpan || !t) return;
         if (t > tglIni()) return sorotKolom(tanggal, 'Tanggal presensi tidak boleh di masa depan.');
         if (t !== tgl) return; // tunggu konfirmasi sebelum mengganti tanggal dan memuat formulirnya
+        // Catatan baru harus jatuh pada hari jadwalnya; catatan lama tetap bisa diubah pada tanggal aslinya.
+        if (!pertemuanIni && !hariCocok)
+            return sorotKolom(
+                tanggal,
+                `Jadwal ini hari ${HARI[slot.hari]}. Pilih tanggal yang jatuh pada hari ${HARI[slot.hari]}.`
+            );
         pastikanTerbaru();
         const isian = new FormData(form);
         const data = {},

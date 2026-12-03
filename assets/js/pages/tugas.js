@@ -249,7 +249,7 @@ P.tugas = () => {
                     tenggat: waktuDariInput($('#tg').value, tugas?.tenggat),
                     max: +$('#mx').value
                 };
-            if (id && !tugas) return;
+            if (id && !tugas) return flash('Tugas ini tidak ditemukan. Muat ulang halaman lalu coba lagi.');
             // Tenggat baru (atau yang diubah) harus di masa depan; tugas lama yang tenggatnya tidak diubah tetap bisa disunting
             if (new Date(o.tenggat) <= new Date() && tugas?.tenggat !== o.tenggat)
                 return sorotKolom($('#tg'), 'Tenggat harus setelah waktu sekarang.');

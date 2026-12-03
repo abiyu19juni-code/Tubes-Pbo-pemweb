@@ -47,6 +47,8 @@ const gantiSemester = async (page, semester) => {
     await expect(page.getByRole('status')).toContainText('Semester aktif sekarang ' + semester);
 };
 const imporCadangan = async (page, data) => {
+    // Pesan status impor sebelumnya bisa masih tampil; tunggu prosesnya benar-benar selesai.
+    await expect(page.locator('#impb')).toBeEnabled();
     await page.locator('#imp').setInputFiles({
         name: 'cadangan.json',
         mimeType: 'application/json',
@@ -534,6 +536,9 @@ test('impor menolak jam terbalik serta bentrok rombel dan guru dalam satu semest
         await page.reload();
         expect(JSON.parse(await page.locator('#js').inputValue()).jadwal).toEqual(cadangan.data.jadwal);
     }
+    const presensiTerbalik = { id: 'ps1', k: 'k1', slot: 'j1', jam: { mulai: '09:00', selesai: '08:00' }, tgl: '2026-11-02', data: {} };
+    await imporCadangan(page, { ...cadangan, data: { ...cadangan.data, presensi: [presensiTerbalik] } });
+    await expect(page.getByRole('alert')).toContainText('presensi[0].jam');
 
     cadangan.data.jadwal.push(jadwal('j2', 'k4', 'r1'), jadwal('j3', 'k2', 'r2', '08:00', '09:00'));
     await imporCadangan(page, cadangan);
@@ -601,6 +606,25 @@ test.describe('waktu lokal tugas, kuis, dan Laporan', () => {
         await ortu.locator('#ld').fill('2026-11-01');
         await ortu.locator('#ls').fill('2026-11-01');
         await expect(baris).toHaveCount(0);
+    });
+
+    test('laporan per siswa memberi label periode pada mapel semester lain', async ({ page }) => {
+        await isi(
+            page,
+            {
+                users: [...guru, ...siswa, { ...orangTua, anak: ['s1'] }],
+                classes: [mapel('k1', 'XI A', 'Matematika', 'g1', ['s1'])],
+                tugas: [{ id: 't1', k: 'k1', judul: 'Tugas Ganjil', tenggat: waktu, max: 100 }],
+                kumpul: [{ id: 'p1', t: 't1', s: 's1', waktu, st: 'sudah dinilai', nilai: 80 }]
+            },
+            { ...set, sem: 'Genap' }
+        );
+        await masuk(page, 'o1');
+        await page.goto('/laporan.html');
+        await page.locator('#lm').selectOption('siswa');
+        await expect(page.locator('#rows tr').filter({ hasText: 'Tugas Ganjil' })).toContainText(
+            'XI A · Matematika (Ganjil 2026/2027)'
+        );
     });
 
     test('waktu impor terisi di editor dan tetap sama saat judul tugas atau kuis diubah', async ({ page, context }) => {
@@ -1117,4 +1141,105 @@ test('notifikasi alpa membuka anak, semester, dan pertemuan yang dirujuk', async
     await expect(page.locator('.dpi[open]')).toContainText('Tanpa kabar');
     await buka('n2');
     await expect(page.getByRole('dialog', { name: 'Detail Pertemuan' })).toContainText('Pertemuan alpa');
+});
+
+test.describe('perbaikan hasil uji skenario', () => {
+    test.skip(({ isMobile }) => isMobile, 'aturan data, cukup diuji di desktop');
+
+    test('impor CSV memakai aturan NIS, nomor HP, dan hubungan yang sama dengan form', async ({ page }) => {
+        await masuk(page);
+        await page.goto('/pengguna.html');
+        const csvAkun = [
+            'nama;username;password;peran;nis;anak;hubungan;hp',
+            'Dina;dina;sandi123;siswa;2425001;;;',
+            'Raka;raka;sandi123;siswa;2425001;;;',
+            'Bu Rina;rina;sandi123;ortu;;dina;ibu;12',
+            'Pak Joko;joko;sandi123;ortu;;dina;paman;081234567890'
+        ].join('\n');
+        await page.locator('#impf').setInputFiles({ name: 'akun.csv', mimeType: 'text/csv', buffer: Buffer.from(csvAkun) });
+        await expect(page.locator('#hij')).toContainText('1 akun dibuat. 3 baris gagal.');
+        await expect(page.locator('#hil')).toContainText('NIS 2425001 sudah dipakai akun lain');
+        await expect(page.locator('#hil')).toContainText('nomor HP tidak valid');
+        await expect(page.locator('#hil')).toContainText('kolom hubungan harus ayah, ibu, atau wali');
+    });
+
+    test('materi dari halaman Materi mengirim notifikasi ke anggota mapel', async ({ page }) => {
+        await isi(page, { users: [...guru, ...siswa], classes: [mapel('k1', 'XI A', 'Matematika', 'g1', ['s1'])] });
+        await masuk(page, 'g1');
+        await page.goto('/materi.html');
+        await page.getByRole('button', { name: '+ Tambah materi' }).click();
+        await page.locator('#j').fill('  Video pecahan  ');
+        await page.locator('#jn').selectOption('tautan');
+        await page.locator('#ur').fill('https://example.com/pecahan');
+        await page.getByRole('button', { name: 'Simpan materi' }).click();
+        await expect(page.getByRole('status')).toContainText('Materi ditambahkan');
+        const hasil = await page.evaluate(() => ({ judul: db.materi[0].judul, notif: db.notif.map(n => [n.to, n.pesan]) }));
+        expect(hasil.judul).toBe('Video pecahan');
+        expect(hasil.notif).toContainEqual(['s1', 'Materi baru: Video pecahan']);
+    });
+
+    test('presensi baru hanya bisa dicatat pada hari jadwalnya', async ({ page }) => {
+        await isi(page, {
+            users: [...guru, ...siswa],
+            rombel: [rombel('r1', 'XI A', ['s1'], 'g1')],
+            classes: [mapel('k1', 'XI A', 'Matematika', 'g1', ['s1'], 'r1')],
+            jadwal: [jadwal('j1', 'k1', 'r1')]
+        });
+        await masuk(page, 'g1');
+        await page.goto('/presensi.html');
+        await page.locator('#pjl button').click();
+        const awal = await page.locator('#tg').inputValue();
+        await page.locator('#tg').fill('2026-11-03'); // Selasa, jadwalnya Senin
+        await expect(page.getByRole('alert')).toContainText('Jadwal ini hari Senin');
+        await expect(page.locator('#tg')).toHaveValue(awal);
+        await page.locator('#tg').fill('2026-11-02'); // Senin
+        await expect(page.locator('#pfw')).toContainText('Senin, 2 November 2026');
+    });
+
+    test('rapor memberi nama kelas pada mapel bernama sama setelah pindah rombel', async ({ page }) => {
+        await isi(page, {
+            users: [...guru, ...siswa],
+            rombel: [rombel('r1', 'XI A', [], 'g1'), rombel('r2', 'XI B', ['s1'], 'g2')],
+            classes: [
+                mapel('k1', 'XI A', 'Matematika', 'g1', [], 'r1'),
+                mapel('k2', 'XI B', 'Matematika', 'g2', ['s1'], 'r2')
+            ],
+            tugas: [{ id: 't1', k: 'k1', judul: 'Pecahan', tenggat: waktu, max: 100 }],
+            kumpul: [{ id: 'p1', t: 't1', s: 's1', waktu, st: 'sudah dinilai', nilai: 80 }]
+        });
+        await masuk(page, 's1');
+        await page.goto('/rapor.html');
+        await expect(page.locator('#rp')).toContainText('Matematika (XI A)');
+        await expect(page.locator('#rp')).toContainText('Matematika (XI B)');
+    });
+
+    test('simpan nilai menolak nilai di luar 0 sampai maksimal walau kolom diisi tanpa mengetik', async ({ page }) => {
+        await isi(page, {
+            users: [...guru, ...siswa],
+            classes: [mapel('k1', 'XI A', 'Matematika', 'g1', ['s1'])],
+            tugas: [{ id: 't1', k: 'k1', judul: 'Pecahan', tenggat: waktu, max: 100 }],
+            kumpul: [{ id: 'p1', t: 't1', s: 's1', waktu, st: 'terkumpul' }]
+        });
+        await masuk(page, 'g1');
+        await page.goto('/penilaian.html?t=t1');
+        for (const nilai of ['150', '85.5']) {
+            await page.locator('[data-n]').evaluate((el, v) => (el.value = v), nilai);
+            await page.locator('[data-s]').click();
+            await expect(page.getByRole('alert')).toContainText('bilangan bulat 0 sampai 100');
+        }
+        await page.locator('[data-n]').evaluate(el => (el.value = '150'));
+        await page.locator('#sa').click();
+        await expect(page.getByRole('alert')).toContainText('bilangan bulat 0 sampai 100');
+        expect(await page.evaluate(() => db.kumpul[0].nilai ?? null)).toBeNull();
+    });
+
+    test('memindahkan siswa antar-rombel menyebutkan siapa yang dipindahkan', async ({ page }) => {
+        await isi(page, { users: [...guru, ...siswa], rombel: [rombel('r1', 'XI A', ['s1'], 'g1'), rombel('r2', 'XI B', [], 'g2')] });
+        await masuk(page);
+        await page.goto('/rombel.html');
+        await page.locator('[data-e=r2]').click();
+        await page.locator('input[value=s1]').check();
+        await simpanForm(page);
+        await expect(page.getByRole('status')).toContainText('Dipindahkan ke kelas ini: Dina (dari XI A)');
+    });
 });
