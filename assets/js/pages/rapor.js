@@ -157,6 +157,9 @@ P.rapor = () => {
                 .find(Boolean),
         N = K.map(k => ({ k, ...nilaiMapel(k, sid, u.r === 'guru' || u.r === 'admin') })),
         nilaiAkhir = N.map(n => n.akhir).filter(n => n != null),
+        // Siswa yang pindah rombel bisa punya dua mapel bernama sama dalam satu semester: beri nama kelasnya.
+        mapelGanda = new Set(N.map(n => n.k.mapel).filter((m, i, semua) => semua.indexOf(m) !== i)),
+        namaMapel = k => (mapelGanda.has(k.mapel) ? `${k.mapel} (${k.nama})` : k.mapel),
         c = { H: 0, S: 0, I: 0, A: 0 };
     db.presensi.filter(p => K.some(k => k.id === p.k) && p.data[sid]).forEach(p => c[p.data[sid]]++);
     const tot = c.H + c.S + c.I + c.A,
@@ -190,7 +193,7 @@ P.rapor = () => {
             const p = predikat(n.akhir, n.k);
             return {
                 no: i + 1,
-                mapel: n.k.mapel,
+                mapel: namaMapel(n.k),
                 guru: nm(n.k.guru),
                 kkm: kkm(n.k),
                 tugas: n.tg ?? '-',
@@ -240,7 +243,7 @@ P.rapor = () => {
                 [],
                 ['Mata pelajaran', 'KKM', 'Tugas', 'Kuis', 'Nilai akhir', 'Predikat'],
                 ...N.map(n => [
-                    n.k.mapel,
+                    namaMapel(n.k),
                     kkm(n.k),
                     n.tg ?? '',
                     n.qz ?? '',
@@ -262,7 +265,7 @@ P.rapor = () => {
                 o.hp,
                 `Yth. ${o.n}, berikut ringkasan rapor ${x.n} semester ${SM} ${T}: ` +
                     (N.filter(n => n.akhir != null && !n.nilaiTersembunyi)
-                        .map(n => `${n.k.mapel} ${n.akhir} (${predikat(n.akhir, n.k)})`)
+                        .map(n => `${namaMapel(n.k)} ${n.akhir} (${predikat(n.akhir, n.k)})`)
                         .join(', ') || 'belum ada nilai yang bisa ditampilkan') +
                     `. Ketidakhadiran: sakit ${c.S}, izin ${c.I}, tanpa keterangan ${c.A}. Rapor lengkap dapat dilihat di ELMA. Terima kasih. - ${u.n}`
             );

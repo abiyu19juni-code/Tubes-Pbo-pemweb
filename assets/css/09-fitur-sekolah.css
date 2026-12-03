@@ -647,7 +647,9 @@ body.kzbuka {
     text-align: right;
 }
 
+/* .box membuat flex; pada <details> isinya jadi satu item flex selebar tabel sehingga halaman HP ikut melebar */
 .presensi-rekap {
+    display: block;
     margin: 12px 0;
 }
 
