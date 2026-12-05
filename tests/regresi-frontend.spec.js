@@ -82,6 +82,8 @@ test('modal meminta konfirmasi bila satu-satunya perubahan adalah berkas yang di
 test('Ganti foto dapat dibuka dengan Tab dan Enter', async ({ page }) => {
     await masuk(page);
     await page.goto('/profil.html');
+    // fokus baru dipindah setelah halaman selesai disiapkan, kalau tidak Tab bisa mendarat di elemen lain saat beban tinggi
+    await expect(page.locator('body')).not.toHaveClass(/memuat/);
     await page.locator('#isi').focus();
     await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: 'Ganti foto', exact: true })).toBeFocused();

@@ -316,6 +316,13 @@ P.kelas = () => {
             const r = db.rombel.find(r => r.tahun === o.tahun && r.nama.toLowerCase() === o.nama.toLowerCase());
             if (r) o.rombel = r.id;
         }
+        const ganda = cariMapelGanda(o, id);
+        if (ganda)
+            return sorotKolom(
+                $('#mapel'),
+                `${ganda.mapel} untuk ${ganda.nama} sudah ada pada semester ${periodeMapel(ganda).reverse().join(' ')}. Ubah mata pelajaran yang sudah ada bila ingin mengganti guru.`
+            );
+        const guruLama = mapelLama?.guru;
         const [tahunLama, semLama] = periodeMapel(mapelLama || o),
             pindahPeriode = o.tahun !== tahunLama || o.sem !== semLama,
             pindahRombel = mapelLama && o.rombel !== (mapelLama.rombel || undefined);
@@ -337,7 +344,7 @@ P.kelas = () => {
             return sorotKolom($('#rb'), 'Pilih kelas dengan tahun ajaran yang sama dengan mata pelajaran.');
         // Materi awal (admin): divalidasi dulu dengan aturan yang sama seperti menu Materi, agar kelas tidak tersimpan setengah jadi
         const berkasMateri = $('#mf') && $('#mf').files[0],
-            tautanMateri = $('#mu') ? $('#mu').value.trim() : '';
+            tautanMateri = $('#mu') ? lengkapiTautan($('#mu').value) : '';
         if (berkasMateri && !berkasValid(berkasMateri))
             return sorotKolom($('#mf'), 'Format atau ukuran berkas materi tidak valid (' + FMT.teks + ').');
         if (tautanMateri && !/^https?:\/\//i.test(tautanMateri))
@@ -372,6 +379,9 @@ P.kelas = () => {
         if (mapelLama) Object.assign(mapelLama, o);
         else db.classes.push({ id: idMapel, guru: u.r === 'guru' ? u.id : o.guru, members: [], ...o });
         if (o.rombel) jadwalMapel.forEach(j => (j.r = o.rombel));
+        const guruBaru = db.classes.find(k => k.id === idMapel).guru;
+        if (guruBaru && guruBaru !== guruLama && guruBaru !== u.id)
+            notify(guruBaru, `Anda mengampu ${o.mapel} di ${o.nama}`, 'kelas');
         let nm2 = 0;
         if (berkasMateri) {
             const idMateri = uid('m');

@@ -165,10 +165,12 @@ test('alur lengkap admin → guru → siswa → orang tua', async ({ browser }) 
         await siswa.locator('#jl').fill('ftp://x');
         expect(await pesan(siswa, kirim)).toMatch(/http/);
         await siswa.locator('#jl').fill('');
-        await siswa
-            .locator('#fl')
-            .setInputFiles({ name: 'virus.exe', mimeType: 'application/octet-stream', buffer: Buffer.from('MZ') });
-        expect(await pesan(siswa, kirim)).toMatch(/tidak valid/);
+        // berkas terlarang langsung ditolak saat dipilih, sebelum dikirim
+        const pilihVirus = () =>
+            siswa
+                .locator('#fl')
+                .setInputFiles({ name: 'virus.exe', mimeType: 'application/octet-stream', buffer: Buffer.from('MZ') });
+        expect(await pesan(siswa, pilihVirus)).toMatch(/tidak bisa dipakai/);
         await siswa
             .locator('#fl')
             .setInputFiles({ name: 'jawaban.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
@@ -188,8 +190,10 @@ test('alur lengkap admin → guru → siswa → orang tua', async ({ browser }) 
     await test.step('guru menilai jawaban', async () => {
         await guru.goto('/penilaian.html');
         const nilai = guru.locator('[data-n]').first();
+        // nilai di luar batas tidak dipotong diam-diam, tetapi ditandai salah
         await nilai.fill('150');
-        await expect(nilai).toHaveValue('100');
+        await expect(nilai).toHaveValue('150');
+        await expect(nilai).toHaveAttribute('data-kolom-salah');
         await nilai.fill('85');
         await guru.locator('[data-f]').first().fill('Bagus, lanjutkan');
         expect(await pesan(guru, () => guru.locator('[data-s]').first().click())).toContain('disimpan');

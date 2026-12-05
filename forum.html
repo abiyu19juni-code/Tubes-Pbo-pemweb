@@ -120,7 +120,7 @@
     <template id="t-post">
         <div class="post" data-kelas="sk:sekolah">
             <div class="ph2"><b data-teks="judul"></b> <span data-html="label"></span></div>
-            <span style="white-space:pre-line" data-teks="isi"></span><br>
+            <span style="white-space:pre-line" data-teks="isi" data-tautan></span><br>
             <small data-teks="info"></small>
             <!-- tombol hapus: pemilik postingan, guru mapel ini, atau admin -->
             <div data-jika="bisaHapus"><button class="d" data-attr="data-d:id; data-sk:skId">Hapus</button></div>
@@ -132,7 +132,7 @@
         </div>
     </template>
     <template id="t-balas">
-        <div class="rp"><b data-teks="nama"></b> <span data-teks="isi"></span><small><span data-teks="waktu"></span><button class="d" data-jika="bisaHapus" data-attr="data-dp:p; data-di:i; aria-label:labelHapus">Hapus</button></small></div>
+        <div class="rp"><b data-teks="nama"></b> <span data-teks="isi" data-tautan></span><small><span data-teks="waktu"></span><button class="d" data-jika="bisaHapus" data-attr="data-dp:p; data-di:i; aria-label:labelHapus">Hapus</button></small></div>
     </template>
 
     <!-- ===== Pola bersama (ada di semua halaman) ===== -->

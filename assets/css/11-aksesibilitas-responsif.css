@@ -139,6 +139,21 @@ td.nw > a {
     table.tumpuk td:last-child:not(:empty) {
         padding-top: 8px;
     }
+
+    /* Penilaian: umpan balik dan kolom jawaban selebar kartu */
+    table.tumpuk textarea {
+        width: 100%;
+        min-width: 0;
+    }
+
+    table.tumpuk .jwb {
+        max-width: none;
+    }
+}
+
+/* Alamat panjang di pengumuman/forum tidak melebarkan kartu */
+[data-tautan] a {
+    overflow-wrap: anywhere;
 }
 
 /* Dropdown/kolom selebar teks opsi terpanjang bisa melebihi layar HP (mis. judul tugas panjang di Penilaian) */
@@ -152,6 +167,11 @@ textarea {
 .dz:has([data-kolom-salah]) {
     outline: 2px solid var(--bad, #c43c3c);
     outline-offset: 1px;
+}
+/* Tombol nonaktif harus tampak nonaktif (tombol login punya gaya memuat sendiri) */
+button:disabled:not(#go) {
+    opacity: 0.55;
+    cursor: not-allowed;
 }
 
 @media (prefers-reduced-motion: no-preference) {

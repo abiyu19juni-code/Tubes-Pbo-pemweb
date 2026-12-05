@@ -81,7 +81,7 @@
                     <p class="mut" id="rk"></p>
 
                     <div class="wrap">
-                        <table>
+                        <table class="tumpuk">
                             <thead>
                                 <tr>
                                     <th>Siswa</th>
@@ -112,15 +112,15 @@
     <template id="t-nilai">
         <tr>
             <td data-teks="siswa"></td>
-            <td class="jwb">
+            <td class="jwb" data-label="Jawaban">
                 <a href="#" data-jika="file" data-attr="data-o:fileId; data-fn:file" data-teks="file"></a>
                 <a data-jika="link" data-attr="href:link" target="_blank" rel="noopener" data-teks="link"></a>
                 <p data-jika="teks" data-teks="teks"></p>
             </td>
-            <td data-teks="waktu"></td>
-            <td data-html="status"></td>
-            <td><input type="number" min="0" data-attr="max:max; value:nilai; data-n:id; aria-label:labelNilai" style="width:80px"><span data-html="kkm" style="display:block;margin-top:4px"></span></td>
-            <td><textarea data-attr="data-f:id; aria-label:labelFb" data-teks="fb"></textarea></td>
+            <td data-label="Waktu kumpul" data-teks="waktu"></td>
+            <td data-label="Status" data-html="status"></td>
+            <td data-label="Nilai"><input type="number" min="0" data-attr="max:max; value:nilai; data-n:id; aria-label:labelNilai" style="width:80px"><span data-html="kkm" style="display:block;margin-top:4px"></span></td>
+            <td data-label="Umpan balik"><textarea data-attr="data-f:id; aria-label:labelFb" data-teks="fb"></textarea></td>
             <td><button data-attr="data-s:id">Simpan nilai</button> <button class="s" data-attr="data-km:id" data-teks="nKom"></button></td>
         </tr>
     </template>
