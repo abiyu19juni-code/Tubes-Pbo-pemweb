@@ -237,7 +237,7 @@ P.tugas = () => {
     // Lampiran soal (opsional) disimpan dengan kunci id tugas; mengubah tugas tanpa memilih berkas baru mempertahankan lampiran lama
     if (g) {
         dzBind($('#tz'));
-        $('#f').onsubmit = e => {
+        $('#f').onsubmit = async e => {
             e.preventDefault();
             if (!s.c) return;
             const id = $('#id').value,
@@ -270,7 +270,12 @@ P.tugas = () => {
             }
             pastikanTerbaru();
             const idTugas = id || uid('t');
-            if (f) fput(idTugas, f);
+            if (f)
+                try {
+                    await fput(idTugas, f);
+                } catch {
+                    return flash('Lampiran gagal disimpan, jadi tugas belum disimpan. Coba lagi.');
+                }
             if (tugas) Object.assign(tugas, o);
             else {
                 db.tugas.push({ id: idTugas, k: s.c, ...o });

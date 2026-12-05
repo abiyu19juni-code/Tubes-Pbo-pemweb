@@ -126,8 +126,15 @@ const save = () => {
     pastikanTerbaru();
     const baru = JSON.stringify(db),
         lama = dbTersimpan;
-    Penyimpanan.tulis(baru, () => hitungPerubahan(JSON.parse(lama || '{}'), db));
+    // perubahan dihitung dari salinan teks, bukan db yang masih bisa diubah sebelum adaptor sempat memanggilnya
+    const hasil = Penyimpanan.tulis(baru, () => hitungPerubahan(JSON.parse(lama || '{}'), JSON.parse(baru)));
     dbTersimpan = baru;
+    // Adaptor API mengembalikan Promise. Kalau server menolak (validasi atau konflik versi), tampilan yang sudah
+    // menyatakan berhasil dibatalkan: halaman dimuat ulang dari data server dan pengguna diberi tahu.
+    return Promise.resolve(hasil).catch(er => {
+        sessionStorage.setItem('msg', er?.message || 'Perubahan terakhir gagal disimpan ke server. Silakan ulangi.');
+        location.reload();
+    });
 };
 const me = () => {
     const sesi = JSON.parse(sessionStorage.getItem('me') || 'null');
