@@ -47,10 +47,15 @@ Berkas yang sekarang disimpan di IndexedDB browser (`lms_files`) pindah ke folde
 
 ## Migrasi data lama
 
-Ekspor JSON dari halaman **Kelola Data** sudah memuat semua data. Skrip impor PHP cukup membaca berkas itu, lalu:
+**Unduh cadangan lengkap** dari Kelola Data menghasilkan paket `elma-cadangan` versi 1 dengan `data` dan `berkas`. Cadangan
+JSON lama berisi data saja. Importir Laravel perlu menerima kedua bentuk, memvalidasi referensi serta isi dan ukuran berkas,
+dan melaporkan lampiran yang hilang. Kunci berkas materi, tugas, dan pengumpulan mengikuti `fileId` jika tersedia, lalu `id`
+untuk data lama.
 
-1. Menjalankan validasi yang sama dengan `validasiCadangan()` ([B5]).
-2. Meng-hash setiap password dengan `password_hash()`.
-3. Memecah setiap daftar ke tabel relasinya seperti tabel di atas, dalam **satu transaksi**.
-
-Berkas di IndexedDB tidak ikut di dalam JSON, jadi harus diunggah ulang.
+1. Jalankan validasi relasi, nilai, dan periode sesuai `validasiCadangan()` ([B5]). Untuk presensi lama, gunakan slot yang
+   tersimpan atau jadwal pertama yang cocok jika slot belum dicatat. Isi `jadwal_id` hanya jika jadwal itu masih ada dan
+   cocok dengan mapel. Simpan jam asli jika diketahui. Gunakan `NULL` untuk jam arsip yang tidak dapat dipulihkan.
+2. Hash password dari cadangan prototipe sebelum menyimpan akun. Jika sumber berupa ekspor Laravel tanpa kredensial, siapkan
+   reset password bagi akun yang diimpor. Hindari membuat password bawaan yang sama bagi semua akun.
+3. Tulis berkas ke lokasi sementara, lalu simpan referensi dan data relasional dalam **satu transaksi**. Bersihkan berkas
+   sementara jika gagal. Setelah transaksi berhasil, laporkan jumlah data dan berkas yang dipulihkan.

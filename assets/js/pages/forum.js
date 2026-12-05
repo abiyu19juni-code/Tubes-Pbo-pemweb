@@ -97,7 +97,7 @@ P.forum = () => {
                     return;
                 if (b.dataset.sk) db.pengumuman = db.pengumuman.filter(x => x.id !== b.dataset.d);
                 else db.forum = db.forum.filter(x => x.id !== b.dataset.d);
-                save();
+                if (!(await save())) return;
                 P.forum();
                 flash('Postingan dihapus.', 1);
             })
@@ -108,21 +108,21 @@ P.forum = () => {
             (b.onclick = async () => {
                 if (!(await tanya('Hapus balasan ini?'))) return;
                 db.forum.find(x => x.id === b.dataset.dp).balas.splice(+b.dataset.di, 1);
-                save();
+                if (!(await save())) return;
                 P.forum();
                 flash('Balasan dihapus.', 1);
             })
     );
     $$('.rf').forEach(
         f =>
-            (f.onsubmit = e => {
+            (f.onsubmit = async e => {
                 e.preventDefault();
                 const p = db.forum.find(x => x.id === f.dataset.p),
                     v = f.querySelector('input').value.trim();
                 if (!v) return;
                 (p.balas = p.balas || []).push({ dari: u.id, isi: v, t: new Date().toISOString() });
                 if (p.dari !== u.id) notify(p.dari, `${nm(u.id)} membalas "${p.judul}"`, 'forum', p.k);
-                save();
+                if (!(await save())) return;
                 P.forum();
             })
     );
@@ -150,7 +150,7 @@ P.forum = () => {
         tog();
     };
     tj.onchange = tog;
-    f.onsubmit = e => {
+    f.onsubmit = async e => {
         e.preventDefault();
         const judul = $('#j').value.trim(),
             isiP = $('#i').value.trim(),
@@ -162,7 +162,7 @@ P.forum = () => {
             db.users
                 .filter(x => x.r !== 'admin' && (untuk === 'semua' || x.r === untuk))
                 .forEach(x => notify(x.id, 'Pengumuman sekolah: ' + judul, 'forum'));
-            save();
+            if (!(await save())) return;
             P.forum();
             return flash('Pengumuman sekolah diterbitkan.', 1);
         }
@@ -175,7 +175,7 @@ P.forum = () => {
                 .filter(o => o.r === 'ortu' && (o.anak || []).some(a => k.members.includes(a)))
                 .forEach(o => notify(o.id, `Pengumuman baru di ${k.mapel}: ${judul}`, 'forum', k.id));
         }
-        save();
+        if (!(await save())) return;
         P.forum();
         flash('Postingan dikirim.', 1);
     };

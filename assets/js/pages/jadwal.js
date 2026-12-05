@@ -98,12 +98,12 @@ P.jadwal = () => {
                 pastikanTerbaru();
                 tetapkanJadwalPresensi();
                 db.jadwal = db.jadwal.filter(x => x.id !== b.dataset.d);
-                save();
+                if (!(await save())) return;
                 P.jadwal();
                 flash('Jam pelajaran dihapus.', 1);
             })
     );
-    f.onsubmit = e => {
+    f.onsubmit = async e => {
         e.preventDefault();
         const id = $('#id').value,
             o = { r, hari: +$('#hr').value, mulai: $('#jm').value, selesai: $('#sl').value, k: $('#kk').value };
@@ -126,7 +126,7 @@ P.jadwal = () => {
                 o
             );
         else db.jadwal.push({ id: uid('j'), ...o });
-        save();
+        if (!(await save())) return;
         P.jadwal();
         flash('Jadwal disimpan.', 1);
     };

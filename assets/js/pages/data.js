@@ -66,10 +66,19 @@ const validasiCadangan = o => {
             judul: teks,
             jenis: opsi('berkas', 'tautan'),
             src: teks,
+            fileId: opsional(id),
             done: anggota,
             lihat: opsional(anggota)
         },
-        tugas: { id, k: id, judul: teks, tenggat: waktu, max: bulat(1, 100), file: opsional(teks) },
+        tugas: {
+            id,
+            k: id,
+            judul: teks,
+            tenggat: waktu,
+            max: bulat(1, 100),
+            file: opsional(teks),
+            fileId: opsional(id)
+        },
         kumpul: {
             id,
             t: id,
@@ -254,18 +263,20 @@ const validasiCadangan = o => {
             return `Periksa presensi[${i}] dan presensi[${sesiTercatat.get(kunci)}]. Presensi ganda untuk mapel, tanggal, dan sesi yang sama.`;
         sesiTercatat.set(kunci, i);
     }
+    const daftarBerkas = referensiBerkas(o);
+    if (new Set(daftarBerkas.map(([id]) => id)).size !== daftarBerkas.length)
+        return 'Periksa lampiran dalam cadangan. Satu kunci berkas dipakai oleh beberapa entri.';
     o.users.filter(x => x.r === 'ortu').forEach(x => (x.anak ??= []));
     return '';
 };
 const formatCadangan = 'elma-cadangan';
 const dataCadangan = () => Object.fromEntries([...KEYS, 'set'].map(k => [k, db[k]]));
-const referensiBerkas = o =>
-    new Map([
-        ...o.users.map(x => ['av:' + x.id, null]),
-        ...o.materi.filter(x => x.jenis === 'berkas').map(x => [x.id, x.src]),
-        ...o.tugas.filter(x => x.file).map(x => [x.id, x.file]),
-        ...o.kumpul.filter(x => x.file).map(x => [kunciBerkasJawaban(x), x.file])
-    ]);
+const referensiBerkas = o => [
+    ...o.users.map(x => ['av:' + x.id, null]),
+    ...o.materi.filter(x => x.jenis === 'berkas').map(x => [idBerkas(x), x.src]),
+    ...o.tugas.filter(x => x.file).map(x => [idBerkas(x), x.file]),
+    ...o.kumpul.filter(x => x.file).map(x => [idBerkas(x), x.file])
+];
 const bacaBase64 = blob =>
     new Promise((resolve, reject) => {
         const pembaca = new FileReader();
@@ -295,7 +306,7 @@ const eksporCadangan = async () => {
 const bacaBerkasCadangan = (paket, data) => {
     if (paket.versi !== 1 || !Array.isArray(paket.berkas))
         throw new Error('Format cadangan lengkap ELMA tidak didukung.');
-    const referensi = referensiBerkas(data),
+    const referensi = new Map(referensiBerkas(data)),
         berkas = new Map();
     for (const entri of paket.berkas) {
         const id = entri?.id,
@@ -345,18 +356,6 @@ const bersihkanRuang = ruang =>
             k.continue();
         };
     }).catch(() => {});
-const putDB = (o, ruang) => {
-    const lama = { ...dataCadangan(), ruangBerkas: db.ruangBerkas };
-    for (const k of KEYS) db[k] = o[k];
-    db.set = o.set || semIni();
-    db.ruangBerkas = ruang;
-    try {
-        save();
-    } catch (err) {
-        Object.assign(db, lama);
-        throw err;
-    }
-};
 const pulihkanData = async (data, berkas, pesan) => {
     const sebelumnya = db.ruangBerkas,
         ruang = berkas ? uid('cad') : sebelumnya;
@@ -366,12 +365,21 @@ const pulihkanData = async (data, berkas, pesan) => {
             await transaksiBerkas(store => {
                 for (const [id, blob] of berkas) store.put(blob, kunciBerkas(id, ruang));
             });
-        putDB(data, ruang);
     } catch {
         if (berkas) bersihkanRuang(ruang);
         if (dataTerbaru()) flash('Data gagal disimpan. Data sebelumnya tetap tersimpan.');
         return;
     }
+    for (const k of KEYS) db[k] = data[k];
+    db.set = data.set || semIni();
+    db.ruangBerkas = ruang;
+    if (
+        !(await save({
+            batalkan: berkas ? () => bersihkanRuang(ruang) : undefined,
+            pesanGagal: 'Data gagal disimpan. Data sebelumnya tetap tersimpan.'
+        }))
+    )
+        return;
     if (berkas) bersihkanRuang(sebelumnya);
     if (me()?.r !== 'admin') {
         sessionStorage.clear();
@@ -439,7 +447,7 @@ P.data = () => {
             }
         }
         db.set = o;
-        save();
+        if (!(await save())) return;
         shell();
         P.data();
         flash(`Semester aktif sekarang ${o.sem} ${o.tahun}. Buat mata pelajarannya lewat menu Kelas & Wali Kelas.`, 1);

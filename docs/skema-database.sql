@@ -290,15 +290,22 @@ CREATE TABLE kuis_jawaban (
 CREATE TABLE presensi_pertemuan (
     id              VARCHAR(32)  NOT NULL PRIMARY KEY,
     mapel_id        VARCHAR(32)  NOT NULL,
-    jadwal_id       VARCHAR(32)  NULL,                           -- [P1] [P6] frontend: slot; NULL setelah jadwal dihapus
+    jadwal_id       VARCHAR(32)  NULL,                           -- tautan ke jadwal aktif; NULL setelah jadwal dihapus
+    slot_asal       VARCHAR(32)  NULL,                           -- [P6] frontend: slot; identitas asli tetap disimpan
+    kunci_slot      VARCHAR(32)  AS (COALESCE(slot_asal, '')) STORED,
     tanggal         DATE         NOT NULL,                       -- [P2] tidak di masa depan (dicek di aplikasi)
-    jam_mulai       TIME         NOT NULL,                       -- frontend: jam.mulai, disalin dari jadwal saat diisi
-    jam_selesai     TIME         NOT NULL,                       -- agar riwayat tetap benar walau jadwal diubah/dihapus
+    jam_mulai       TIME         NULL,                           -- frontend: jam.mulai; NULL untuk arsip tanpa data jam
+    jam_selesai     TIME         NULL,                           -- jam asli, tidak ikut berubah saat jadwal diperbarui
     topik           VARCHAR(200) NULL,
     versi           INT          NOT NULL DEFAULT 0,
-    -- [P3] sesi dikenali dari jam aslinya, bukan jadwal_id yang bisa menjadi NULL (NULL tidak pernah dianggap sama)
-    UNIQUE KEY satu_pertemuan_per_sesi (mapel_id, tanggal, jam_mulai),
-    CONSTRAINT presensi_jam CHECK (jam_mulai < jam_selesai),
+    UNIQUE KEY satu_pertemuan_per_slot_asal (mapel_id, tanggal, kunci_slot),  -- [P3]; satu arsip tanpa slot per hari
+    UNIQUE KEY satu_pertemuan_per_jadwal (mapel_id, tanggal, jadwal_id),      -- [P3] termasuk jika jadwal berubah jam
+    KEY presensi_pencarian_jam (mapel_id, tanggal, jam_mulai, jam_selesai),
+    CONSTRAINT presensi_slot_tidak_kosong CHECK (slot_asal IS NULL OR slot_asal <> ''),
+    CONSTRAINT presensi_jam CHECK (
+        (jam_mulai IS NULL AND jam_selesai IS NULL) OR
+        (jam_mulai IS NOT NULL AND jam_selesai IS NOT NULL AND jam_mulai < jam_selesai)
+    ),
     FOREIGN KEY (mapel_id)  REFERENCES mapel(id)  ON DELETE CASCADE,
     FOREIGN KEY (jadwal_id) REFERENCES jadwal(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
@@ -358,12 +365,14 @@ CREATE TABLE notifikasi (
     tujuan          VARCHAR(20)  NULL,                           -- halaman: tugas, forum, riwayat, presensi, …
     mapel_id        VARCHAR(32)  NULL,
     anak_id         VARCHAR(32)  NULL,                           -- notifikasi alpa: membuka presensi anak ini
+    pertemuan_id    VARCHAR(32)  NULL,                           -- [P5] membuka sesi yang dirujuk
     dibaca          BOOLEAN      NOT NULL DEFAULT FALSE,
     dibuat_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     KEY notifikasi_penerima (penerima_id, dibaca, dibuat_at),
     FOREIGN KEY (penerima_id) REFERENCES pengguna(id) ON DELETE CASCADE,
     FOREIGN KEY (mapel_id)    REFERENCES mapel(id)    ON DELETE CASCADE,   -- [K8]
-    FOREIGN KEY (anak_id)     REFERENCES pengguna(id) ON DELETE CASCADE
+    FOREIGN KEY (anak_id)     REFERENCES pengguna(id) ON DELETE CASCADE,
+    FOREIGN KEY (pertemuan_id) REFERENCES presensi_pertemuan(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE catatan_wali (

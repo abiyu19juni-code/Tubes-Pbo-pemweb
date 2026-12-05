@@ -40,7 +40,7 @@ const bacaCSV = t => {
 // shortcut: password acak dibuat di browser; backend nanti wajib menyimpan hash-nya, bukan teks asli
 const sandi = () => Math.random().toString(36).slice(2, 6) + (1000 + Math.floor(Math.random() * 9000));
 const hapusAkun = x => {
-    const berkas = ['av:' + x.id, ...db.kumpul.filter(k => k.s === x.id && k.file).map(kunciBerkasJawaban)];
+    const berkas = ['av:' + x.id, ...db.kumpul.filter(k => k.s === x.id && k.file).map(idBerkas)];
     db.users = db.users.filter(y => y.id !== x.id);
     db.users.forEach(o => {
         if (o.anak) o.anak = o.anak.filter(a => a !== x.id);
@@ -167,8 +167,8 @@ P.pengguna = () => {
                 )
                     return;
                 const berkas = hapusAkun(x);
-                save();
-                berkas.forEach(fdel);
+                if (!(await save())) return;
+                berkas.forEach(id => fdel(id));
                 P.pengguna();
                 flash(`Akun ${x.n} dihapus.`, 1);
             })
@@ -247,7 +247,7 @@ P.pengguna = () => {
     );
     peran.onchange = segarkanForm;
     f.onreset = () => setTimeout(segarkanForm);
-    f.onsubmit = e => {
+    f.onsubmit = async e => {
         e.preventDefault();
         const id = $('#id').value,
             r = $('#r').value,
@@ -321,7 +321,7 @@ P.pengguna = () => {
             k.members = k.members.filter(m => m !== x.id);
             if (r === 'siswa' && mapelDicentang.includes(k.id)) k.members.push(x.id);
         });
-        save();
+        if (!(await save())) return;
         P.pengguna();
         flash(
             id
@@ -447,7 +447,7 @@ P.pengguna = () => {
                     });
             }
         });
-        save();
+        if (!(await save())) return;
         P.pengguna();
         $('#hi').hidden = false;
         $('#hij').textContent =

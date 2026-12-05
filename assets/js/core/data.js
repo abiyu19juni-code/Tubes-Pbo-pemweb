@@ -76,7 +76,7 @@ const fdel = (k, ruang = db.ruangBerkas) =>
                 })
         )
         .catch(() => {});
-const kunciBerkasJawaban = jawaban => jawaban.fileId || jawaban.id;
+const idBerkas = item => item.fileId || item.id;
 const openF = async (id, name) => {
     try {
         const b = await fget(id);
@@ -113,27 +113,52 @@ const skorKuis = (kuis, jawaban) => Math.round((benarQ(kuis, jawaban) / kuis.soa
 // menghapus perubahan tab lain (mis. nilai dari guru). Jadi penyimpanan dibatalkan, halaman dimuat ulang dengan data terbaru.
 // shortcut: seluruh data ditolak, bukan digabung per baris; backend nanti wajib memeriksa versi data di server
 const dataTerbaru = () => Penyimpanan.baca() === dbTersimpan;
+const pesanDataUsang =
+    'Data baru saja diubah di tab atau jendela lain, jadi perubahan terakhir Anda belum disimpan. Halaman sudah memuat data terbaru; silakan ulangi.';
+const muatUlangDenganPesan = pesan => {
+    sessionStorage.setItem('msg', pesan);
+    location.reload();
+};
 const pastikanTerbaru = () => {
     if (dataTerbaru()) return;
-    sessionStorage.setItem(
-        'msg',
-        'Data baru saja diubah di tab atau jendela lain, jadi perubahan terakhir Anda belum disimpan. Halaman sudah memuat data terbaru; silakan ulangi.'
-    );
-    location.reload();
+    muatUlangDenganPesan(pesanDataUsang);
     throw new Error('Penyimpanan dibatalkan: data di tab ini sudah usang');
 };
-const save = () => {
-    pastikanTerbaru();
-    const baru = JSON.stringify(db),
-        lama = dbTersimpan;
-    // perubahan dihitung dari salinan teks, bukan db yang masih bisa diubah sebelum adaptor sempat memanggilnya
-    const hasil = Penyimpanan.tulis(baru, () => hitungPerubahan(JSON.parse(lama || '{}'), JSON.parse(baru)));
-    dbTersimpan = baru;
-    // Adaptor API mengembalikan Promise. Kalau server menolak (validasi atau konflik versi), tampilan yang sudah
-    // menyatakan berhasil dibatalkan: halaman dimuat ulang dari data server dan pengguna diberi tahu.
-    return Promise.resolve(hasil).catch(er => {
-        sessionStorage.setItem('msg', er?.message || 'Perubahan terakhir gagal disimpan ke server. Silakan ulangi.');
-        location.reload();
+let simpanTertunda;
+const save = ({ batalkan, pesanGagal } = {}) => {
+    const baru = JSON.stringify(db);
+    const gagal = async pesan => {
+        if (batalkan) await batalkan();
+        return pesan;
+    };
+    const terima = () => {
+        dbTersimpan = baru;
+        return true;
+    };
+    const tolak = err => gagal(pesanGagal || err?.message || 'Perubahan belum disimpan. Silakan coba lagi.');
+    const tulis = () => {
+        if (!dataTerbaru()) return gagal(pesanDataUsang);
+        const lama = dbTersimpan;
+        try {
+            const hasil = Penyimpanan.tulis(baru, () => hitungPerubahan(JSON.parse(lama || '{}'), JSON.parse(baru)));
+            if (hasil?.then) return Promise.resolve(hasil).then(terima, tolak);
+            return terima();
+        } catch (err) {
+            return tolak(err);
+        }
+    };
+    // Setiap salinan dikirim setelah simpanan sebelumnya diterima. Jika ditolak, batalkan juga simpanan yang bergantung padanya.
+    const hasil = simpanTertunda
+        ? simpanTertunda.then(hasilSebelumnya => (hasilSebelumnya === true ? tulis() : gagal(hasilSebelumnya)))
+        : tulis();
+    if (hasil === true) return Promise.resolve(true);
+    simpanTertunda = hasil;
+    return hasil.then(hasilSimpan => {
+        if (simpanTertunda === hasil) {
+            if (hasilSimpan === true) simpanTertunda = undefined;
+            else muatUlangDenganPesan(hasilSimpan);
+        }
+        return hasilSimpan === true;
     });
 };
 const me = () => {

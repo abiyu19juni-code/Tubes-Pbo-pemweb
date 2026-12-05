@@ -326,7 +326,7 @@ const presensiGuru = u => {
             .find(b => daftarAgenda[Number(b.dataset.pilih)] === pilihan)
             ?.focus();
     };
-    form.onsubmit = e => {
+    form.onsubmit = async e => {
         e.preventDefault();
         const t = slot ? tanggal.value : pertemuanIni?.tgl;
         if (!dapatSimpan || !t) return;
@@ -387,7 +387,7 @@ const presensiGuru = u => {
             );
         const c = hitungP([p]);
         pilihanPresensi.tgl = t;
-        save();
+        if (!(await save())) return;
         P.presensi();
         flash(`Presensi ${tglP(t)} disimpan: hadir ${c.H}, sakit ${c.S}, izin ${c.I}, alpa ${c.A}.`, 1);
     };
@@ -425,7 +425,7 @@ const presensiGuru = u => {
                 db.presensi = db.presensi.filter(p => p.id !== b.dataset.d);
                 if (pilihanPresensi.edit === b.dataset.d) delete pilihanPresensi.edit;
                 if (!slot && L.length === 1) pilihanPresensi = null;
-                save();
+                if (!(await save())) return;
                 P.presensi();
                 (pilihanPresensi ? judul : $('#pj')).focus();
                 flash('Presensi dihapus.', 1);

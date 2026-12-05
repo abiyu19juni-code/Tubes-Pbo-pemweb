@@ -8,8 +8,9 @@ Backend API untuk ELMA. Rancangannya ada di folder [`../docs`](../docs):
 | [api-endpoint.md](../docs/api-endpoint.md) | 72 endpoint REST + kontrak bentuk JSON frontend ↔ kolom database |
 | [skema-database.sql](../docs/skema-database.sql) | 25 tabel MariaDB beserta batasannya (sudah diuji muat di MariaDB 10.11) |
 
-Frontend sudah memisahkan tempat penyimpanan di `assets/js/core/penyimpanan.js`: saat API siap, objek `Penyimpanan`
-diganti dengan versi yang memanggil endpoint, memakai daftar perubahan per baris dari `hitungPerubahan()`.
+Frontend sudah memiliki alur konfirmasi simpan di `assets/js/core/data.js`. Saat integrasi, muat sesi dan data halaman
+dari Laravel, lalu hubungkan formulir ke endpoint per aksi sesuai kontrak API. Controller memakai autentikasi Laravel,
+Policy untuk lingkup akses, Form Request untuk validasi, dan transaksi untuk perubahan data beserta notifikasinya.
 
 ## Menjalankan
 
@@ -32,6 +33,16 @@ Kebutuhan: PHP 8.3+ (terpasang 8.5 di `D:\app\php`), Composer, dan MariaDB XAMPP
 4. Buka <http://127.0.0.1:8000/up>, harus menjawab 200.
 
 Tes: `php artisan test`.
+
+## Pemeriksaan sebelum menyambungkan frontend
+
+1. Siapkan migrasi Laravel mengikuti skema SQL. Gunakan akun admin yang dibuat oleh seeder dengan password yang di-hash.
+2. Uji alur login dan logout untuk admin, guru, siswa, dan orang tua. Pastikan akses diperiksa sampai tingkat data, seperti
+   mapel yang diampu, jawaban milik siswa, dan anak yang terhubung ke akun orang tua.
+3. Uji penyimpanan dengan dua klien yang membuka versi yang sama. Penyimpanan pertama berhasil dan penyimpanan kedua mendapat `409`.
+   Verifikasi bahwa judul, lampiran, dan notifikasi tetap mengikuti perubahan yang diterima server.
+4. Jalankan `tests/skema-presensi.sql` pada MariaDB pengujian setelah memuat skema. Fixture di-rollback setelah uji. Uji ulang
+   skenario tersebut melalui API setelah endpoint tersedia, termasuk penggantian jadwal dan tautan notifikasi pertemuan lama.
 
 ## Catatan
 

@@ -29,7 +29,7 @@ P.login = () => {
     $('#awal').hidden = !db.users.some(x => x.r === 'admin' && x.u === 'admin' && x.p === 'admin123');
     // Lupa password: permintaan dicatat dan tampil di halaman Data Pengguna milik admin.
     // Pesan sama untuk username ada/tidak ada agar daftar username tidak bisa ditebak dari sini.
-    $('#lp').onclick = e => {
+    $('#lp').onclick = async e => {
         e.preventDefault();
         const un = u.value.trim();
         clr();
@@ -40,7 +40,7 @@ P.login = () => {
         const x = db.users.find(y => y.u.toLowerCase() === un.toLowerCase() && y.r !== 'admin');
         if (x) {
             x.minta = new Date().toISOString();
-            save();
+            if (!(await save())) return;
         }
         say(
             `Permintaan reset password untuk "${un}" sudah dikirim ke admin sekolah. Admin akan memberikan password baru kepada Anda.`,
@@ -88,7 +88,7 @@ P.login = () => {
         x.last = new Date().toISOString();
         x.first = x.first || x.last;
         x.nl = (x.nl || 0) + 1;
-        save(); // waktu login terakhir (rancangan data SRS)
+        if (!(await save())) return; // waktu login terakhir (rancangan data SRS)
         const { p: _, ...ss } = x;
         sessionStorage.setItem('me', JSON.stringify(ss));
         sessionStorage.removeItem('next');

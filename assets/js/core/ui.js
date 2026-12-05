@@ -544,14 +544,14 @@ const selAman = v => {
 const csv = rows => rows.map(r => r.map(v => `"${selAman(v).replace(/"/g, '""')}"`).join(',')).join('\n');
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 // Siswa harus membuka materi dulu sebelum bisa menandainya selesai, agar progres belajar bermakna
-const lihatM = (id, segar) => {
+const lihatM = async (id, segar) => {
     const u = me(),
         m = db.materi.find(x => x.id === id);
     if (u.r !== 'siswa' || !m) return;
     m.lihat ||= [];
     if (!m.lihat.includes(u.id)) {
         m.lihat.push(u.id);
-        save();
+        if (!(await save())) return;
         setTimeout(segar, 300);
     }
 };
@@ -594,7 +594,7 @@ const komentar = (kid, segar) => {
     o.onclick = e => {
         if (e.target === o || e.target.closest('[data-v]')) tutup();
     };
-    $('#kmf', o).onsubmit = e => {
+    $('#kmf', o).onsubmit = async e => {
         e.preventDefault();
         const v = $('#kmi', o).value.trim();
         if (!v) return;
@@ -605,7 +605,7 @@ const komentar = (kid, segar) => {
             u.id === x.s ? 'penilaian' : 'tugas',
             k.id
         );
-        save();
+        if (!(await save())) return;
         $('#kmi', o).value = '';
         muat();
     };
