@@ -109,7 +109,7 @@
                     </form>
 
                     <div class="wrap">
-                        <table>
+                        <table class="tumpuk">
                             <thead>
                                 <tr>
                                     <th>Kelas</th>
@@ -134,9 +134,9 @@
     <template id="t-rombel">
         <tr>
             <td><b data-teks="nama"></b><br><small class="mut" data-teks="info"></small></td>
-            <td><span data-teks="wali"></span> <span class="tag terlambat-soft" data-jika="tanpaWali">belum ada</span></td>
-            <td data-teks="nSiswa"></td>
-            <td><div class="mb" data-html="mapel"></div></td>
+            <td data-label="Wali kelas"><span data-teks="wali"></span> <span class="tag terlambat-soft" data-jika="tanpaWali">belum ada</span></td>
+            <td data-label="Siswa" data-teks="nSiswa"></td>
+            <td data-label="Mata pelajaran"><div class="mb" data-html="mapel"></div></td>
             <td class="ak2">
                 <button data-attr="data-m:id; aria-label:labelMapel">+ Mapel</button>
                 <button class="s" data-attr="data-e:id">Ubah</button>

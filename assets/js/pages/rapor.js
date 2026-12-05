@@ -28,22 +28,6 @@ const mapelRekamSiswa = sid => {
         ...db.presensi.filter(p => Object.hasOwn(p.data, sid)).map(p => p.k)
     ]);
 };
-// Nilai satu siswa di satu mata pelajaran
-const nilaiMapel = (k, s, tampilkanNilaiTersembunyi) => {
-    const tugasMapel = db.tugas.filter(t => t.k === k.id),
-        jawabanSiswa = db.kumpul.filter(x => x.s === s && tugasMapel.some(t => t.id === x.t)),
-        tg = rata(jawabanSiswa.filter(x => x.nilai != null).map(n100)),
-        kuisMapel = new Map(db.kuis.filter(q => q.k === k.id).map(q => [q.id, q])),
-        jawabanKuis = db.kuisJ.filter(j => j.s === s && j.selesai && kuisMapel.has(j.q)),
-        nilaiTersembunyi = jawabanKuis.some(j => !nilaiKuisTerlihat(kuisMapel.get(j.q))),
-        ditahan = !tampilkanNilaiTersembunyi && nilaiTersembunyi,
-        qz = ditahan ? null : rata(jawabanKuis.map(j => j.skor)),
-        akhir = ditahan ? null : tg != null && qz != null ? Math.round(tg * 0.6 + qz * 0.4) : (tg ?? qz),
-        bolong = k.members.includes(s)
-            ? tugasMapel.filter(t => new Date(t.tenggat) < new Date() && !jawabanSiswa.some(x => x.t === t.id)).length
-            : 0;
-    return { tg, qz, akhir, bolong, nilaiTersembunyi, ditahan };
-};
 P.rapor = () => {
     const u = me(),
         S = sessionStorage,

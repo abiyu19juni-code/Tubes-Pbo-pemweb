@@ -166,7 +166,12 @@ const pilihTanggal = (kolom, tombol) => {
 const pasangKalender = () =>
     $$('[data-kalender]').forEach(kolom => {
         const tombol = document.createElement('button'),
-            label = kolom.labels[0].textContent.trim();
+            // tanda wajib (*) diberi aria-hidden, jadi tidak ikut dibacakan di nama tombol
+            label = [...kolom.labels[0].childNodes]
+                .filter(n => !(n.nodeType === 1 && n.getAttribute('aria-hidden') === 'true'))
+                .map(n => n.textContent)
+                .join('')
+                .trim();
         tombol.type = 'button';
         tombol.className = 's kalender-buka';
         tombol.setAttribute('aria-label', 'Buka kalender ' + label);

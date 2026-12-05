@@ -78,6 +78,14 @@ const mapelUntukRombel = (k, r) =>
         : k.nama.trim().toLowerCase() === r.nama.toLowerCase() || k.members.some(m => r.members.includes(m));
 const rombelJadwal = (j, k) => k.rombel || j.r;
 const periodeMapel = (k, set = db.set) => [k.tahun || set.tahun, k.sem || set.sem];
+// Mapel dengan nama kelas dan nama mapel yang sama (tanpa beda huruf/spasi) pada periode yang sama
+const cariMapelGanda = (o, kecuali) => {
+    const sama = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase(),
+        periode = periodeMapel(o).join();
+    return db.classes.find(
+        k => k.id !== kecuali && sama(k.nama, o.nama) && sama(k.mapel, o.mapel) && periodeMapel(k).join() === periode
+    );
+};
 // Catatan lama tanpa kolom slot mengikuti jadwal pertama mapel pada hari yang sama.
 // null berarti pertemuan dicatat tanpa jadwal dan tidak perlu dipetakan ulang.
 const slotPresensi = (p, jadwal) => {

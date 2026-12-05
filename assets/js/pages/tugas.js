@@ -199,7 +199,7 @@ P.tugas = () => {
                 } else if (materiLama && materiLama.jenis === 'berkas') src = materiLama.src;
                 else return sorotKolom($('#mfl'), 'Pilih berkas materi.');
             } else {
-                src = $('#mur').value.trim();
+                src = lengkapiTautan($('#mur').value);
                 if (!/^https?:\/\//i.test(src))
                     return sorotKolom($('#mur'), 'Masukkan tautan yang diawali http:// atau https://.');
             }
@@ -342,7 +342,7 @@ P.tugas = () => {
                     if (alasan) return flash(alasan);
                     const f = $('#fl').files[0],
                         teks = $('#jt').value.trim(),
-                        link = $('#jl').value.trim();
+                        link = lengkapiTautan($('#jl').value);
                     if (f && !berkasValid(f))
                         return sorotKolom($('#fl'), 'Format atau ukuran berkas tidak valid (' + FMT.teks + ').');
                     if (link && !/^https?:\/\//i.test(link))

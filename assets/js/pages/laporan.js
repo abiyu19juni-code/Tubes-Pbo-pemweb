@@ -12,7 +12,12 @@ P.laporan = () => {
             const tanggal = new Date(t.tenggat).toLocaleDateString('sv');
             return (!dariTanggal || tanggal >= dariTanggal) && (!sampaiTanggal || tanggal <= sampaiTanggal);
         },
-        rataTeks = v => (v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : '-'),
+        // kuis memakai waktu tutup sebagai tenggatnya
+        diPeriode = x => dalamPeriode({ tenggat: x.tenggat || x.tutup }),
+        // nilai kuis yang disembunyikan guru tidak ditampilkan ke orang tua (aturan A3)
+        nilaiDi = (k, s) => nilaiMapel(k, s, u.r !== 'ortu', diPeriode),
+        teksNilai = n => (n == null ? '-' : n),
+        judulTugas = t => t.judul + (t.max && t.max !== 100 ? ` (maks ${t.max})` : ''),
         persenSelesai = (materiMapel, m) =>
             materiMapel.length
                 ? Math.round((materiMapel.filter(x => x.done.includes(m)).length / materiMapel.length) * 100) + '%'
@@ -32,19 +37,28 @@ P.laporan = () => {
         $('#lswk').hidden = true;
         const siswaMapel = k ? k.members.filter(m => u.r !== 'ortu' || u.anak.includes(m)) : [];
         nama = k ? k.nama + '-' + k.mapel : 'kelas';
-        head = ['Siswa', ...tugasMapel.map(t => t.judul), 'Rata-rata', 'Progres materi'];
-        // nilai tiap tugas ditampilkan apa adanya; rata-rata memakai skala 0-100 (tugas bisa bermaks 50, dst.) lalu dibandingkan dengan KKM
-        head.splice(-2, 1, 'Rata-rata (skala 100)', 'Tuntas KKM ' + kkm(k));
+        // nilai tiap tugas ditampilkan apa adanya; rata-rata dan nilai akhir memakai skala 0-100 dan rumus rapor
+        head = [
+            'Siswa',
+            ...tugasMapel.map(judulTugas),
+            'Rata-rata tugas',
+            'Rata-rata kuis',
+            'Nilai akhir',
+            'Tuntas KKM ' + kkm(k),
+            'Progres materi'
+        ];
         rows = siswaMapel.map(m => {
             const X = tugasMapel
                     .map(t => db.kumpul.find(p => p.t === t.id && p.s === m))
                     .map(x => (x && x.nilai != null ? x : null)),
-                r = rataTeks(X.filter(Boolean).map(n100));
+                n = nilaiDi(k, m);
             return [
                 nm(m),
                 ...X.map(x => (x ? x.nilai : '-')),
-                r,
-                r === '-' ? '-' : +r >= kkm(k) ? 'ya' : 'belum',
+                teksNilai(n.tg),
+                n.ditahan ? 'disembunyikan guru' : teksNilai(n.qz),
+                teksNilai(n.akhir),
+                n.akhir == null ? '-' : n.akhir >= kkm(k) ? 'ya' : 'belum',
                 persenSelesai(materiMapel, m)
             ];
         });
@@ -109,21 +123,18 @@ P.laporan = () => {
                         : new Date(t.tenggat) < new Date()
                           ? 'terlewat'
                           : 'belum dikumpulkan',
-                    x && x.nilai != null ? x.nilai : '-',
+                    x && x.nilai != null ? `${x.nilai}/${t.max || 100}` : '-',
                     (x && x.fb) || '-'
                 ];
             })
         );
         if (sid)
             rows.push(
-                ...mapelSiswa.map(({ k, tugas, anggota }) => {
-                    const v = tugas
-                        .map(t => jawabanSiswa.get(t.id))
-                        .filter(x => x && x.nilai != null)
-                        .map(n100);
+                ...mapelSiswa.map(({ k, anggota }) => {
+                    const n = nilaiDi(k, sid);
                     return [
                         'Ringkasan ' + labelMapel(k),
-                        'Rata-rata ' + rataTeks(v) + ' (skala 100, KKM ' + kkm(k) + ')',
+                        `Nilai akhir ${teksNilai(n.akhir)} (tugas ${teksNilai(n.tg)}, kuis ${n.ditahan ? 'disembunyikan' : teksNilai(n.qz)}; skala 100, KKM ${kkm(k)})`,
                         '',
                         'Progres materi ' +
                             (anggota

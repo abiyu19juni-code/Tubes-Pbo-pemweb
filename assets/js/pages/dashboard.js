@@ -85,7 +85,7 @@ P.dashboard = () => {
                         slot: S.map(j => pola('t-slot', slotData(j, u))),
                         kosong: S.length
                             ? ''
-                            : h === 0 || h === 6
+                            : h === 0 // Sabtu bisa berjadwal (form jadwal menyediakannya), jadi hanya Minggu yang libur
                               ? 'Hari libur, tidak ada pelajaran.'
                               : 'Tidak ada jadwal pelajaran hari ini.',
                         adaKuis: Q.length > 0,
@@ -411,7 +411,11 @@ P.dashboard = () => {
                 '#o-anak',
                 't-anak',
                 A.map(x => {
-                    const rt = rataSkala100(x.nl),
+                    // sama dengan "rata-rata nilai akhir" di rapor: tugas 60% + kuis 40%, kuis tersembunyi menahan angkanya
+                    const nilaiAnak = x.ks.map(k => nilaiMapel(k, x.a, false)),
+                        rt = nilaiAnak.some(n => n.ditahan)
+                            ? null
+                            : rata(nilaiAnak.map(n => n.akhir).filter(n => n != null)),
                         pr = x.ms.length ? Math.round((x.md / x.ms.length) * 100) : 0;
                     return {
                         inisial: nm(x.a)[0],

@@ -153,7 +153,7 @@ P.pengguna = () => {
                             : [];
                 if (nk)
                     return flash(
-                        `${x.n} masih mengampu ${nk} kelas. Ganti guru pengampu atau hapus kelasnya dulu di menu Kelas.`
+                        `${x.n} masih mengampu ${nk} mata pelajaran. Ganti guru pengampu atau hapus mata pelajarannya dulu di menu Mata Pelajaran.`
                     );
                 const kelasWali = db.rombel.filter(r => pernahWali(r, x.id));
                 if (kelasWali.length)
