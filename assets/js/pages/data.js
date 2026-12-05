@@ -283,7 +283,7 @@ const eksporCadangan = async () => {
         if (blob) berkas.push({ id, mime: blob.type, isi: await bacaBase64(blob) });
         else if (nama) tidakAda++;
     }
-    if (localStorage.getItem(K) !== sumber) throw new Error('Data berubah saat dicadangkan. Coba unduh lagi.');
+    if (Penyimpanan.baca() !== sumber) throw new Error('Data berubah saat dicadangkan. Coba unduh lagi.');
     unduh(
         'elma-cadangan-' + new Date().toISOString().slice(0, 10) + '.json',
         JSON.stringify({ format: formatCadangan, versi: 1, data, berkas }),
