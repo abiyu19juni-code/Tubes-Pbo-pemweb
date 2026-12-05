@@ -305,9 +305,11 @@ const dzBind = z => {
                 fi.value = '';
                 sorotKolom(fi, `${f.name} tidak bisa dipakai. Gunakan ${FMT.teks}.`);
             }
-            $('span', z).textContent = fi.files[0] ? fi.files[0].name : '';
+            // tanpa berkas baru, tampilkan berkas yang sudah tersimpan (data-lama diisi form ubah/kumpul ulang)
+            $('span', z).textContent = fi.files[0] ? fi.files[0].name : z.dataset.lama || '';
             lepas.hidden = !fi.files[0];
         };
+    z.dzSh = sh;
     lepas.textContent = 'Hapus berkas';
     lepas.onclick = e => {
         e.preventDefault();
@@ -316,7 +318,15 @@ const dzBind = z => {
         if (fi.form?.classList.contains('modal')) fi.form.berubah = true;
         sh();
     };
-    fi.form?.addEventListener('reset', () => setTimeout(sh));
+    // dzBind bisa dipanggil berulang untuk area yang sama: pendengar reset cukup sekali.
+    // Reset (mis. dari bukaModal) mengosongkan data-lama seketika; pemanggil lalu mengisinya untuk form ubah.
+    if (!z.dzReset && fi.form) {
+        z.dzReset = true;
+        fi.form.addEventListener('reset', () => {
+            delete z.dataset.lama;
+            setTimeout(() => z.dzSh());
+        });
+    }
     sh();
     fi.onchange = sh;
     z.ondragover = e => {
