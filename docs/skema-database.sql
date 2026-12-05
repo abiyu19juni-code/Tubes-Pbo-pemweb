@@ -310,6 +310,14 @@ CREATE TABLE presensi_pertemuan (
     FOREIGN KEY (jadwal_id) REFERENCES jadwal(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
+-- Sesi dari jadwal selalu mencatat slot asalnya. Tanpa ini kunci_slot = '' dan sesi sah lain di hari yang sama
+-- tertolak oleh satu_pertemuan_per_slot_asal. Pakai trigger karena MariaDB melarang CHECK pada kolom kunci asing
+-- ber-ON DELETE SET NULL (jadwal_id). Hapus jadwal (SET NULL oleh kunci asing) tidak memicu trigger.
+CREATE TRIGGER presensi_slot_asal_baru BEFORE INSERT ON presensi_pertemuan FOR EACH ROW
+    SET NEW.slot_asal = COALESCE(NEW.slot_asal, NEW.jadwal_id);
+CREATE TRIGGER presensi_slot_asal_ubah BEFORE UPDATE ON presensi_pertemuan FOR EACH ROW
+    SET NEW.slot_asal = COALESCE(NEW.slot_asal, NEW.jadwal_id);
+
 CREATE TABLE presensi_siswa (
     pertemuan_id    VARCHAR(32)  NOT NULL,
     siswa_id        VARCHAR(32)  NOT NULL,
