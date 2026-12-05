@@ -118,7 +118,7 @@ P.profil = () => {
         }
     };
     // Ganti password sendiri: wajib tahu password sekarang
-    $('#gp').onsubmit = e => {
+    $('#gp').onsubmit = async e => {
         e.preventDefault();
         const [a, b, c] = ['#p0', '#p1', '#p2'].map(s => $(s).value);
         if (a !== x.p) return sorotKolom($('#p0'), 'Password sekarang tidak cocok.');
@@ -127,7 +127,7 @@ P.profil = () => {
         if (b !== c) return sorotKolom($('#p2'), 'Ulangi password baru dengan isi yang sama.');
         x.p = b;
         delete x.minta;
-        save();
+        if (!(await save())) return;
         $('#gp').reset();
         flash('Password diganti. Gunakan password baru saat masuk berikutnya.', 1);
     };

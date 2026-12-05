@@ -1,7 +1,5 @@
-/* Lapisan penyimpanan: satu-satunya tempat yang tahu di mana data ELMA disimpan.
-   Sekarang data ada di localStorage dan berkas di IndexedDB. Saat backend Laravel siap, isi objek Penyimpanan
-   diganti dengan versi yang memanggil API (docs/api-endpoint.md, bagian "Bentuk data JSON"); halaman tetap
-   memanggil save() seperti sekarang, dan adaptor API mengirim daftar perubahan per baris ke endpoint REST. */
+/* Penyimpanan prototipe: data di localStorage dan berkas di IndexedDB. Integrasi Laravel memakai
+   endpoint per aksi sesuai docs/api-endpoint.md dan menunggu konfirmasi server sebelum memperbarui UI. */
 const K = 'lms_db_v2';
 
 // Kunci baris tiap koleksi. Semua koleksi memakai id, kecuali catatan wali (satu per siswa per semester).
@@ -36,8 +34,7 @@ const hitungPerubahan = (lama, baru) => {
 const Penyimpanan = {
     // teks JSON seluruh data, atau null bila belum pernah disimpan
     baca: () => localStorage.getItem(K),
-    // shortcut: localStorage menulis seluruh data sekaligus dan tidak memakai `perubahan`;
-    // adaptor API memanggil perubahan() (dihitung hanya bila diminta) lalu mengirim tiap baris ke endpointnya
+    // localStorage menulis seluruh data sekaligus. Daftar perubahan tersedia bila adaptor memerlukannya untuk cache.
     tulis: (teks, perubahan) => localStorage.setItem(K, teks),
     // event 'storage' dari tab lain yang mengubah data ini
     diubahTabLain: e => e.storageArea === localStorage && (e.key === K || e.key === null)

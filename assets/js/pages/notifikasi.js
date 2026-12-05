@@ -9,9 +9,9 @@ P.notifikasi = () => {
         n.map(x => ({ id: x.id, pesan: x.pesan, waktu: d(x.t), baru: !x.baca }))
     );
     nBind();
-    $('#r').onclick = () => {
+    $('#r').onclick = async () => {
         n.forEach(x => (x.baca = true));
-        save();
+        if (!(await save())) return;
         shell();
         P.notifikasi();
     };
