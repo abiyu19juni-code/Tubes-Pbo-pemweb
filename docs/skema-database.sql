@@ -85,10 +85,24 @@ CREATE TABLE rombel_anggota (
     rombel_id       VARCHAR(32)  NOT NULL,
     siswa_id        VARCHAR(32)  NOT NULL,
     tahun_ajaran    CHAR(9)      NOT NULL,                       -- disalin dari rombel agar [K2] bisa dijaga
-    PRIMARY KEY (rombel_id, siswa_id),
-    UNIQUE KEY satu_rombel_per_tahun (siswa_id, tahun_ajaran),   -- [K2]
+    semester        ENUM('Ganjil','Genap') NOT NULL,             -- frontend: rombel.anggotaSemester[sem]
+    PRIMARY KEY (rombel_id, siswa_id, semester),
+    UNIQUE KEY satu_rombel_per_semester (siswa_id, tahun_ajaran, semester),   -- [K2] boleh pindah rombel di Genap
     FOREIGN KEY (rombel_id) REFERENCES rombel(id)   ON DELETE CASCADE,
     FOREIGN KEY (siswa_id)  REFERENCES pengguna(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Wali kelas per semester untuk rapor arsip [R3a] (frontend: rombel.waliSemester[sem] = { id, nama }).
+-- rombel.wali_id tetap wali saat ini; baris ini disalin saat semester aktif diganti, jadi mengganti wali
+-- sesudahnya tidak mengubah rapor semester yang sudah ditutup.
+CREATE TABLE rombel_wali_semester (
+    rombel_id       VARCHAR(32)  NOT NULL,
+    semester        ENUM('Ganjil','Genap') NOT NULL,
+    wali_id         VARCHAR(32)  NULL,                           -- NULL = semester itu tanpa wali
+    nama_wali       VARCHAR(100) NULL,                           -- nama saat semester ditutup, untuk cetak rapor
+    PRIMARY KEY (rombel_id, semester),
+    FOREIGN KEY (rombel_id) REFERENCES rombel(id)   ON DELETE CASCADE,
+    FOREIGN KEY (wali_id)   REFERENCES pengguna(id) ON DELETE RESTRICT   -- [U12] wali arsip tidak bisa dihapus
 ) ENGINE=InnoDB;
 
 -- -----------------------------------------------------------------------------------------------------
@@ -276,11 +290,15 @@ CREATE TABLE kuis_jawaban (
 CREATE TABLE presensi_pertemuan (
     id              VARCHAR(32)  NOT NULL PRIMARY KEY,
     mapel_id        VARCHAR(32)  NOT NULL,
-    jadwal_id       VARCHAR(32)  NULL,                           -- [P1] [P6] frontend: slot
+    jadwal_id       VARCHAR(32)  NULL,                           -- [P1] [P6] frontend: slot; NULL setelah jadwal dihapus
     tanggal         DATE         NOT NULL,                       -- [P2] tidak di masa depan (dicek di aplikasi)
+    jam_mulai       TIME         NOT NULL,                       -- frontend: jam.mulai, disalin dari jadwal saat diisi
+    jam_selesai     TIME         NOT NULL,                       -- agar riwayat tetap benar walau jadwal diubah/dihapus
     topik           VARCHAR(200) NULL,
     versi           INT          NOT NULL DEFAULT 0,
-    UNIQUE KEY satu_pertemuan_per_sesi (mapel_id, tanggal, jadwal_id),   -- [P3]
+    -- [P3] sesi dikenali dari jam aslinya, bukan jadwal_id yang bisa menjadi NULL (NULL tidak pernah dianggap sama)
+    UNIQUE KEY satu_pertemuan_per_sesi (mapel_id, tanggal, jam_mulai),
+    CONSTRAINT presensi_jam CHECK (jam_mulai < jam_selesai),
     FOREIGN KEY (mapel_id)  REFERENCES mapel(id)  ON DELETE CASCADE,
     FOREIGN KEY (jadwal_id) REFERENCES jadwal(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
