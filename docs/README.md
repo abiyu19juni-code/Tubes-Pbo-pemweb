@@ -1,6 +1,6 @@
 # Dokumen Persiapan Backend ELMA
 
-Empat dokumen ini menjadi acuan saat membuat backend **PHP + MySQL** untuk menggantikan penyimpanan `localStorage` di frontend.
+Empat dokumen ini menjadi acuan saat membuat backend **PHP (Laravel 13) + MariaDB** di folder [`backend/`](../backend/README.md) untuk menggantikan penyimpanan `localStorage` di frontend (sekarang terpusat di `assets/js/core/penyimpanan.js`).
 
 | Dokumen | Isi | Dipakai untuk |
 |---|---|---|
