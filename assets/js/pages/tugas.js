@@ -168,7 +168,7 @@ P.tugas = () => {
                     $('#mj').value = m.judul;
                     $('#mjn').value = m.jenis;
                     $('#mur').value = m.jenis === 'tautan' ? m.src : '';
-                    $('#mdz span').textContent = m.jenis === 'berkas' ? m.src : '';
+                    $('#mdz').dataset.lama = m.jenis === 'berkas' ? m.src : '';
                     aturJenisMateri();
                 })
         );
@@ -292,7 +292,7 @@ P.tugas = () => {
                     $('#ds').value = t.desk;
                     $('#tg').value = waktuInputLokal(t.tenggat);
                     $('#mx').value = t.max;
-                    $('#tz span').textContent = t.file || '';
+                    $('#tz').dataset.lama = t.file || '';
                 })
         );
         $$('[data-d]').forEach(
@@ -325,7 +325,7 @@ P.tugas = () => {
                 const alasan = alasanKunciJawaban(t, lama);
                 if (alasan) return flash(alasan);
                 formJawaban.reset();
-                $('#dz span').textContent = lama && lama.file ? 'Berkas sebelumnya: ' + lama.file : '';
+                $('#dz').dataset.lama = lama && lama.file ? 'Berkas sebelumnya: ' + lama.file : '';
                 $('#jt').value = lama ? lama.teks || '' : '';
                 $('#jl').value = lama ? lama.link || '' : '';
                 $('#ufj').textContent = (lama ? 'Kumpulkan ulang: ' : 'Kumpulkan: ') + t.judul;

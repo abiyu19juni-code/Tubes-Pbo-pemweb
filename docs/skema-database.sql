@@ -77,6 +77,7 @@ CREATE TABLE rombel (
     wali_id         VARCHAR(32)  NULL,                           -- [U11] mengunci peran guru ini
     versi           INT          NOT NULL DEFAULT 0,
     UNIQUE KEY rombel_nama_per_tahun (nama, tahun_ajaran),       -- [K1]
+    UNIQUE KEY satu_wali_per_tahun (wali_id, tahun_ajaran),      -- [K1a] NULL (belum ada wali) boleh berulang
     FOREIGN KEY (wali_id) REFERENCES pengguna(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
@@ -104,6 +105,8 @@ CREATE TABLE mapel (
     kkm             TINYINT UNSIGNED NOT NULL DEFAULT 75,
     versi           INT          NOT NULL DEFAULT 0,
     KEY mapel_semester (tahun_ajaran, semester),
+    -- [K4a] collation _ci sudah tidak membedakan huruf besar-kecil; backend tetap trim nama sebelum menyimpan
+    UNIQUE KEY mapel_unik_per_periode (nama_kelas, mapel, tahun_ajaran, semester),
     CONSTRAINT mapel_kkm CHECK (kkm BETWEEN 1 AND 100),          -- [K5]
     FOREIGN KEY (guru_id)   REFERENCES pengguna(id) ON DELETE RESTRICT,   -- [U12]
     FOREIGN KEY (rombel_id) REFERENCES rombel(id)   ON DELETE SET NULL
