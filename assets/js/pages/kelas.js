@@ -296,7 +296,7 @@ P.kelas = () => {
     $('#kk').defaultValue = 75;
     $$('#sm option').forEach(o => (o.defaultSelected = o.value === db.set.sem));
     if ($('#mdz')) dzBind($('#mdz'));
-    $('#f').onsubmit = e => {
+    $('#f').onsubmit = async e => {
         e.preventDefault();
         const id = $('#id').value,
             o = {
@@ -375,6 +375,14 @@ P.kelas = () => {
         }
         if (o.rombel && (!mapelLama || pindahRombel || pindahPeriode))
             o.members = [...anggotaPerSemester(cariRombel(o.rombel), o.sem)];
+        // berkas disimpan dulu: kalau gagal, data belum diubah sama sekali
+        const idMateri = berkasMateri && uid('m');
+        if (berkasMateri)
+            try {
+                await fput(idMateri, berkasMateri);
+            } catch {
+                return flash('Berkas materi gagal disimpan, jadi mata pelajaran belum disimpan. Coba lagi.');
+            }
         const idMapel = id || uid('k');
         if (mapelLama) Object.assign(mapelLama, o);
         else db.classes.push({ id: idMapel, guru: u.r === 'guru' ? u.id : o.guru, members: [], ...o });
@@ -384,7 +392,6 @@ P.kelas = () => {
             notify(guruBaru, `Anda mengampu ${o.mapel} di ${o.nama}`, 'kelas');
         let nm2 = 0;
         if (berkasMateri) {
-            const idMateri = uid('m');
             db.materi.push({
                 id: idMateri,
                 k: idMapel,
@@ -393,7 +400,6 @@ P.kelas = () => {
                 jenis: 'berkas',
                 src: berkasMateri.name
             });
-            fput(idMateri, berkasMateri);
             nm2++;
         }
         if (tautanMateri) {

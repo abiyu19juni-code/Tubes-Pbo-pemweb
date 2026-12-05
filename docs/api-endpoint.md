@@ -162,7 +162,7 @@ Respons API memakai **nama field frontend** (bentuk yang sama dengan isi `localS
 |---|---|---|
 | `set` | `pengaturan` | `tahun` → `tahun_ajaran`, `sem` → `semester` |
 | `users` | `pengguna`, `orang_tua_anak` | `u` → `username`, `p` → (tidak pernah dikirim; `password_hash`), `n` → `nama`, `r` → `peran`, `nis` → `nis_nip`, `jk` → `jenis_kelamin`, `tmp` → `tempat_lahir`, `tgl` → `tanggal_lahir`, `hub` → `hubungan`, `minta` → `minta_reset_at`, `anak[]` → `orang_tua_anak.siswa_id` |
-| `rombel` | `rombel`, `rombel_anggota` | `wali` → `wali_id`, `tahun` → `tahun_ajaran`, `members[]` → `rombel_anggota.siswa_id` |
+| `rombel` | `rombel`, `rombel_anggota`, `rombel_wali_semester` | `wali` → `wali_id` (wali saat ini), `tahun` → `tahun_ajaran`, `members[]` / `anggotaSemester{sem}` → `rombel_anggota (siswa_id, semester)` [K2], `waliSemester{sem: {id, nama}}` → `rombel_wali_semester (wali_id, nama_wali)` [R3a] |
 | `classes` | `mapel`, `mapel_anggota` | `nama` → `nama_kelas`, `guru` → `guru_id`, `rombel` → `rombel_id`, `tahun` → `tahun_ajaran`, `sem` → `semester`, `members[]` → `mapel_anggota.siswa_id` |
 | `jadwal` | `jadwal` | `k` → `mapel_id`, `r` → `rombel_id` |
 | `materi` | `materi`, `materi_progres` | `k` → `mapel_id`, `src` → `tautan` atau `berkas_nama`, `lihat[]` / `done[]` → `materi_progres.dilihat_at` / `selesai_at` |
@@ -170,7 +170,7 @@ Respons API memakai **nama field frontend** (bentuk yang sama dengan isi `localS
 | `kumpul` | `jawaban`, `komentar_jawaban` | `t` → `tugas_id`, `s` → `siswa_id`, `link` → `tautan`, `file` → `berkas_nama`, `fileId` → `berkas_path`, `waktu` → `dikumpulkan_at`, `st` → `status`, `fb` → `umpan_balik`, `kom[] {dari, isi, t}` → `komentar_jawaban (penulis_id, isi, dibuat_at)` |
 | `kuis` | `kuis`, `kuis_soal` | `k` → `mapel_id`, `buka` / `tutup` → `dibuka` / `ditutup`, `durasi` → `durasi_menit`, `tampilkanNilai` → `tampilkan_nilai`, `izinkanTinjauan` → `izinkan_tinjauan`, `soal[] {q, o[4], a}` → `kuis_soal (pertanyaan, opsi_a…opsi_d, kunci)`; **`a` (kunci) tidak dikirim ke siswa sebelum tinjauan dibuka [Q10]** |
 | `kuisJ` | `kuis_percobaan`, `kuis_jawaban` | `q` → `kuis_id`, `s` → `siswa_id`, `mulai` / `selesai` → `mulai_at` / `selesai_at`, `urut[]` → `urutan_tampil`, `jawab[]` → `kuis_jawaban.pilihan` |
-| `presensi` | `presensi_pertemuan`, `presensi_siswa` | `k` → `mapel_id`, `slot` → `jadwal_id`, `tgl` → `tanggal`, `data{siswa: status}` / `ket{siswa: teks}` → `presensi_siswa (status, keterangan)` |
+| `presensi` | `presensi_pertemuan`, `presensi_siswa` | `k` → `mapel_id`, `slot` → `jadwal_id` (NULL setelah jadwal dihapus), `jam{mulai, selesai}` → `jam_mulai`, `jam_selesai` (sesi [P3] = mapel + tanggal + jam_mulai), `tgl` → `tanggal`, `data{siswa: status}` / `ket{siswa: teks}` → `presensi_siswa (status, keterangan)` |
 | `forum` | `forum_post`, `forum_balasan` | `k` → `mapel_id`, `dari` → `penulis_id`, `t` → `dibuat_at`, `balas[] {dari, isi, t}` → `forum_balasan` |
 | `pengumuman` | `pengumuman_sekolah` | `dari` → `penulis_id`, `t` → `dibuat_at` |
 | `notif` | `notifikasi` | `to` → `penerima_id`, `ke` → `tujuan`, `k` → `mapel_id`, `anak` → `anak_id`, `baca` → `dibaca`, `t` → `dibuat_at` |
