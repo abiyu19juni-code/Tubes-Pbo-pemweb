@@ -5,11 +5,11 @@ Empat dokumen ini menjadi acuan saat membuat backend **PHP (Laravel 13) + MariaD
 | Dokumen | Isi | Dipakai untuk |
 |---|---|---|
 | [aturan-bisnis.md](aturan-bisnis.md) | Semua aturan validasi, hak akses, dan akibat setiap aksi, diberi kode (`U1`, `T3`, …) | Daftar periksa saat menulis setiap endpoint |
-| [skema-database.sql](skema-database.sql) | 24 tabel MySQL 8 / MariaDB lengkap dengan kunci asing, perilaku hapus, dan constraint | Dijalankan sekali untuk membuat database |
+| [skema-database.sql](skema-database.sql) | 25 tabel MySQL 8 / MariaDB lengkap dengan kunci asing, perilaku hapus, dan constraint | Dijalankan sekali untuk membuat database |
 | [diagram-kelas.md](diagram-kelas.md) | Diagram kelas UML (Mermaid) dan letak empat pilar OOP | Rancangan kode PHP dan bahan laporan PBO |
 | [api-endpoint.md](api-endpoint.md) | Endpoint REST per fitur: metode, path, peran, dan lingkup data | Kontrak antara frontend dan backend |
 
-## Kenapa 24 tabel, bukan 15?
+## Kenapa 25 tabel, bukan 15?
 
 Data di frontend menyimpan **daftar di dalam objek**. Di database relasional, setiap daftar seperti itu menjadi tabel tersendiri:
 
@@ -19,7 +19,8 @@ Data di frontend menyimpan **daftar di dalam objek**. Di database relasional, se
 | `users` | `pengguna` |
 | `users[].anak[]` | `orang_tua_anak` |
 | `rombel` | `rombel` |
-| `rombel[].members[]` | `rombel_anggota` |
+| `rombel[].members[]`, `rombel[].anggotaSemester{sem: []}` | `rombel_anggota` (per semester) |
+| `rombel[].waliSemester{sem: {id, nama}}` | `rombel_wali_semester` |
 | `classes` | `mapel` |
 | `classes[].members[]` | `mapel_anggota` |
 | `jadwal` | `jadwal` |

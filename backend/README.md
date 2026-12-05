@@ -6,7 +6,7 @@ Backend API untuk ELMA. Rancangannya ada di folder [`../docs`](../docs):
 |---|---|
 | [aturan-bisnis.md](../docs/aturan-bisnis.md) | Aturan validasi dan hak akses (kode seperti `[T3]`, `[K4a]`) |
 | [api-endpoint.md](../docs/api-endpoint.md) | 72 endpoint REST + kontrak bentuk JSON frontend ↔ kolom database |
-| [skema-database.sql](../docs/skema-database.sql) | 24 tabel MariaDB beserta batasannya (sudah diuji muat di MariaDB 10.11) |
+| [skema-database.sql](../docs/skema-database.sql) | 25 tabel MariaDB beserta batasannya (sudah diuji muat di MariaDB 10.11) |
 
 Frontend sudah memisahkan tempat penyimpanan di `assets/js/core/penyimpanan.js`: saat API siap, objek `Penyimpanan`
 diganti dengan versi yang memanggil endpoint, memakai daftar perubahan per baris dari `hitungPerubahan()`.

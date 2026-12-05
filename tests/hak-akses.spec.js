@@ -61,7 +61,9 @@ const berisi = {
     ],
     kuisJ: [],
     presensi: [],
-    forum: [{ id: 'f1', k: 'k1', dari: 'g1', judul: 'Halo', isi: 'Selamat datang', tipe: 'diskusi', t: iso(0), balas: [] }],
+    forum: [
+        { id: 'f1', k: 'k1', dari: 'g1', judul: 'Halo', isi: 'Selamat datang', tipe: 'diskusi', t: iso(0), balas: [] }
+    ],
     pengumuman: [{ id: 'p1', dari: 'a1', judul: 'Libur', isi: 'Besok libur', untuk: 'semua', t: iso(0) }],
     notif: [{ id: 'n1', to: 's1', pesan: 'Tugas baru: Tugas aktif', ke: 'tugas', k: 'k1', baca: false, t: iso(0) }],
     catatan: []
@@ -126,7 +128,9 @@ for (const [kondisi, isi] of Object.entries({ kosong, berisi }))
                 const menuLain = await page.$$eval(
                     '#sd nav a',
                     (as, [r, H]) =>
-                        as.map(a => a.getAttribute('href').replace('.html', '')).filter(k => !H[k].split(' ').includes(r)),
+                        as
+                            .map(a => a.getAttribute('href').replace('.html', ''))
+                            .filter(k => !H[k].split(' ').includes(r)),
                     [peran, HALAMAN]
                 );
                 expect(menuLain, `${h}: menu yang tidak boleh masih tampil`).toEqual([]);

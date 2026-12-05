@@ -401,7 +401,10 @@ P.pengguna = () => {
                 return tolak(`${peranBaris === 'guru' ? 'NIP' : 'NIS'} ${nis} sudah dipakai akun lain`);
             if (hp && !tautanWhatsApp(hp, '')) return tolak('nomor HP tidak valid, contoh 081234567890');
             // Aturan bawaan browser yang sama dengan kolom email bertipe email di form Ubah pengguna
-            if (email && !Object.assign(document.createElement('input'), { type: 'email', value: email }).checkValidity())
+            if (
+                email &&
+                !Object.assign(document.createElement('input'), { type: 'email', value: email }).checkValidity()
+            )
                 return tolak('email tidak valid, contoh nama@sekolah.sch.id');
             if (peranBaris === 'ortu' && !['ayah', 'ibu', 'wali'].includes(hubunganBaris))
                 return tolak('kolom hubungan harus ayah, ibu, atau wali');

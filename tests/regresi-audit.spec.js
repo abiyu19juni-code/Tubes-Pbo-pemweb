@@ -99,8 +99,15 @@ test('pindah rombel mempertahankan rekam akademik tanpa memberi akses ke tugas l
         ],
         notif: [
             {
-                id: 'n1', to: 'o1', pesan: 'Dina tercatat alpa di Biologi', ke: 'presensi', k: 'k4',
-                anak: 's1', pertemuan: 'ps1', baca: false, t: waktu
+                id: 'n1',
+                to: 'o1',
+                pesan: 'Dina tercatat alpa di Biologi',
+                ke: 'presensi',
+                k: 'k4',
+                anak: 's1',
+                pertemuan: 'ps1',
+                baca: false,
+                t: waktu
             }
         ]
     });
@@ -166,7 +173,10 @@ test('pindah rombel mempertahankan rekam akademik tanpa memberi akses ke tugas l
     await expect(pengampu.locator('#rows')).toContainText('Tugas yang sudah dinilai');
 });
 
-test('mengubah topik presensi lama mempertahankan siswa per pertemuan setelah pindah rombel', async ({ page, context }) => {
+test('mengubah topik presensi lama mempertahankan siswa per pertemuan setelah pindah rombel', async ({
+    page,
+    context
+}) => {
     const presensi = [
         { id: 'ps1', k: 'k1', slot: 'j1', tgl: '2026-11-02', data: { s1: 'A' }, ket: { s1: 'Tanpa kabar' } },
         { id: 'ps2', k: 'k2', slot: 'j2', tgl: '2026-11-02', data: { s2: 'I' }, ket: { s2: 'Izin acara keluarga' } }
@@ -174,7 +184,10 @@ test('mengubah topik presensi lama mempertahankan siswa per pertemuan setelah pi
     await isi(page, {
         users: [...guru, ...siswa, orangTua],
         rombel: [rombel('r1', 'XI A', ['s1'], 'g1'), rombel('r2', 'XI B', ['s2'], 'g2')],
-        classes: [mapel('k1', 'XI A', 'Matematika', 'g1', ['s1'], 'r1'), mapel('k2', 'XI B', 'Fisika', 'g2', ['s2'], 'r2')],
+        classes: [
+            mapel('k1', 'XI A', 'Matematika', 'g1', ['s1'], 'r1'),
+            mapel('k2', 'XI B', 'Fisika', 'g2', ['s2'], 'r2')
+        ],
         jadwal: [jadwal('j1', 'k1', 'r1'), jadwal('j2', 'k2', 'r2')],
         presensi
     });
@@ -185,7 +198,10 @@ test('mengubah topik presensi lama mempertahankan siswa per pertemuan setelah pi
     await simpanForm(page);
     await expect(page.getByRole('status')).toContainText('XI B disimpan dengan 2 siswa');
 
-    for (const [pengampu, pertemuan, nama] of [['g1', 'ps1', 'Dina'], ['g2', 'ps2', 'Raka']]) {
+    for (const [pengampu, pertemuan, nama] of [
+        ['g1', 'ps1', 'Dina'],
+        ['g2', 'ps2', 'Raka']
+    ]) {
         const tab = await context.newPage();
         await masuk(tab, pengampu);
         await tab.goto('/presensi.html');
@@ -361,7 +377,10 @@ test('cadangan presensi lama tetap dapat dipulihkan setelah jadwal dihapus atau 
     expect(JSON.parse(await page.locator('#js').inputValue()).presensi).toEqual(paket.data.presensi);
 });
 
-test('riwayat tanpa jadwal hanya mengubah presensi yang tersimpan dan mempertahankan jam asli', async ({ page, context }) => {
+test('riwayat tanpa jadwal hanya mengubah presensi yang tersimpan dan mempertahankan jam asli', async ({
+    page,
+    context
+}) => {
     await isi(page, {
         users: [...guru, ...siswa, orangTua],
         rombel: [rombel('r1', 'XI A', ['s1'], 'g1')],
@@ -407,7 +426,10 @@ test('riwayat tanpa jadwal hanya mengubah presensi yang tersimpan dan mempertaha
     await expect(pengampu.locator('#pr tr')).toContainText('Topik diperbarui');
 });
 
-test('catatan wali pada semester tanpa mapel tetap dapat dibuka setelah berganti semester', async ({ page, context }) => {
+test('catatan wali pada semester tanpa mapel tetap dapat dibuka setelah berganti semester', async ({
+    page,
+    context
+}) => {
     await isi(page, {
         users: [...guru, ...siswa, { ...orangTua, anak: ['s1'] }],
         rombel: [rombel('r1', 'XI A', ['s1'], 'g1')],
@@ -447,7 +469,10 @@ test('catatan wali pada semester tanpa mapel tetap dapat dibuka setelah berganti
     ]);
 });
 
-test('rapor membaca catatan lama yang terbaru dan menyatukan catatan ganda saat disimpan', async ({ page, context }) => {
+test('rapor membaca catatan lama yang terbaru dan menyatukan catatan ganda saat disimpan', async ({
+    page,
+    context
+}) => {
     const catatan = { s: 's1', tahun: set.tahun, sem: 'Ganjil' };
     await isi(page, {
         users: [...guru, ...siswa, { ...orangTua, anak: ['s1'] }],
@@ -539,7 +564,14 @@ test('impor menolak jam terbalik serta bentrok rombel dan guru dalam satu semest
         await page.reload();
         expect(JSON.parse(await page.locator('#js').inputValue()).jadwal).toEqual(cadangan.data.jadwal);
     }
-    const presensiTerbalik = { id: 'ps1', k: 'k1', slot: 'j1', jam: { mulai: '09:00', selesai: '08:00' }, tgl: '2026-11-02', data: {} };
+    const presensiTerbalik = {
+        id: 'ps1',
+        k: 'k1',
+        slot: 'j1',
+        jam: { mulai: '09:00', selesai: '08:00' },
+        tgl: '2026-11-02',
+        data: {}
+    };
     await imporCadangan(page, { ...cadangan, data: { ...cadangan.data, presensi: [presensiTerbalik] } });
     await expect(page.getByRole('alert')).toContainText('presensi[0].jam');
 
@@ -551,7 +583,11 @@ test('impor menolak jam terbalik serta bentrok rombel dan guru dalam satu semest
 
 test('beranda orang tua menampilkan nilai yang baru diberikan untuk jawaban paling lama', async ({ page, context }) => {
     const tugas = Array.from({ length: 6 }, (_, i) => ({
-        id: 't' + i, k: 'k1', judul: i ? 'Latihan ' + i : 'Tugas yang baru dinilai', tenggat: waktu, max: 100
+        id: 't' + i,
+        k: 'k1',
+        judul: i ? 'Latihan ' + i : 'Tugas yang baru dinilai',
+        tenggat: waktu,
+        max: 100
     }));
     await isi(page, {
         users: [...guru, ...siswa, { ...orangTua, anak: ['s1'] }],
@@ -638,8 +674,15 @@ test.describe('waktu lokal tugas, kuis, dan Laporan', () => {
             classes: [mapel('k1', 'XI A', 'Matematika', 'g1', ['s1'])],
             tugas: [{ id: 't1', k: 'k1', judul: 'Tugas lama', desk: 'Deskripsi', tenggat: tutup, max: 100 }],
             kuis: [
-                { id: 'q1', k: 'k1', judul: 'Kuis lama', buka, tutup, durasi: 30,
-                    soal: [{ q: 'Dua tambah dua?', o: ['2', '3', '4', '5'], a: 2 }] }
+                {
+                    id: 'q1',
+                    k: 'k1',
+                    judul: 'Kuis lama',
+                    buka,
+                    tutup,
+                    durasi: 30,
+                    soal: [{ q: 'Dua tambah dua?', o: ['2', '3', '4', '5'], a: 2 }]
+                }
             ]
         });
         await masuk(page);
@@ -1177,7 +1220,9 @@ test.describe('perbaikan hasil uji skenario', () => {
             'Pak Joko;joko;sandi123;ortu;;dina;paman;081234567890;',
             'Sari;sari;sandi123;siswa;2425002;;;;bukan-email'
         ].join('\n');
-        await page.locator('#impf').setInputFiles({ name: 'akun.csv', mimeType: 'text/csv', buffer: Buffer.from(csvAkun) });
+        await page
+            .locator('#impf')
+            .setInputFiles({ name: 'akun.csv', mimeType: 'text/csv', buffer: Buffer.from(csvAkun) });
         await expect(page.locator('#hij')).toContainText('1 akun dibuat. 4 baris gagal.');
         await expect(page.locator('#hil')).toContainText('email tidak valid');
         await expect(page.locator('#hil')).toContainText('NIS 2425001 sudah dipakai akun lain');
@@ -1195,7 +1240,10 @@ test.describe('perbaikan hasil uji skenario', () => {
         await page.locator('#ur').fill('https://example.com/pecahan');
         await page.getByRole('button', { name: 'Simpan materi' }).click();
         await expect(page.getByRole('status')).toContainText('Materi ditambahkan');
-        const hasil = await page.evaluate(() => ({ judul: db.materi[0].judul, notif: db.notif.map(n => [n.to, n.pesan]) }));
+        const hasil = await page.evaluate(() => ({
+            judul: db.materi[0].judul,
+            notif: db.notif.map(n => [n.to, n.pesan])
+        }));
         expect(hasil.judul).toBe('Video pecahan');
         expect(hasil.notif).toContainEqual(['s1', 'Materi baru: Video pecahan']);
     });
@@ -1256,7 +1304,10 @@ test.describe('perbaikan hasil uji skenario', () => {
     });
 
     test('memindahkan siswa antar-rombel menyebutkan siapa yang dipindahkan', async ({ page }) => {
-        await isi(page, { users: [...guru, ...siswa], rombel: [rombel('r1', 'XI A', ['s1'], 'g1'), rombel('r2', 'XI B', [], 'g2')] });
+        await isi(page, {
+            users: [...guru, ...siswa],
+            rombel: [rombel('r1', 'XI A', ['s1'], 'g1'), rombel('r2', 'XI B', [], 'g2')]
+        });
         await masuk(page);
         await page.goto('/rombel.html');
         await page.locator('[data-e=r2]').click();
