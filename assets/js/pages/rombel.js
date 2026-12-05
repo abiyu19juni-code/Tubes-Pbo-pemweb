@@ -89,7 +89,7 @@ P.rombel = () => {
                 isiSiswa(r.members);
             })
     );
-    f.onsubmit = e => {
+    f.onsubmit = async e => {
         e.preventDefault();
         const id = $('#id').value,
             nama = $('#nama').value.trim(),
@@ -134,7 +134,7 @@ P.rombel = () => {
         if (o.wali && o.wali !== lama) notify(o.wali, `Anda menjadi wali kelas ${nama}`, 'rapor');
         if (lama && o.wali !== lama) notify(lama, `Anda tidak lagi menjadi wali kelas ${nama}`, '');
         if (anggotaBerubah) syncR(r);
-        save();
+        if (!(await save())) return;
         P.rombel();
         flash(
             `Kelas ${nama} disimpan dengan ${mem.length} siswa.` +
@@ -160,7 +160,7 @@ P.rombel = () => {
                     if (k.rombel === r.id) delete k.rombel;
                 });
                 db.jadwal = db.jadwal.filter(j => j.r !== r.id);
-                save();
+                if (!(await save())) return;
                 P.rombel();
                 flash('Kelas dihapus.', 1);
             })
@@ -197,7 +197,7 @@ P.rombel = () => {
             c = $('[data-i]', tr);
         if (!c.disabled && e.target !== c && e.target.value) c.checked = true;
     };
-    fm.onsubmit = e => {
+    fm.onsubmit = async e => {
         e.preventDefault();
         const L = $$('#mpl tr')
             .map(tr => {
@@ -239,7 +239,7 @@ P.rombel = () => {
             });
             notify(x.g, `Anda mengampu ${x.nama} di ${rm.nama}`, 'kelas');
         });
-        save();
+        if (!(await save())) return;
         P.rombel();
         flash(`${L.length} mata pelajaran dibuat untuk ${rm.nama}.`, 1);
     };

@@ -183,12 +183,12 @@ P.kuis = () => {
                     return;
                 db.kuis = db.kuis.filter(x => x.id !== b.dataset.d);
                 db.kuisJ = db.kuisJ.filter(x => x.q !== b.dataset.d);
-                save();
+                if (!(await save())) return;
                 P.kuis();
                 flash('Kuis dihapus.', 1);
             })
     );
-    f.onsubmit = e => {
+    f.onsubmit = async e => {
         e.preventDefault();
         if (!s.c) return;
         const id = $('#id').value,
@@ -198,7 +198,7 @@ P.kuis = () => {
         if (kuis && sudahDikerjakan(kuis)) {
             pastikanTerbaru();
             Object.assign(kuis, pengaturan);
-            save();
+            if (!(await save())) return;
             P.kuis();
             flash('Pengaturan hasil kuis disimpan.', 1);
             return;
@@ -244,7 +244,7 @@ P.kuis = () => {
             db.kuis.push({ id: uid('q'), k: s.c, ...o });
             k.members.forEach(m => notify(m, `Kuis baru: ${o.judul} (dibuka ${d(o.buka)})`, 'tugas', s.c));
         }
-        save();
+        if (!(await save())) return;
         P.kuis();
         flash(id ? 'Kuis diperbarui.' : `Kuis disimpan dengan ${soal.length} soal dan notifikasi dikirim ke siswa.`, 1);
     };

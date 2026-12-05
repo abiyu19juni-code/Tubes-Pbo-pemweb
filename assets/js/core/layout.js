@@ -159,7 +159,7 @@ const umum = () => {
 const notify = (to, pesan, ke, k, anak, pertemuan) =>
     db.notif.push({ id: uid('n'), to, pesan, ke, k, anak, pertemuan, baca: false, t: new Date().toISOString() });
 // Notifikasi lama belum punya ke/k: tujuan ditebak dari isi pesan. Halaman yang tidak boleh dibuka role ini diganti Beranda.
-const nBuka = id => {
+const nBuka = async id => {
         // halaman Pengumuman Sekolah sudah digabung ke Pengumuman & Forum
         const x = db.notif.find(n => n.id === id),
             p = x.pesan,
@@ -190,7 +190,7 @@ const nBuka = id => {
             }
         }
         x.baca = true;
-        save();
+        if (!(await save())) return;
         if (k) sessionStorage.setItem('k', k);
         location.href = tujuan + '.html' + hash;
     },
@@ -427,9 +427,9 @@ function shell() {
                 $('#bl').setAttribute('aria-expanded', !p.hidden);
             };
             $('#pp').onclick = e => e.stopPropagation();
-            $('#mr').onclick = () => {
+            $('#mr').onclick = async () => {
                 db.notif.filter(x => x.to === u.id).forEach(x => (x.baca = true));
-                save();
+                if (!(await save())) return;
                 shell();
                 P[PAGE]();
             };

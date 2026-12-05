@@ -59,7 +59,7 @@ P.penilaian = () => {
             id: x.id,
             siswa: nm(x.s),
             file: x.file,
-            fileId: kunciBerkasJawaban(x),
+            fileId: idBerkas(x),
             teks: x.teks,
             link: x.link,
             waktu: d(x.waktu),
@@ -124,14 +124,14 @@ P.penilaian = () => {
     };
     $$('[data-s]').forEach(
         b =>
-            (b.onclick = () => {
+            (b.onclick = async () => {
                 const x = jawabanMasuk.find(y => y.id === b.dataset.s),
                     v = inputNilai(x.id).value;
                 if (!nilaiSah(v, t))
                     return sorotKolom(inputNilai(x.id), `Isi nilai bilangan bulat 0 sampai ${t.max} untuk ${nm(x.s)}.`);
                 jawabanMasuk.forEach(catatDraf);
                 const ubah = beriNilai(x, t, v, inputFb(x.id).value.trim());
-                save();
+                if (!(await save())) return;
                 drafPenilaian.delete(x.id);
                 P.penilaian();
                 flash(
@@ -145,7 +145,7 @@ P.penilaian = () => {
             })
     );
     // Simpan semua baris yang nilainya terisi dan berubah
-    $('#sa').onclick = () => {
+    $('#sa').onclick = async () => {
         const jawabanBerubah = jawabanMasuk.filter(x => {
             const v = inputNilai(x.id).value,
                 fb = inputFb(x.id).value.trim();
@@ -163,7 +163,7 @@ P.penilaian = () => {
             nNilai += ubah.nilai;
             nFb += ubah.fb;
         }
-        save();
+        if (!(await save())) return;
         jawabanBerubah.forEach(x => drafPenilaian.delete(x.id));
         P.penilaian();
         const kabar = [nNilai && `${nNilai} nilai berubah`, nFb && `${nFb} umpan balik baru`]
@@ -179,7 +179,7 @@ P.penilaian = () => {
     $('#ua').onclick = async () => {
         let n = 0;
         for (const x of jawabanMasuk.filter(y => y.file)) {
-            const b = await fget(kunciBerkasJawaban(x)).catch(() => null);
+            const b = await fget(idBerkas(x)).catch(() => null);
             if (!b) continue;
             const a = document.createElement('a');
             a.href = URL.createObjectURL(b);

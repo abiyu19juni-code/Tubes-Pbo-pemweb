@@ -197,7 +197,7 @@ P.rapor = () => {
     cekLebarRapor();
     if (bisaCatat) {
         $('#ct').value = catatanWali ? catatanWali.isi : '';
-        $('#cf').onsubmit = e => {
+        $('#cf').onsubmit = async e => {
             e.preventDefault();
             pastikanTerbaru();
             db.catatan = db.catatan.filter(z => !cocokCatatan(z));
@@ -210,7 +210,7 @@ P.rapor = () => {
                 oleh: u.id,
                 t: new Date().toISOString()
             });
-            save();
+            if (!(await save())) return;
             P.rapor();
             flash('Catatan wali kelas disimpan.', 1);
         };

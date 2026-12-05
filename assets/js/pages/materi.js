@@ -15,6 +15,7 @@ P.materi = () => {
                 kunci = !sd && !(m.lihat || []).includes(u.id);
             return {
                 id: m.id,
+                fileId: idBerkas(m),
                 judul: m.judul,
                 jenis: m.jenis,
                 src: m.src,
@@ -60,14 +61,22 @@ P.materi = () => {
                 if (!/^https?:\/\//i.test(src))
                     return sorotKolom($('#ur'), 'Masukkan tautan yang diawali http:// atau https://.');
             }
-            const o = { judul: $('#j').value.trim(), jenis: t, src },
-                mid = old ? old.id : uid('m'),
+            const mid = old ? old.id : uid('m'),
+                fileLama = old?.jenis === 'berkas' ? idBerkas(old) : null,
+                fileBaru = f && t === 'berkas' ? uid('b') : null,
+                ruang = db.ruangBerkas,
+                o = {
+                    judul: $('#j').value.trim(),
+                    jenis: t,
+                    src,
+                    fileId: t === 'berkas' ? fileBaru || fileLama : null
+                },
                 simpan = $('button:not([type="button"])', e.currentTarget);
             if (simpan.disabled) return;
             pastikanTerbaru(); // sebelum berkas lama di IndexedDB ditimpa
             simpan.disabled = true;
             try {
-                if (f && t === 'berkas') await fput(mid, f);
+                if (fileBaru) await fput(fileBaru, f, ruang);
             } catch {
                 return flash('Berkas materi gagal disimpan. Coba unggah lagi.');
             } finally {
@@ -81,7 +90,8 @@ P.materi = () => {
                     notify(m, 'Materi baru: ' + o.judul, 'materi', s.c)
                 );
             }
-            save();
+            if (!(await save({ batalkan: fileBaru ? () => fdel(fileBaru, ruang) : undefined }))) return;
+            if (fileLama && fileLama !== o.fileId) fdel(fileLama, ruang);
             P.materi();
             flash(old ? 'Materi diperbarui.' : 'Materi ditambahkan dan siswa diberi notifikasi.', 1);
         };
@@ -102,9 +112,10 @@ P.materi = () => {
             b =>
                 (b.onclick = async () => {
                     if (!(await tanya('Hapus materi ini? Progres belajar siswa untuk materi ini ikut hilang.'))) return;
+                    const materi = db.materi.find(x => x.id === b.dataset.d);
                     db.materi = db.materi.filter(x => x.id !== b.dataset.d);
-                    fdel(b.dataset.d);
-                    save();
+                    if (!(await save())) return;
+                    if (materi?.jenis === 'berkas') fdel(idBerkas(materi));
                     P.materi();
                     flash('Materi dihapus.', 1);
                 })
@@ -120,10 +131,10 @@ P.materi = () => {
     $$('[data-lihat]').forEach(a => a.addEventListener('click', () => lihatM(a.dataset.lihat, P.materi)));
     $$('[data-t]').forEach(
         b =>
-            (b.onclick = () => {
+            (b.onclick = async () => {
                 const m = db.materi.find(x => x.id === b.dataset.t);
                 m.done = m.done.includes(u.id) ? m.done.filter(x => x !== u.id) : [...m.done, u.id];
-                save();
+                if (!(await save())) return;
                 P.materi();
             })
     );

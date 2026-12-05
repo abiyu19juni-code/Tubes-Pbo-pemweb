@@ -92,6 +92,7 @@ const ruang = k => {
                 jenisTautan = m.jenis === 'tautan';
             return {
                 id: m.id,
+                fileId: idBerkas(m),
                 ok,
                 ikon: ok ? 'cek' : jenisTautan ? 'tautan' : 'materi',
                 judul: m.judul,
@@ -123,6 +124,7 @@ const ruang = k => {
                 info: `Tenggat ${d(t.tenggat)}${jawabanDinilai ? ` · Nilai ${x.nilai}/${t.max}` : ''}`,
                 desk: t.desk,
                 file: t.file,
+                fileId: idBerkas(t),
                 status: statusTugas(t, x),
                 bisaKumpul: !alasanKunciJawaban(t, x),
                 batasUlang: x ? t.tenggat : null,
@@ -142,10 +144,10 @@ const ruang = k => {
     $$('[data-lihat]').forEach(a => a.addEventListener('click', () => lihatM(a.dataset.lihat, () => ruang(k))));
     $$('[data-t]').forEach(
         b =>
-            (b.onclick = () => {
+            (b.onclick = async () => {
                 const m = db.materi.find(x => x.id === b.dataset.t);
                 m.done = m.done.includes(u.id) ? m.done.filter(x => x !== u.id) : [...m.done, u.id];
-                save();
+                if (!(await save())) return;
                 ruang(k);
             })
     );
@@ -376,10 +378,11 @@ P.kelas = () => {
         if (o.rombel && (!mapelLama || pindahRombel || pindahPeriode))
             o.members = [...anggotaPerSemester(cariRombel(o.rombel), o.sem)];
         // berkas disimpan dulu: kalau gagal, data belum diubah sama sekali
-        const idMateri = berkasMateri && uid('m');
+        const idMateri = berkasMateri && uid('m'),
+            ruangBerkas = db.ruangBerkas;
         if (berkasMateri)
             try {
-                await fput(idMateri, berkasMateri);
+                await fput(idMateri, berkasMateri, ruangBerkas);
             } catch {
                 return flash('Berkas materi gagal disimpan, jadi mata pelajaran belum disimpan. Coba lagi.');
             }
@@ -413,7 +416,7 @@ P.kelas = () => {
             });
             nm2++;
         }
-        save();
+        if (!(await save({ batalkan: idMateri ? () => fdel(idMateri, ruangBerkas) : undefined }))) return;
         P.kelas();
         flash(
             (nm2 ? `Mata pelajaran disimpan dengan ${nm2} materi awal.` : 'Mata pelajaran disimpan.') +
@@ -449,9 +452,9 @@ P.kelas = () => {
         const idTugas = db.tugas.filter(t => t.k === k).map(t => t.id),
             idKuis = db.kuis.filter(q => q.k === k).map(q => q.id);
         const berkas = [
-            ...db.materi.filter(m => m.k === k).map(m => m.id),
-            ...idTugas,
-            ...db.kumpul.filter(x => x.file && idTugas.includes(x.t)).map(kunciBerkasJawaban)
+            ...db.materi.filter(m => m.k === k && m.jenis === 'berkas').map(idBerkas),
+            ...db.tugas.filter(t => t.k === k && t.file).map(idBerkas),
+            ...db.kumpul.filter(x => x.file && idTugas.includes(x.t)).map(idBerkas)
         ];
         db.classes = db.classes.filter(x => x.id !== k);
         ['materi', 'tugas', 'forum', 'kuis', 'presensi', 'jadwal'].forEach(t => (db[t] = db[t].filter(x => x.k !== k)));
@@ -509,18 +512,18 @@ P.kelas = () => {
             return;
         const berkas = D.flatMap(k => hapusMapel(k.id));
         P.kelas.pilih = false;
-        save();
-        berkas.forEach(fdel);
+        if (!(await save())) return;
+        berkas.forEach(id => fdel(id));
         P.kelas();
         flash(`${D.length} mata pelajaran dihapus.`, 1);
     };
     $$('[data-a]').forEach(
         s =>
-            (s.onchange = () => {
+            (s.onchange = async () => {
                 if (!s.value) return;
                 const k = db.classes.find(x => x.id === s.dataset.a);
                 k.members.push(s.value);
-                save();
+                if (!(await save())) return;
                 P.kelas();
                 flash('Siswa didaftarkan.', 1);
             })
@@ -531,7 +534,7 @@ P.kelas = () => {
                 if (!(await tanya(`Keluarkan ${nm(b.dataset.m)} dari kelas ini?`))) return;
                 const k = db.classes.find(x => x.id === b.dataset.k);
                 k.members = k.members.filter(m => m !== b.dataset.m);
-                save();
+                if (!(await save())) return;
                 P.kelas();
                 flash('Siswa dikeluarkan dari kelas.', 1);
             })
@@ -566,7 +569,7 @@ P.kelas = () => {
                         return P.kelas();
                     from.members = from.members.filter(m => m !== s);
                     mapelTerpilih.members.push(s);
-                    save();
+                    if (!(await save())) return;
                     P.kelas();
                     flash(`${nm(s)} dipindahkan ke ${mapelTerpilih.nama} - ${mapelTerpilih.mapel}.`, 1);
                 };

@@ -63,6 +63,7 @@ P.tugas = () => {
         tpl: 't-mt',
         urut: '',
         id: m.id,
+        fileId: idBerkas(m),
         judul: m.judul,
         src: m.src,
         tautan: m.jenis === 'tautan',
@@ -81,6 +82,7 @@ P.tugas = () => {
             judul: t.judul,
             desk: t.desk,
             file: t.file,
+            fileId: idBerkas(t),
             mapel: semua ? mp(cariKelas(t.k).mapel) : '',
             tenggat: d(t.tenggat),
             status: g
@@ -176,9 +178,10 @@ P.tugas = () => {
             b =>
                 (b.onclick = async () => {
                     if (!(await tanya('Hapus materi ini? Progres belajar siswa untuk materi ini ikut hilang.'))) return;
+                    const materi = db.materi.find(x => x.id === b.dataset.md);
                     db.materi = db.materi.filter(x => x.id !== b.dataset.md);
-                    fdel(b.dataset.md);
-                    save();
+                    if (!(await save())) return;
+                    if (materi?.jenis === 'berkas') fdel(idBerkas(materi));
                     P.tugas();
                     flash('Materi dihapus.', 1);
                 })
@@ -203,14 +206,22 @@ P.tugas = () => {
                 if (!/^https?:\/\//i.test(src))
                     return sorotKolom($('#mur'), 'Masukkan tautan yang diawali http:// atau https://.');
             }
-            const o = { judul: $('#mj').value.trim(), jenis: t, src },
-                idMateri = materiLama ? materiLama.id : uid('m');
+            const idMateri = materiLama ? materiLama.id : uid('m'),
+                fileLama = materiLama?.jenis === 'berkas' ? idBerkas(materiLama) : null,
+                fileBaru = f && t === 'berkas' ? uid('b') : null,
+                ruang = db.ruangBerkas,
+                o = {
+                    judul: $('#mj').value.trim(),
+                    jenis: t,
+                    src,
+                    fileId: t === 'berkas' ? fileBaru || fileLama : null
+                };
             const simpan = $('button:not([type="button"])', formMateri);
             if (simpan.disabled) return;
             pastikanTerbaru(); // sebelum berkas lama di IndexedDB ditimpa
             simpan.disabled = true;
             try {
-                if (f && t === 'berkas') await fput(idMateri, f);
+                if (fileBaru) await fput(fileBaru, f, ruang);
             } catch {
                 return flash('Berkas materi gagal disimpan. Coba unggah lagi.');
             } finally {
@@ -221,7 +232,8 @@ P.tugas = () => {
                 db.materi.push({ id: idMateri, k: s.c, done: [], ...o });
                 cariKelas(s.c).members.forEach(m => notify(m, 'Materi baru: ' + o.judul, 'materi', s.c));
             }
-            save();
+            if (!(await save({ batalkan: fileBaru ? () => fdel(fileBaru, ruang) : undefined }))) return;
+            if (fileLama && fileLama !== o.fileId) fdel(fileLama, ruang);
             P.tugas();
             flash(materiLama ? 'Materi diperbarui.' : 'Materi ditambahkan dan siswa diberi notifikasi.', 1);
         };
@@ -269,23 +281,36 @@ P.tugas = () => {
                 o.file = f.name;
             }
             pastikanTerbaru();
-            const idTugas = id || uid('t');
-            if (f)
-                try {
-                    await fput(idTugas, f);
-                } catch {
-                    return flash('Lampiran gagal disimpan, jadi tugas belum disimpan. Coba lagi.');
+            const tombol = $('button:not([type="button"])', e.currentTarget),
+                idTugas = id || uid('t'),
+                fileLama = tugas?.file ? idBerkas(tugas) : null,
+                fileBaru = f ? uid('b') : null,
+                ruang = db.ruangBerkas;
+            if (tombol.disabled) return;
+            tombol.disabled = true;
+            try {
+                if (fileBaru) {
+                    try {
+                        await fput(fileBaru, f, ruang);
+                    } catch {
+                        return flash('Lampiran gagal disimpan, jadi tugas belum disimpan. Coba lagi.');
+                    }
+                    o.fileId = fileBaru;
                 }
-            if (tugas) Object.assign(tugas, o);
-            else {
-                db.tugas.push({ id: idTugas, k: s.c, ...o });
-                db.classes
-                    .find(k => k.id === s.c)
-                    .members.forEach(m => notify(m, 'Tugas baru: ' + o.judul, 'tugas', s.c));
+                if (tugas) Object.assign(tugas, o);
+                else {
+                    db.tugas.push({ id: idTugas, k: s.c, ...o });
+                    db.classes
+                        .find(k => k.id === s.c)
+                        .members.forEach(m => notify(m, 'Tugas baru: ' + o.judul, 'tugas', s.c));
+                }
+                if (!(await save({ batalkan: fileBaru ? () => fdel(fileBaru, ruang) : undefined }))) return;
+                if (fileBaru && fileLama) fdel(fileLama, ruang);
+                P.tugas();
+                flash('Tugas disimpan' + (id ? '.' : ' dan notifikasi dikirim ke siswa.'), 1);
+            } finally {
+                tombol.disabled = false;
             }
-            save();
-            P.tugas();
-            flash('Tugas disimpan' + (id ? '.' : ' dan notifikasi dikirim ke siswa.'), 1);
         };
         $$('[data-e]').forEach(
             b =>
@@ -310,12 +335,13 @@ P.tugas = () => {
                     )
                         return;
                     const i = b.dataset.d,
-                        berkas = db.kumpul.filter(k => k.t === i && k.file).map(kunciBerkasJawaban);
+                        tugas = db.tugas.find(t => t.id === i),
+                        berkas = db.kumpul.filter(k => k.t === i && k.file).map(idBerkas);
                     db.tugas = db.tugas.filter(t => t.id !== i);
                     db.kumpul = db.kumpul.filter(k => k.t !== i);
-                    save();
-                    fdel(i);
-                    berkas.forEach(fdel);
+                    if (!(await save())) return;
+                    if (tugas?.file) fdel(idBerkas(tugas));
+                    berkas.forEach(id => fdel(id));
                     P.tugas();
                 })
         );
@@ -355,8 +381,9 @@ P.tugas = () => {
                     // berkas lama dipertahankan bila mengumpulkan ulang tanpa memilih berkas baru
                     if (!f && !teks && !link && !(lama && lama.file))
                         return sorotKolom($('#jt'), 'Isi minimal salah satu: berkas, jawaban tertulis, atau tautan.');
-                    const fileLama = lama?.file ? kunciBerkasJawaban(lama) : null,
-                        fileId = f ? uid('b') : fileLama;
+                    const fileLama = lama?.file ? idBerkas(lama) : null,
+                        fileId = f ? uid('b') : fileLama,
+                        ruang = db.ruangBerkas;
                     const o = {
                         ...lama,
                         id: lama?.id || uid('p'),
@@ -378,28 +405,16 @@ P.tugas = () => {
                     kirim.disabled = true;
                     // Tulis berkas baru dengan kunci terpisah hingga perubahan jawaban berhasil disimpan.
                     try {
-                        if (f) await fput(fileId, f);
+                        if (f) await fput(fileId, f, ruang);
                     } catch {
                         return flash('Berkas jawaban gagal disimpan. Coba unggah lagi.');
                     } finally {
                         kirim.disabled = false;
                     }
-                    if (f && !dataTerbaru()) {
-                        await fdel(fileId);
-                        return pastikanTerbaru();
-                    }
                     const i = lama ? db.kumpul.indexOf(lama) : db.kumpul.length;
                     db.kumpul[i] = o;
-                    try {
-                        save();
-                    } catch {
-                        if (lama) db.kumpul[i] = lama;
-                        else db.kumpul.pop();
-                        if (f) await fdel(fileId);
-                        if (dataTerbaru()) flash('Jawaban belum disimpan. Coba kumpulkan lagi.');
-                        return;
-                    }
-                    if (f && fileLama) fdel(fileLama);
+                    if (!(await save({ batalkan: f ? () => fdel(fileId, ruang) : undefined }))) return;
+                    if (f && fileLama) fdel(fileLama, ruang);
                     P.tugas();
                     $$('#rows [data-item]')
                         .find(row => row.dataset.item === t.id)
