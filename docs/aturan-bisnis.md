@@ -61,9 +61,11 @@ Sumber: `pages/rombel.js`, `pages/kelas.js`, `pages/data.js`.
 | # | Aturan | Jenis |
 |---|---|---|
 | K1 | Nama rombel unik per tahun ajaran | Tolak |
+| K1a | Satu guru hanya menjadi wali **satu rombel** per tahun ajaran. Wali lama diberi notifikasi saat digantikan. | Tolak |
 | K2 | Satu siswa hanya di **satu rombel** per semester. Pergantian semester menyimpan daftar anggota periode asal dan memulihkan daftar periode tujuan ketika tersedia. | — |
 | K3 | Mata pelajaran yang terhubung ke rombel selalu berisi anggota rombel itu (disinkronkan hanya untuk semester aktif, agar arsip utuh) | — |
 | K4 | Tambah mapel lewat rombel: centang minimal satu, setiap mapel yang dicentang wajib punya guru pengampu dan nama | Tolak |
+| K4a | Mapel unik per **nama kelas + nama mapel + tahun ajaran + semester** (tanpa membedakan huruf besar-kecil dan spasi di tepi), baik dari menu Mata Pelajaran maupun tambah mapel lewat rombel. Guru pengampu baru diberi notifikasi. | Tolak |
 | K5 | KKM 1–100 (bawaan 75) | — |
 | K6 | Mengubah guru pengampu, rombel, atau periode ditolak jika jadwal mapel akan bentrok dengan jadwal guru atau rombel di periode tujuan. Jika perubahan rombel berhasil, slot yang sudah ada ikut berpindah. | Tolak saat bentrok |
 | K6a | Tahun ajaran, semester, dan rombel mapel yang sudah memiliki pengumpulan tugas, percobaan kuis, riwayat materi, atau presensi tetap tercatat di tempat asal. Kelas atau periode tujuan memakai mapel baru. | Tolak perpindahan |
@@ -107,7 +109,7 @@ Sumber: `pages/tugas.js`, `core/ui.js → telat, alasanKunciJawaban`.
 | T2 | Nilai maksimal 1–100 | Tolak |
 | T3 | Nilai maksimal **tidak boleh di bawah nilai tertinggi yang sudah diberikan** untuk tugas itu | Tolak |
 | T4 | Tugas baru → notifikasi ke anggota mapel; mendekati tenggat (≤ 24 jam, belum mengumpulkan) → satu pengingat per tugas | — |
-| T5 | Jawaban berisi minimal salah satu: berkas, teks, atau tautan; tautan harus `http(s)://`; berkas mengikuti B1 | Tolak |
+| T5 | Jawaban berisi minimal salah satu: berkas, teks, atau tautan; tautan harus `http(s)://` (alamat tanpa skema seperti `www.contoh.id` dilengkapi `https://` lebih dulu); berkas mengikuti B1 dan ditolak sejak dipilih | Tolak |
 | T6 | Mengumpulkan **setelah tenggat diperbolehkan** (pertama kali), dan dicatat terlambat | — |
 | T7 | **Status terlambat ditetapkan sekali saat jawaban dikumpulkan** (`terlambat = waktu_kumpul > tenggat`) dan tidak berubah walau tenggat diubah atau jawaban dinilai | — |
 | T8 | Mengumpulkan ulang hanya bila **belum lewat tenggat dan belum dinilai** | Tolak |
@@ -178,7 +180,7 @@ Sumber: `pages/rapor.js`, `pages/laporan.js`.
 
 | # | Aturan | Jenis |
 |---|---|---|
-| R1 | Nilai akhir mapel = `60% rata-rata tugas + 40% rata-rata kuis`; bila salah satu kosong, pakai yang ada | — |
+| R1 | Nilai akhir mapel = `60% rata-rata tugas + 40% rata-rata kuis`; bila salah satu kosong, pakai yang ada. Rumus yang sama dipakai Laporan dan rata-rata di Beranda orang tua | — |
 | R2 | Predikat menurut KKM: di bawah KKM = D; rentang KKM–100 dibagi tiga: C, B, A | — |
 | R3 | Rapor memakai rombel pada semester yang dipilih. Jika siswa pindah rombel, nilai kuis, pengumpulan tugas, dan presensi yang sudah tercatat tetap tampil pada periode asal. Riwayat tetap menampilkan tugas yang pernah dikumpulkan. Di mapel yang tidak lagi diikuti, Laporan per siswa hanya menampilkan tugas yang dikumpulkan (tugas yang tidak dikumpulkan tidak dihitung terlewat) dan memberi label periode pada mapel di luar semester aktif. | — |
 | R3a | Identitas dan hak akses wali kelas pada rapor arsip mengikuti penugasan semester tersebut. Penugasan disalin saat semester aktif diganti. | — |

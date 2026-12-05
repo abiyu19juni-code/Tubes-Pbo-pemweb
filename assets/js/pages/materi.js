@@ -94,7 +94,7 @@ P.materi = () => {
                     $('#j').value = m.judul;
                     $('#jn').value = m.jenis;
                     $('#ur').value = m.jenis === 'tautan' ? m.src : '';
-                    $('#dz span').textContent = m.jenis === 'berkas' ? m.src : '';
+                    $('#dz').dataset.lama = m.jenis === 'berkas' ? m.src : '';
                     tg();
                 })
         );

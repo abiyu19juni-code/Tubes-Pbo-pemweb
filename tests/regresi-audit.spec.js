@@ -422,7 +422,10 @@ test('catatan wali pada semester tanpa mapel tetap dapat dibuka setelah berganti
     expect(await bacaUnduhan(wali, '#csvr')).toContain('Rajin mengikuti kegiatan sekolah.');
     await wali.locator('#ct').fill('Aktif mengikuti kegiatan sekolah.');
     await wali.getByRole('button', { name: 'Simpan catatan' }).click();
-    await expect(wali.getByRole('status')).toContainText('Catatan wali kelas disimpan.');
+    // toast simpanan pertama bisa masih tampil, jadi tunggu catatan barunya benar-benar tersimpan
+    await expect
+        .poll(() => wali.evaluate(() => JSON.parse(localStorage.lms_db_v2).catatan.map(c => c.isi)))
+        .toContain('Aktif mengikuti kegiatan sekolah.');
     expect(await bacaUnduhan(wali, '#csvr')).toContain('Aktif mengikuti kegiatan sekolah.');
 
     await masuk(page);

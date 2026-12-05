@@ -157,3 +157,26 @@ test('tautan di teks menjadi link aman dan alamat tanpa skema dilengkapi https',
     expect(hasil.tebal).toBe(false);
     expect(hasil.lengkap).toEqual(['https://www.contoh.id', 'http://a.id', 'ftp://x', '']);
 });
+
+test('form ubah tugas dan kumpul ulang tetap menampilkan berkas yang sudah tersimpan', async ({ page, context }) => {
+    const besok = new Date(Date.now() + 864e5).toISOString();
+    await isi(page, {
+        users: [...guru, ...siswa],
+        classes: [mapel('k1', 'Matematika', 'g1')],
+        tugas: [{ id: 't1', k: 'k1', judul: 'Esai', desk: 'Tulis esai', tenggat: besok, max: 100, file: 'soal.pdf' }],
+        kumpul: [{ id: 'p1', t: 't1', s: 's1', waktu, st: 'terkumpul', file: 'jawaban.pdf' }]
+    });
+    await masuk(page, 'g1');
+    await page.goto('/tugas.html');
+    await page.locator('[data-e="t1"]').click();
+    // reset form saat modal dibuka tidak boleh menghapus nama lampiran yang tersimpan
+    await page.waitForTimeout(50);
+    await expect(page.locator('#tz span')).toHaveText('soal.pdf');
+
+    const tabSiswa = await context.newPage();
+    await masuk(tabSiswa, 's1');
+    await tabSiswa.goto('/tugas.html');
+    await tabSiswa.locator('[data-u="t1"]').click();
+    await tabSiswa.waitForTimeout(50);
+    await expect(tabSiswa.locator('#dz span')).toHaveText('Berkas sebelumnya: jawaban.pdf');
+});
