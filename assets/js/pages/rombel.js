@@ -96,6 +96,13 @@ P.rombel = () => {
             mem = $$('input:checked', swl).map(i => i.value);
         if (R.some(r => r.id !== id && r.nama.toLowerCase() === nama.toLowerCase()))
             return sorotKolom($('#nama'), 'Nama kelas itu sudah dipakai di tahun ajaran ini.');
+        const waliDipilih = $('#wl').value,
+            waliLain = waliDipilih && R.find(r => r.id !== id && r.wali === waliDipilih);
+        if (waliLain)
+            return sorotKolom(
+                $('#wl'),
+                `${nm(waliDipilih)} sudah menjadi wali kelas ${waliLain.nama}. Satu guru hanya menjadi wali satu kelas per tahun ajaran.`
+            );
         const dipindah = []; // siswa yang keluar dari rombel lain tahun ini, agar admin tahu
         R.filter(r => r.id !== id).forEach(r => {
             const keluar = r.members.filter(m => mem.includes(m));
@@ -125,6 +132,7 @@ P.rombel = () => {
             Object.assign(r, o);
         } else db.rombel.push((r = { id: uid('r'), tahun: db.set.tahun, ...o }));
         if (o.wali && o.wali !== lama) notify(o.wali, `Anda menjadi wali kelas ${nama}`, 'rapor');
+        if (lama && o.wali !== lama) notify(lama, `Anda tidak lagi menjadi wali kelas ${nama}`, '');
         if (anggotaBerubah) syncR(r);
         save();
         P.rombel();
@@ -210,6 +218,12 @@ P.rombel = () => {
             return x.nama
                 ? sorotKolom(x.guru, `Pilih guru pengampu untuk ${x.nama}.`)
                 : sorotKolom(x.l, 'Isi nama mata pelajaran yang dicentang.');
+        const dobel = L.find(
+            (x, i) =>
+                cariMapelGanda({ nama: rm.nama, mapel: x.nama }) ||
+                L.findIndex(y => y.nama.toLowerCase() === x.nama.toLowerCase()) !== i
+        );
+        if (dobel) return sorotKolom(dobel.l || dobel.c, `${dobel.nama} sudah ada di ${rm.nama}.`);
         const nk = Math.min(100, Math.max(1, +$('#fmk').value || 75));
         L.forEach(x => {
             db.classes.push({

@@ -24,7 +24,8 @@ P.materi = () => {
                 sudah: sd,
                 kunci,
                 tip: kunci ? 'Buka materinya dulu, baru bisa ditandai selesai' : null,
-                labelSelesai: sd ? 'Selesai (batalkan)' : 'Tandai selesai'
+                // alasan tombol terkunci ditulis di tombolnya, karena tooltip tidak muncul di HP
+                labelSelesai: sd ? 'Selesai (batalkan)' : kunci ? 'Buka materi dulu' : 'Tandai selesai'
             };
         })
     );
@@ -55,7 +56,7 @@ P.materi = () => {
                 } else if (old && old.jenis === 'berkas') src = old.src;
                 else return sorotKolom($('#fl'), 'Pilih berkas materi.');
             } else {
-                src = $('#ur').value.trim();
+                src = lengkapiTautan($('#ur').value);
                 if (!/^https?:\/\//i.test(src))
                     return sorotKolom($('#ur'), 'Masukkan tautan yang diawali http:// atau https://.');
             }

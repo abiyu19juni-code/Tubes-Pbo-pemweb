@@ -217,6 +217,16 @@ P.kuis = () => {
                 return sorotKolom($$('[data-o]', baris)[kosong], `Isi pilihan ${'ABCD'[kosong]} pada soal ${i + 1}.`);
             return sorotKolom($('input[type=radio]', baris), `Pilih kunci jawaban untuk soal ${i + 1}.`);
         }
+        // dua pilihan yang sama membuat soal punya dua jawaban benar (atau jebakan yang tidak adil)
+        const kembar = soal.findIndex(x => new Set(x.o.map(o => o.toLowerCase())).size < x.o.length);
+        if (kembar >= 0) {
+            const opsi = soal[kembar].o.map(o => o.toLowerCase()),
+                ke = opsi.findIndex((o, j) => opsi.indexOf(o) !== j);
+            return sorotKolom(
+                $$('[data-o]', $$('.soal', sl)[kembar])[ke],
+                `Pilihan ${'ABCD'[ke]} pada soal ${kembar + 1} sama dengan pilihan ${'ABCD'[opsi.indexOf(opsi[ke])]}. Setiap pilihan harus berbeda.`
+            );
+        }
         const o = {
             judul: $('#j').value.trim(),
             buka: waktuDariInput($('#bk').value, kuis?.buka),

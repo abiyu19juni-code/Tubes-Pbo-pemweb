@@ -58,11 +58,17 @@ document.addEventListener(
     },
     true
 );
+// fase capture: sorotan lama dihapus dulu, baru handler kolom (mis. berkas terlarang) boleh menyorot ulang.
+// Kolom yang masih tidak sah menurut browser (mis. nilai 150 > max) tetap disorot.
 ['input', 'change', 'reset'].forEach(jenis =>
-    document.addEventListener(jenis, e => {
-        if (jenis === 'reset') $$('[data-kolom-salah]', e.target).forEach(bersihkanSorot);
-        else bersihkanSorot(e.target);
-    })
+    document.addEventListener(
+        jenis,
+        e => {
+            if (jenis === 'reset') $$('[data-kolom-salah]', e.target).forEach(bersihkanSorot);
+            else if (e.target.validity?.valid !== false) bersihkanSorot(e.target);
+        },
+        true
+    )
 );
 // Kurung fokus Tab di dalam el dan panggil tutup() saat Escape; mengembalikan fungsi pelepas yang memulihkan fokus semula
 // Didengarkan di dokumen (bukan di el) supaya Esc tetap bekerja saat fokus lepas ke area kosong; hanya dialog teratas yang aktif,
@@ -119,8 +125,21 @@ const trap = (el, tutup) => {
      data-jika="kunci"    elemen hanya muncul bila data.kunci terisi ("!kunci" = kebalikannya)
      data-kelas="a:kunci" class "a" dipasang bila data.kunci terisi (pisahkan beberapa dengan ;)
      data-attr="href:kunci; title:kunci2"   atribut diisi dari data (null/false = atribut dihapus)
+     data-tautan          (bersama data-teks) alamat http(s) di dalam teks jadi tautan yang bisa diklik
      data-ic="nama"       diganti ikon SVG
      <template id="...">  pola baris/kartu; digandakan sekali untuk tiap data lewat pola() / daftar() */
+// Teks -> potongan teks dan <a>; dibangun sebagai node (bukan innerHTML) dan hanya http/https, jadi aman dari skrip
+const teksBertautan = s =>
+    s.split(/(https?:\/\/[^\s<>"]+)/i).flatMap((b, i) => {
+        if (i % 2 === 0) return b ? [b] : [];
+        const url = b.replace(/[.,;:!?)\]]+$/, ''), // tanda baca penutup kalimat bukan bagian alamat
+            a = document.createElement('a');
+        a.href = url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = url;
+        return b.length > url.length ? [a, b.slice(url.length)] : [a];
+    });
 const isi = (root, d = {}, salinan) => {
     const ada = k => salinan || k in d,
         bagi = (s, f) =>
@@ -151,7 +170,9 @@ const isi = (root, d = {}, salinan) => {
         })
     );
     $$('[data-teks]', root).forEach(e => {
-        if (ada(e.dataset.teks)) e.textContent = d[e.dataset.teks] ?? '';
+        if (!ada(e.dataset.teks)) return;
+        const v = String(d[e.dataset.teks] ?? '');
+        e.hasAttribute('data-tautan') ? e.replaceChildren(...teksBertautan(v)) : (e.textContent = v);
     });
     $$('[data-html]', root).forEach(e => {
         if (ada(e.dataset.html)) e.replaceChildren(...[d[e.dataset.html] ?? []].flat());
@@ -274,7 +295,29 @@ const tanya = msg =>
 // Area unggah (.dz berisi input file + span nama berkas): klik atau tarik-lepas, lalu tampilkan nama berkas terpilih
 const dzBind = z => {
     const fi = $('input', z),
-        sh = () => ($('span', z).textContent = fi.files[0] ? fi.files[0].name : '');
+        lepas =
+            $('.dz-lepas', z) ||
+            z.appendChild(Object.assign(document.createElement('button'), { type: 'button', className: 'dz-lepas' })),
+        sh = () => {
+            const f = fi.files[0];
+            // berkas yang salah langsung ditolak dan dilepas, agar tidak menahan jawaban tertulis/tautan saat dikirim
+            if (f && !berkasValid(f)) {
+                fi.value = '';
+                sorotKolom(fi, `${f.name} tidak bisa dipakai. Gunakan ${FMT.teks}.`);
+            }
+            $('span', z).textContent = fi.files[0] ? fi.files[0].name : '';
+            lepas.hidden = !fi.files[0];
+        };
+    lepas.textContent = 'Hapus berkas';
+    lepas.onclick = e => {
+        e.preventDefault();
+        fi.value = '';
+        bersihkanSorot(fi);
+        if (fi.form?.classList.contains('modal')) fi.form.berubah = true;
+        sh();
+    };
+    fi.form?.addEventListener('reset', () => setTimeout(sh));
+    sh();
     fi.onchange = sh;
     z.ondragover = e => {
         e.preventDefault();
@@ -445,6 +488,25 @@ const n100 = x => {
     return Math.round((x.nilai / ((t && t.max) || 100)) * 100);
 };
 const rata = a => (a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : null);
+// "www.contoh.com" -> "https://www.contoh.com"; skema lain (javascript:, ftp:) dibiarkan agar ditolak validasi http(s)
+const lengkapiTautan = v => ((v = v.trim()) && !/^[a-z][a-z\d+.-]*:/i.test(v) ? 'https://' + v : v);
+// Nilai satu siswa di satu mata pelajaran, rumus yang sama untuk rapor, laporan, dan beranda orang tua.
+// saring (opsional) membatasi tugas/kuis, mis. menurut periode tenggat di Laporan.
+const nilaiMapel = (k, s, tampilkanNilaiTersembunyi, saring = () => true) => {
+    const tugasMapel = db.tugas.filter(t => t.k === k.id && saring(t)),
+        jawabanSiswa = db.kumpul.filter(x => x.s === s && tugasMapel.some(t => t.id === x.t)),
+        tg = rata(jawabanSiswa.filter(x => x.nilai != null).map(n100)),
+        kuisMapel = new Map(db.kuis.filter(q => q.k === k.id && saring(q)).map(q => [q.id, q])),
+        jawabanKuis = db.kuisJ.filter(j => j.s === s && j.selesai && kuisMapel.has(j.q)),
+        nilaiTersembunyi = jawabanKuis.some(j => !nilaiKuisTerlihat(kuisMapel.get(j.q))),
+        ditahan = !tampilkanNilaiTersembunyi && nilaiTersembunyi,
+        qz = ditahan ? null : rata(jawabanKuis.map(j => j.skor)),
+        akhir = ditahan ? null : tg != null && qz != null ? Math.round(tg * 0.6 + qz * 0.4) : (tg ?? qz),
+        bolong = k.members.includes(s)
+            ? tugasMapel.filter(t => new Date(t.tenggat) < new Date() && !jawabanSiswa.some(x => x.t === t.id)).length
+            : 0;
+    return { tg, qz, akhir, bolong, nilaiTersembunyi, ditahan };
+};
 // KKM kelas (default 75) dan label tuntas/belum untuk nilai skala 0-100
 const kkm = k => +(k && k.kkm) || 75;
 const tuntas = (n, k) =>
