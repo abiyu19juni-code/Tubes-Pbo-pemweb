@@ -69,7 +69,7 @@ Sumber: `pages/rombel.js`, `pages/kelas.js`, `pages/data.js`.
 | K5 | KKM 1–100 (bawaan 75) | — |
 | K6 | Mengubah guru pengampu, rombel, atau periode ditolak jika jadwal mapel akan bentrok dengan jadwal guru atau rombel di periode tujuan. Jika perubahan rombel berhasil, slot yang sudah ada ikut berpindah. | Tolak saat bentrok |
 | K6a | Tahun ajaran, semester, dan rombel mapel yang sudah memiliki pengumpulan tugas, percobaan kuis, riwayat materi, atau presensi tetap tercatat di tempat asal. Kelas atau periode tujuan memakai mapel baru. | Tolak perpindahan |
-| K7 | Materi awal saat membuat mapel: berkas mengikuti aturan berkas (B1), tautan harus `http(s)://` | Tolak |
+| K7 | Materi awal saat membuat mapel: berkas mengikuti aturan berkas (B1), tautan harus `http(s)://` (alamat tanpa skema dilengkapi `https://`) | Tolak |
 | K8 | Hapus mapel: materi, tugas, jawaban & nilai, kuis & percobaannya, presensi, jadwal, postingan forum, notifikasi, dan berkasnya ikut terhapus | Konfirmasi |
 | K9 | Hapus rombel: mapelnya **tetap ada** (beserta nilai) tetapi tidak lagi terhubung; jadwal rombel itu ikut terhapus | Konfirmasi |
 | K10 | Keluarkan / pindahkan siswa antar-mapel: kelas tujuan tidak boleh sudah berisi siswa itu | Tolak / Konfirmasi |
@@ -94,7 +94,7 @@ Sumber: `pages/materi.js`, `pages/tugas.js`, `core/ui.js → lihatM`.
 
 | # | Aturan | Jenis |
 |---|---|---|
-| M1 | Jenis berkas: wajib memilih berkas (aturan B1); jenis tautan: harus `http(s)://` | Tolak |
+| M1 | Jenis berkas: wajib memilih berkas (aturan B1); jenis tautan: harus `http(s)://` (alamat tanpa skema dilengkapi `https://`) | Tolak |
 | M2 | Siswa harus **membuka** materi dulu sebelum bisa menandainya selesai | Tolak |
 | M3 | Materi baru → notifikasi ke semua anggota mapel | — |
 | M4 | Hapus materi: progres belajar siswa untuk materi itu ikut hilang | Konfirmasi |
@@ -134,7 +134,7 @@ Sumber: `pages/kuis.js`, `core/kuis.js`.
 
 | # | Aturan | Jenis |
 |---|---|---|
-| Q1 | Minimal satu soal; setiap soal punya pertanyaan, **empat** pilihan terisi, dan satu kunci | Tolak |
+| Q1 | Minimal satu soal; setiap soal punya pertanyaan, **empat** pilihan terisi dan **saling berbeda** (tanpa membedakan huruf besar-kecil), dan satu kunci | Tolak |
 | Q2 | Waktu ditutup harus setelah waktu dibuka; durasi 1–300 menit | Tolak |
 | Q3 | Kuis hanya bisa dimulai saat **dibuka** (antara waktu buka dan tutup) | Tolak |
 | Q4 | Batas waktu siswa = `min(mulai + durasi, waktu tutup)`; **waktu dihitung di server** | — |
@@ -173,6 +173,7 @@ Sumber: `pages/forum.js`.
 | F3 | Membalas: semua kecuali orang tua; pengumuman sekolah tidak bisa dibalas | 403 |
 | F4 | Hapus postingan: pemilik, guru mapel itu, atau admin; balasan ikut terhapus | Konfirmasi |
 | F5 | Postingan atau balasan baru → notifikasi (pengumuman sekolah ke penerima sasaran; balasan ke pemilik postingan) | — |
+| F6 | Isi postingan, balasan, dan pengumuman disimpan sebagai teks biasa; alamat `http(s)://` di dalamnya ditampilkan sebagai tautan (dibangun sebagai node, bukan HTML) | — |
 
 ## 11. Rapor dan laporan
 
@@ -210,5 +211,8 @@ Sumber: `pages/rapor.js`, `pages/laporan.js`.
 | Siswa alpa | Orang tua (membuka presensi anak itu) |
 | Pengumuman sekolah | Peran sasaran |
 | Balasan pada postingan | Pemilik postingan |
+| Ditugaskan mengampu mata pelajaran (baru atau ganti pengampu) | Guru pengampu baru |
+| Wali kelas diganti | Wali kelas lama |
+| Nilai atau umpan balik: isi pesan menyebut `nilai/nilai_maks` | — |
 
 Notifikasi menyimpan halaman tujuan; halaman yang tidak boleh dibuka peran penerima diganti Beranda.

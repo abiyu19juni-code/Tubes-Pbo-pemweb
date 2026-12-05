@@ -47,12 +47,12 @@ Singkatan peran: **A** admin, **G** guru, **S** siswa, **O** orang tua.
 | Metode | Path | Peran | Lingkup / aturan | Dipakai halaman |
 |---|---|---|---|---|
 | GET | `/api/rombel?tahun=` | A | — | rombel, jadwal, pengguna |
-| POST / PUT | `/api/rombel`, `/api/rombel/{id}` | A | [K1] [K2]; sinkron anggota ke mapel semester aktif [K3] | rombel |
+| POST / PUT | `/api/rombel`, `/api/rombel/{id}` | A | [K1] [K1a] [K2]; sinkron anggota ke mapel semester aktif [K3]; wali lama dikabari | rombel |
 | DELETE | `/api/rombel/{id}` | A | Mapel tetap, jadwal terhapus [K9] | rombel |
-| POST | `/api/rombel/{id}/mapel` | A | Tambah banyak mapel sekaligus [K4] | rombel |
+| POST | `/api/rombel/{id}/mapel` | A | Tambah banyak mapel sekaligus [K4] [K4a] | rombel |
 | GET | `/api/mapel` | A G S | A: semua; G: yang diampu; S: yang diikuti | kelas, materi, tugas, … |
 | GET | `/api/mapel/{id}` | A G S | Ruang kelas; S hanya bila anggota | kelas |
-| POST / PUT | `/api/mapel`, `/api/mapel/{id}` | A | [K5] [K7]; ganti guru dicek bentrok [K6] | kelas |
+| POST / PUT | `/api/mapel`, `/api/mapel/{id}` | A | [K4a] [K5] [K7]; ganti guru dicek bentrok [K6]; guru pengampu baru dikabari | kelas |
 | DELETE | `/api/mapel` (body: daftar id) | A | Hapus satu atau banyak beserta isinya [K8] | kelas |
 | POST / DELETE | `/api/mapel/{id}/anggota/{siswa}` | A | Daftarkan / keluarkan siswa | kelas |
 | POST | `/api/mapel/{id}/anggota/{siswa}/pindah` | A | Ke mapel lain [K10] | kelas |
@@ -153,6 +153,30 @@ Ekspor CSV (rapor, laporan, akun baru, rekap kuis) boleh dibuat di frontend sepe
 | GET | `/api/cadangan` | A | Unduh JSON lengkap; **tanpa** `password_hash` kecuali admin memintanya secara eksplisit | data |
 | POST | `/api/cadangan` | A | Impor JSON: [B5]; dalam satu transaksi, gagal = tidak ada yang berubah | data |
 | DELETE | `/api/data` | A | Kosongkan semua kecuali akun admin [B6] | data |
+
+## Bentuk data JSON (kontrak frontend ↔ API)
+
+Respons API memakai **nama field frontend** (bentuk yang sama dengan isi `localStorage` dan berkas cadangan), agar lapisan data frontend (`assets/js/core/penyimpanan.js`) cukup mengganti sumber data tanpa menerjemahkan nama. Pemetaan ke kolom database dilakukan di Laravel (API Resource untuk keluaran, Form Request untuk masukan). Daftar di dalam objek dirakit dari tabel relasi.
+
+| Koleksi frontend | Tabel | Pemetaan field → kolom (yang namanya berbeda) |
+|---|---|---|
+| `set` | `pengaturan` | `tahun` → `tahun_ajaran`, `sem` → `semester` |
+| `users` | `pengguna`, `orang_tua_anak` | `u` → `username`, `p` → (tidak pernah dikirim; `password_hash`), `n` → `nama`, `r` → `peran`, `nis` → `nis_nip`, `jk` → `jenis_kelamin`, `tmp` → `tempat_lahir`, `tgl` → `tanggal_lahir`, `hub` → `hubungan`, `minta` → `minta_reset_at`, `anak[]` → `orang_tua_anak.siswa_id` |
+| `rombel` | `rombel`, `rombel_anggota` | `wali` → `wali_id`, `tahun` → `tahun_ajaran`, `members[]` → `rombel_anggota.siswa_id` |
+| `classes` | `mapel`, `mapel_anggota` | `nama` → `nama_kelas`, `guru` → `guru_id`, `rombel` → `rombel_id`, `tahun` → `tahun_ajaran`, `sem` → `semester`, `members[]` → `mapel_anggota.siswa_id` |
+| `jadwal` | `jadwal` | `k` → `mapel_id`, `r` → `rombel_id` |
+| `materi` | `materi`, `materi_progres` | `k` → `mapel_id`, `src` → `tautan` atau `berkas_nama`, `lihat[]` / `done[]` → `materi_progres.dilihat_at` / `selesai_at` |
+| `tugas` | `tugas` | `k` → `mapel_id`, `desk` → `deskripsi`, `max` → `nilai_maks`, `file` → `lampiran_nama` |
+| `kumpul` | `jawaban`, `komentar_jawaban` | `t` → `tugas_id`, `s` → `siswa_id`, `link` → `tautan`, `file` → `berkas_nama`, `fileId` → `berkas_path`, `waktu` → `dikumpulkan_at`, `st` → `status`, `fb` → `umpan_balik`, `kom[] {dari, isi, t}` → `komentar_jawaban (penulis_id, isi, dibuat_at)` |
+| `kuis` | `kuis`, `kuis_soal` | `k` → `mapel_id`, `buka` / `tutup` → `dibuka` / `ditutup`, `durasi` → `durasi_menit`, `tampilkanNilai` → `tampilkan_nilai`, `izinkanTinjauan` → `izinkan_tinjauan`, `soal[] {q, o[4], a}` → `kuis_soal (pertanyaan, opsi_a…opsi_d, kunci)`; **`a` (kunci) tidak dikirim ke siswa sebelum tinjauan dibuka [Q10]** |
+| `kuisJ` | `kuis_percobaan`, `kuis_jawaban` | `q` → `kuis_id`, `s` → `siswa_id`, `mulai` / `selesai` → `mulai_at` / `selesai_at`, `urut[]` → `urutan_tampil`, `jawab[]` → `kuis_jawaban.pilihan` |
+| `presensi` | `presensi_pertemuan`, `presensi_siswa` | `k` → `mapel_id`, `slot` → `jadwal_id`, `tgl` → `tanggal`, `data{siswa: status}` / `ket{siswa: teks}` → `presensi_siswa (status, keterangan)` |
+| `forum` | `forum_post`, `forum_balasan` | `k` → `mapel_id`, `dari` → `penulis_id`, `t` → `dibuat_at`, `balas[] {dari, isi, t}` → `forum_balasan` |
+| `pengumuman` | `pengumuman_sekolah` | `dari` → `penulis_id`, `t` → `dibuat_at` |
+| `notif` | `notifikasi` | `to` → `penerima_id`, `ke` → `tujuan`, `k` → `mapel_id`, `anak` → `anak_id`, `baca` → `dibaca`, `t` → `dibuat_at` |
+| `catatan` | `catatan_wali` | `s` → `siswa_id`, `tahun` → `tahun_ajaran`, `sem` → `semester` |
+
+Field yang hanya ada di database (`versi`, `password_hash`, `*_path`) tidak dikirim, kecuali `versi` yang ikut dikirim balik saat mengubah data [B4].
 
 ## Urutan pengerjaan yang disarankan
 
