@@ -10,20 +10,26 @@ Kode aturan seperti `[T3]` merujuk ke [aturan-bisnis.md](aturan-bisnis.md).
 |---|---|
 | Peran | Kolom **Peran** = siapa yang boleh memanggil. Peran lain → `403`. Belum masuk → `401`. |
 | Lingkup data | Kolom **Lingkup** = data apa yang boleh disentuh. Di luar lingkup → `403` (jangan `404`, kecuali Anda sengaja menyembunyikan keberadaan data). |
-| Validasi | Isian salah → `422` dengan `{ "galat": "pesan", "kolom": "nama_kolom" }`; frontend menyorot kolom itu (`sorotKolom`). |
-| Data usang | Permintaan ubah mengirim `versi`. Versi berubah sejak dibaca → `409` [B4]; frontend memuat ulang data. |
+| Validasi | Isian salah → `422` dengan `{ "galat": "pesan", "kolom": "nama_kolom" }`. Form API mempertahankan isian dan menyorot kolom itu (`sorotKolom`). |
+| Data usang | Ubah atau hapus data berversi mengirim `versi` terakhir dari server. Versi berbeda → `409` [B4]; frontend mengambil data terbaru. |
 | Semester | `GET` untuk guru/siswa/orang tua otomatis hanya semester aktif [A2]; admin bisa `?tahun=&semester=`. |
 | Waktu | Semua waktu ISO 8601. **Waktu "sekarang" selalu dari server** (tenggat, kuis, presensi). |
-| CSRF | Endpoint yang mengubah data mewajibkan header `X-CSRF-Token` (didapat dari `/api/sesi`). |
+| CSRF | Ambil token lewat `GET /api/sesi` sebelum permintaan perubahan pertama. Kirim header `X-CSRF-Token`, termasuk saat login. Gunakan token baru setelah sesi diregenerasi. |
 
 Singkatan peran: **A** admin, **G** guru, **S** siswa, **O** orang tua.
+
+### Konfirmasi simpan dan berkas
+
+Setiap aksi UI memanggil endpoint yang sesuai dengan aksinya. Laravel memeriksa peran dan lingkup, memvalidasi input, dan menyimpan perubahan beserta efek terkait seperti notifikasi dalam satu transaksi. Balas `201` untuk pembuatan atau `200` untuk pembaruan dengan data hasil simpan dan `versi` baru setelah transaksi berhasil. Balas `204` setelah penghapusan yang berhasil. Frontend menunggu respons sukses sebelum menampilkan konfirmasi atau menutup formulir. Jika koneksi terputus sebelum respons diterima, muat ulang data untuk memeriksa hasil penyimpanan sebelum membantu pengguna mengulang.
+
+Untuk mengganti lampiran, simpan berkas baru dengan kunci terpisah. Setelah validasi dan pemeriksaan versi, perbarui referensi dalam transaksi database. Hapus berkas baru bila transaksi gagal. Bersihkan berkas sebelumnya setelah transaksi berhasil. Pada prototipe, `save()` sudah menunggu adaptor dan menghitung perubahan dari salinan tetap. Saat integrasi, `hitungPerubahan()` dapat membantu pembaruan cache lokal. Sumber perubahan yang berwenang tetap endpoint per aksi.
 
 ## 1. Sesi dan profil
 
 | Metode | Path | Peran | Lingkup / aturan | Dipakai halaman |
 |---|---|---|---|---|
 | POST | `/api/sesi` | publik | Masuk; pesan gagal selalu sama [U7]; catat login pertama/terakhir | index |
-| GET | `/api/sesi` | semua | Pengguna aktif + token CSRF + semester aktif | semua |
+| GET | `/api/sesi` | publik | Token CSRF; `pengguna: null` sebelum masuk. Setelah masuk, sertakan profil dan semester aktif sesuai lingkup. | semua |
 | DELETE | `/api/sesi` | semua | Keluar | semua |
 | POST | `/api/lupa-password` | publik | Selalu balas sama [U8]; bukan untuk admin | index |
 | GET | `/api/profil` | semua | Data diri sendiri | profil |
@@ -123,6 +129,10 @@ Kuis yang habis waktunya ditutup otomatis [Q6]: saat diakses berikutnya (`/mulai
 | DELETE | `/api/presensi/{id}` | G | Pengampu | presensi |
 | GET | `/api/presensi/siswa/{id}` | S O | S: dirinya; O: anaknya; per mapel + detail pertemuan [P7] | presensi, dashboard |
 
+Permintaan `PUT /api/presensi` mengirim `k` (mapel), `tgl`, `data`, `ket`, dan `topik` bila diisi. Kirim `jadwal` (ID jadwal aktif) untuk mengisi sesi dari agenda, atau `pertemuan` (ID sesi yang tersimpan) saat mengoreksi sesi dari riwayat. Perubahan pada sesi yang sudah ada menyertakan `versi` terakhir. Jika versi belum ada untuk sesi yang ternyata telah tercatat, kembalikan data terbaru dengan `409` agar guru dapat meninjau dan mengoreksinya.
+
+Saat menyimpan presensi, kunci baris mapel dalam transaksi agar dua permintaan untuk mapel yang sama menyelesaikan pencarian sesi secara berurutan. Untuk sesi yang masih punya jadwal, cari dari mapel, tanggal, dan ID jadwal. Jika jadwal dibuat ulang, cari arsip pada mapel dan tanggal yang sama dengan jam mulai dan selesai yang sama, `slot_asal` terisi, dan `jadwal_id` sudah kosong. Kaitkan kembali jadwal baru bila tepat satu arsip cocok, dengan mempertahankan ID pertemuan, slot asal, serta jam asli. Jika beberapa arsip cocok, balas `409` dengan kode `sesi_ambigu` dan ID sesi yang dapat dipilih guru. Jika jadwal sudah tidak ada, hanya pertemuan yang telah dicatat dapat diubah lewat ID pertemuan. Saat mengubah catatan lama, gunakan daftar siswa di pertemuan itu.
+
 ## 10. Forum, pengumuman, notifikasi
 
 | Metode | Path | Peran | Lingkup / aturan | Dipakai halaman |
@@ -156,7 +166,7 @@ Ekspor CSV (rapor, laporan, akun baru, rekap kuis) boleh dibuat di frontend sepe
 
 ## Bentuk data JSON (kontrak frontend ↔ API)
 
-Respons API memakai **nama field frontend** (bentuk yang sama dengan isi `localStorage` dan berkas cadangan), agar lapisan data frontend (`assets/js/core/penyimpanan.js`) cukup mengganti sumber data tanpa menerjemahkan nama. Pemetaan ke kolom database dilakukan di Laravel (API Resource untuk keluaran, Form Request untuk masukan). Daftar di dalam objek dirakit dari tabel relasi.
+Respons API mempertahankan **nama field frontend** untuk data yang boleh dilihat pengguna. Pemetaan ke kolom database dilakukan di Laravel (API Resource untuk keluaran, Form Request untuk masukan). Frontend memuat sesi dan data halaman secara asinkron sebelum merender. Login memakai sesi Laravel, lalu setiap halaman mengambil data yang diperlukan sesuai hak akses.
 
 | Koleksi frontend | Tabel | Pemetaan field → kolom (yang namanya berbeda) |
 |---|---|---|
@@ -170,10 +180,10 @@ Respons API memakai **nama field frontend** (bentuk yang sama dengan isi `localS
 | `kumpul` | `jawaban`, `komentar_jawaban` | `t` → `tugas_id`, `s` → `siswa_id`, `link` → `tautan`, `file` → `berkas_nama`, `fileId` → `berkas_path`, `waktu` → `dikumpulkan_at`, `st` → `status`, `fb` → `umpan_balik`, `kom[] {dari, isi, t}` → `komentar_jawaban (penulis_id, isi, dibuat_at)` |
 | `kuis` | `kuis`, `kuis_soal` | `k` → `mapel_id`, `buka` / `tutup` → `dibuka` / `ditutup`, `durasi` → `durasi_menit`, `tampilkanNilai` → `tampilkan_nilai`, `izinkanTinjauan` → `izinkan_tinjauan`, `soal[] {q, o[4], a}` → `kuis_soal (pertanyaan, opsi_a…opsi_d, kunci)`; **`a` (kunci) tidak dikirim ke siswa sebelum tinjauan dibuka [Q10]** |
 | `kuisJ` | `kuis_percobaan`, `kuis_jawaban` | `q` → `kuis_id`, `s` → `siswa_id`, `mulai` / `selesai` → `mulai_at` / `selesai_at`, `urut[]` → `urutan_tampil`, `jawab[]` → `kuis_jawaban.pilihan` |
-| `presensi` | `presensi_pertemuan`, `presensi_siswa` | `k` → `mapel_id`, `slot` → `jadwal_id` (NULL setelah jadwal dihapus), `jam{mulai, selesai}` → `jam_mulai`, `jam_selesai` (sesi [P3] = mapel + tanggal + jam_mulai), `tgl` → `tanggal`, `data{siswa: status}` / `ket{siswa: teks}` → `presensi_siswa (status, keterangan)` |
+| `presensi` | `presensi_pertemuan`, `presensi_siswa` | `k` → `mapel_id`, `slot` → `slot_asal` (identitas arsip), `jadwal_id` adalah rujukan yang masih aktif, `jam{mulai, selesai}` → `jam_mulai`, `jam_selesai`, `tgl` → `tanggal`, `data{siswa: status}` / `ket{siswa: teks}` → `presensi_siswa (status, keterangan)` |
 | `forum` | `forum_post`, `forum_balasan` | `k` → `mapel_id`, `dari` → `penulis_id`, `t` → `dibuat_at`, `balas[] {dari, isi, t}` → `forum_balasan` |
 | `pengumuman` | `pengumuman_sekolah` | `dari` → `penulis_id`, `t` → `dibuat_at` |
-| `notif` | `notifikasi` | `to` → `penerima_id`, `ke` → `tujuan`, `k` → `mapel_id`, `anak` → `anak_id`, `baca` → `dibaca`, `t` → `dibuat_at` |
+| `notif` | `notifikasi` | `to` → `penerima_id`, `ke` → `tujuan`, `k` → `mapel_id`, `anak` → `anak_id`, `pertemuan` → `pertemuan_id`, `baca` → `dibaca`, `t` → `dibuat_at` |
 | `catatan` | `catatan_wali` | `s` → `siswa_id`, `tahun` → `tahun_ajaran`, `sem` → `semester` |
 
 Field yang hanya ada di database (`versi`, `password_hash`, `*_path`) tidak dikirim, kecuali `versi` yang ikut dikirim balik saat mengubah data [B4].
@@ -187,4 +197,4 @@ Field yang hanya ada di database (`versi`, `password_hash`, `*_path`) tidak diki
 5. `kuis` (paling rumit: waktu server, kunci jawaban tidak boleh bocor).
 6. `forum`, `notifikasi`, `beranda`, `rapor`, `laporan`, `cadangan`.
 
-Setelah setiap kelompok selesai, jalankan `npm test` (frontend) dan uji keamanan API dengan skill Strix `api-security-testing`.
+Setelah setiap kelompok selesai, jalankan `npm test` untuk frontend dan tes fitur Laravel untuk hak akses, validasi, konflik versi, serta konsistensi transaksi.

@@ -126,7 +126,7 @@ const kerjakanKuis = async (qid, segar) => {
                 skor: null
             })
         );
-        save();
+        if (!(await save())) return;
     }
     const k = kelasQ(q),
         n = q.soal.length,
@@ -173,9 +173,9 @@ const kerjakanKuis = async (qid, segar) => {
     L.w.append(f);
     const hit = () => (prog.textContent = `${j.jawab.filter(x => x != null).length} dari ${n} soal terjawab`);
     hit();
-    f.onchange = e => {
+    f.onchange = async e => {
         j.jawab[+e.target.name.slice(1)] = +e.target.value;
-        save();
+        if (!(await save())) return;
         hit();
     };
     onbeforeunload = () => true; // menutup tab saat mengerjakan perlu konfirmasi browser
@@ -200,7 +200,7 @@ const kerjakanKuis = async (qid, segar) => {
         }
         if (j.selesai) return;
         akhiri(q, j);
-        save();
+        if (!(await save())) return;
         tutup();
         const pesan = otomatis ? 'Waktu habis, jawaban terkumpul otomatis.' : 'Jawaban terkumpul.';
         flash(pesan + (nilaiKuisTerlihat(q) ? ` Skor Anda: ${j.skor}` : ''), 1);

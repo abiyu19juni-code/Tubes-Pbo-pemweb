@@ -154,7 +154,6 @@ classDiagram
     direction TB
     class Repository {
         <<abstract>>
-        #PDO db
         #string tabel
         +cari(string id) object
         +hapus(string id) void
@@ -195,7 +194,7 @@ classDiagram
 - **Pewarisan:** `cari()`, `hapus()`, dan `simpanDenganVersi()` ditulis sekali di `Repository` dan dipakai semua turunannya.
 - **Abstraksi + polimorfisme:** `keObjek()` abstrak; tiap repository mengubah baris tabel menjadi objeknya sendiri. `PenggunaRepository::keObjek()` memilih `Admin`/`Guru`/`Siswa`/`OrangTua` lewat `PabrikPengguna`.
 - **`simpanDenganVersi()`** menjalankan `UPDATE … WHERE id = ? AND versi = ?`; bila 0 baris berubah, melempar `KonflikVersi` [B4].
-- Semua query memakai **prepared statement PDO** (anti SQL injection).
+- Repository memakai Eloquent atau Query Builder Laravel. Operasi pembaruan versi tetap berada dalam transaksi yang sama dengan perubahan terkait dan notifikasinya.
 
 ## 4. Berkas dan layanan pendukung
 
@@ -235,7 +234,7 @@ classDiagram
 
 - **Polimorfisme lewat interface:** controller hanya mengenal `PenyimpananBerkas`. Hari ini dipakai `PenyimpananLokal` (folder di server); nanti bisa diganti penyimpanan cloud tanpa mengubah controller.
 - `ValidatorBerkas` menjalankan [B1] (ekstensi, ukuran ≤ 10 MB, dan jenis isi berkas) dan [U10] untuk foto profil.
-- `Sesi` memakai cookie sesi PHP `HttpOnly` dan `password_verify()`; pesan gagal selalu sama [U7].
+- `Sesi` memakai guard sesi dan hashing Laravel. Regenerasi sesi saat login, akhiri sesi saat logout, dan gunakan pesan gagal yang sama untuk username atau password yang keliru [U7]. Policy Laravel menghubungkan pemeriksaan akses endpoint ke metode domain yang sesuai.
 
 ## 5. Alur satu permintaan
 
