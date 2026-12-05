@@ -59,8 +59,19 @@ INSERT INTO uji_skema_presensi (kasus, lulus)
 SELECT 'Hapus pertemuan mengosongkan rujukan notifikasi', pertemuan_id IS NULL
 FROM notifikasi WHERE id = 'uji_notif';
 
+-- sesi dari jadwal yang dikirim tanpa slot_asal: slot asal diisi dari jadwal, jadi sesi lain di hari itu tetap diterima
+INSERT INTO jadwal (id, rombel_id, mapel_id, hari, mulai, selesai) VALUES
+    ('uji_slot_c', 'uji_presensi_r', 'uji_presensi_m', 2, '07:00', '08:00');
+INSERT INTO presensi_pertemuan (id, mapel_id, jadwal_id, tanggal, jam_mulai, jam_selesai) VALUES
+    ('uji_tanpa_slot_1', 'uji_presensi_m', 'uji_slot_b', '2026-11-03', '08:00', '09:00'),
+    ('uji_tanpa_slot_2', 'uji_presensi_m', 'uji_slot_c', '2026-11-03', '07:00', '08:00');
 INSERT INTO uji_skema_presensi (kasus, lulus)
-SELECT 'Ketujuh skenario menghasilkan hasil yang diperiksa', COUNT(*) = 7 FROM uji_skema_presensi;
+SELECT 'Sesi dari jadwal tanpa slot asal mencatat jadwalnya sebagai slot asal',
+       SUM(slot_asal = jadwal_id AND kunci_slot = jadwal_id) = 2
+FROM presensi_pertemuan WHERE id IN ('uji_tanpa_slot_1', 'uji_tanpa_slot_2');
+
+INSERT INTO uji_skema_presensi (kasus, lulus)
+SELECT 'Kedelapan skenario menghasilkan hasil yang diperiksa', COUNT(*) = 8 FROM uji_skema_presensi;
 
 SELECT kasus, lulus FROM uji_skema_presensi;
 ROLLBACK;
