@@ -1,7 +1,6 @@
-/* Data: konfigurasi, data awal, penyimpanan (localStorage untuk data, IndexedDB untuk berkas), dan fungsi bantu umum */
+/* Data: konfigurasi, data awal, dan fungsi bantu umum. Tempat penyimpanan diatur di core/penyimpanan.js */
 document.documentElement.dataset.th = localStorage.getItem('th') || '';
-const K = 'lms_db_v2',
-    PAGE = document.body.dataset.page;
+const PAGE = document.body.dataset.page;
 // Halaman disembunyikan (class "memuat") sampai main.js selesai; bila ada skrip yang gagal, halaman tetap ditampilkan apa adanya
 addEventListener('error', () => document.body.classList.remove('memuat'));
 localStorage.removeItem('lms_db_v1'); // data dummy versi lama
@@ -44,13 +43,6 @@ const masalahBerkas = f =>
         : f.size > 10 * 1048576
           ? `Berkas “${f.name}” melebihi 10 MB. Pilih berkas yang lebih kecil.`
           : '';
-const bukaPenyimpananBerkas = () =>
-    new Promise((r, j) => {
-        const q = indexedDB.open('lms_files', 1);
-        q.onupgradeneeded = () => q.result.createObjectStore('f');
-        q.onsuccess = () => r(q.result);
-        q.onerror = j;
-    });
 // Cadangan lengkap disiapkan di ruang baru sebelum data utama menunjuk ke berkasnya.
 const kunciBerkas = (id, ruang) => (ruang ? ruang + '|' + id : id);
 const fput = (k, v, ruang = db.ruangBerkas) =>
@@ -106,7 +98,7 @@ const openF = async (id, name) => {
 };
 const $ = (s, e = document) => e.querySelector(s),
     $$ = (s, e = document) => [...e.querySelectorAll(s)];
-let dbTersimpan = localStorage.getItem(K); // isi penyimpanan saat tab ini terakhir membaca/menulis, untuk mendeteksi perubahan dari tab lain
+let dbTersimpan = Penyimpanan.baca(); // isi penyimpanan saat tab ini terakhir membaca/menulis, untuk mendeteksi perubahan dari tab lain
 const db = JSON.parse(dbTersimpan || 'null') || empty();
 {
     const E = empty();
@@ -120,7 +112,7 @@ const skorKuis = (kuis, jawaban) => Math.round((benarQ(kuis, jawaban) / kuis.soa
 // Tiap tab memegang salinan data sendiri. Bila tab lain sudah menyimpan perubahan, salinan ini basi: menyimpannya akan
 // menghapus perubahan tab lain (mis. nilai dari guru). Jadi penyimpanan dibatalkan, halaman dimuat ulang dengan data terbaru.
 // shortcut: seluruh data ditolak, bukan digabung per baris; backend nanti wajib memeriksa versi data di server
-const dataTerbaru = () => localStorage.getItem(K) === dbTersimpan;
+const dataTerbaru = () => Penyimpanan.baca() === dbTersimpan;
 const pastikanTerbaru = () => {
     if (dataTerbaru()) return;
     sessionStorage.setItem(
@@ -132,8 +124,9 @@ const pastikanTerbaru = () => {
 };
 const save = () => {
     pastikanTerbaru();
-    const baru = JSON.stringify(db);
-    localStorage.setItem(K, baru);
+    const baru = JSON.stringify(db),
+        lama = dbTersimpan;
+    Penyimpanan.tulis(baru, () => hitungPerubahan(JSON.parse(lama || '{}'), db));
     dbTersimpan = baru;
 };
 const me = () => {

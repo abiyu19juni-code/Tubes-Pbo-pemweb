@@ -80,6 +80,9 @@ test('modal meminta konfirmasi bila satu-satunya perubahan adalah berkas yang di
 });
 
 test('Ganti foto dapat dibuka dengan Tab dan Enter', async ({ page }) => {
+    // dipasang sebelum halaman dibuka: penangkapan dialog berkas diaktifkan Playwright secara asinkron,
+    // jadi kalau baru dipasang tepat sebelum Enter, dialog asli bisa terbuka lebih dulu dan event tidak pernah datang
+    const pemilih = page.waitForEvent('filechooser');
     await masuk(page);
     await page.goto('/profil.html');
     // fokus baru dipindah setelah halaman selesai disiapkan, kalau tidak Tab bisa mendarat di elemen lain saat beban tinggi
@@ -87,7 +90,6 @@ test('Ganti foto dapat dibuka dengan Tab dan Enter', async ({ page }) => {
     await page.locator('#isi').focus();
     await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: 'Ganti foto', exact: true })).toBeFocused();
-    const pemilih = page.waitForEvent('filechooser');
     await page.keyboard.press('Enter');
     const chooser = await pemilih;
     await chooser.setFiles({

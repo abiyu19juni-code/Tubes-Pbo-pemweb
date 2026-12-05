@@ -35,7 +35,7 @@ if (PAGE === 'login') {
 const cekSesiTab = () => {
     if (PAGE === 'login') return;
     const akun = me(),
-        terkini = JSON.parse(localStorage.getItem(K) || 'null') || empty(),
+        terkini = JSON.parse(Penyimpanan.baca() || 'null') || empty(),
         profil = akun && terkini.users.find(x => x.id === akun.id);
     if (!profil) {
         hapusSesiLama();
@@ -45,7 +45,7 @@ const cekSesiTab = () => {
     }
 };
 addEventListener('storage', e => {
-    if (e.storageArea === localStorage && (e.key === K || e.key === null)) cekSesiTab();
+    if (Penyimpanan.diubahTabLain(e)) cekSesiTab();
 });
 // Tombol Back setelah logout tidak boleh menampilkan halaman dari cache.
 addEventListener('pageshow', e => {
