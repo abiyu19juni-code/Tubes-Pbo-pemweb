@@ -56,7 +56,7 @@ test('kalender menerapkan tanggal dan jam hanya saat dikonfirmasi', async ({ pag
     await masuk(page, 'guru', 'guru123');
     await page.goto('/tugas.html');
     await page.locator('[data-buka="f"]').click();
-    const tenggat = page.getByLabel('Tenggat', { exact: true }),
+    const tenggat = page.getByLabel(/^Tenggat \*?$/), // label diberi tanda wajib *
         buka = page.getByRole('button', { name: 'Buka kalender Tenggat', exact: true }),
         kalender = page.getByRole('dialog', { name: 'Pilih Tenggat' });
     await tenggat.evaluate(kolom => (kolom.value = '2027-01-05T10:00'));

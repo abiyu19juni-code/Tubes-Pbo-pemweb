@@ -112,7 +112,7 @@
                         <input type="hidden" id="id">
                         <label class="fl"><span>Judul tugas <i aria-hidden="true">*</i></span><input id="j" required></label>
                         <label class="fl"><span>Deskripsi <i aria-hidden="true">*</i></span><textarea id="ds" required></textarea></label>
-                        <div class="tanggal-kolom fl"><label for="tg">Tenggat</label><div class="tanggal-input"><input type="datetime-local" id="tg" data-kalender required></div></div>
+                        <div class="tanggal-kolom fl"><label for="tg">Tenggat <i aria-hidden="true">*</i></label><div class="tanggal-input"><input type="datetime-local" id="tg" data-kalender required></div></div>
                         <label>Nilai maks <input type="number" id="mx" value="100" min="1" max="100" style="width:80px"></label>
                         <label class="dz" id="tz">
                             <input type="file" id="tf" class="sr" aria-label="Pilih lampiran tugas" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png">
@@ -153,7 +153,7 @@
                             <small style="display:block">pdf, doc, docx, ppt, pptx, xls, xlsx, jpg, png; maks 10 MB</small><span></span>
                         </label>
                         <label class="fl"><span>Jawaban tertulis</span><textarea id="jt" maxlength="5000" placeholder="Tulis jawaban di sini (opsional)"></textarea></label>
-                        <label class="fl"><span>Tautan</span><input id="jl" type="url" placeholder="https://... (opsional)"></label>
+                        <label class="fl"><span>Tautan</span><input id="jl" inputmode="url" placeholder="https://... (opsional)"></label>
                         <div><button type="submit">Kumpulkan jawaban</button> <button type="button" class="s" id="ufx">Batal</button></div>
                     </form>
                 </div>

@@ -12,8 +12,10 @@ const beriNilai = (x, t, v, fb) => {
     x.fb = fb;
     x.st = 'sudah dinilai';
     if (baru) {
-        notify(x.s, `Nilai tugas "${t.judul}": ${x.nilai}`, 'riwayat');
-        ortuDari(x.s).forEach(o => notify(o.id, `${nm(x.s)} mendapat nilai ${x.nilai} untuk "${t.judul}"`, 'riwayat'));
+        // nilai maksimal ikut disebut: 45 dari 50 berbeda jauh dengan 45 dari 100
+        const skor = `${x.nilai}/${t.max || 100}`;
+        notify(x.s, `Nilai tugas "${t.judul}": ${skor}`, 'riwayat');
+        ortuDari(x.s).forEach(o => notify(o.id, `${nm(x.s)} mendapat nilai ${skor} untuk "${t.judul}"`, 'riwayat'));
     } else if (fbBaru) notify(x.s, `Umpan balik baru untuk tugas "${t.judul}"`, 'riwayat');
     return { nilai: baru, fb: !baru && fbBaru }; // fb hanya bila nilainya tetap: notifikasi nilai sudah mencakup umpan balik
 };
@@ -107,7 +109,10 @@ P.penilaian = () => {
             fb.value = draf.fb;
         }
         nilai.oninput = () => {
-            if (nilai.value !== '') nilai.value = Math.min(t.max, Math.max(0, Math.trunc(+nilai.value) || 0));
+            // tidak dipotong diam-diam (450 menjadi 50 menyembunyikan salah ketik); kolomnya disorot
+            if (nilai.value !== '' && !nilaiSah(nilai.value, t))
+                sorotKolom(nilai, `Nilai harus bilangan bulat 0 sampai ${t.max}.`);
+            else bersihkanSorot(nilai);
             catatDraf(x);
         };
         fb.oninput = () => catatDraf(x);

@@ -190,7 +190,9 @@ P.presensi = () => {
 
 const presensiGuru = u => {
     const mapel = new Map(mapelSaya().map(k => [k.id, k])),
-        jadwal = jadwalKu().sort((a, b) => a.hari - b.hari || a.mulai.localeCompare(b.mulai)),
+        hariIni = new Date().getDay(),
+        dariHariIni = h => (h - hariIni + 7) % 7, // jadwal hari ini paling atas, lalu hari-hari berikutnya
+        jadwal = jadwalKu().sort((a, b) => dariHariIni(a.hari) - dariHariIni(b.hari) || a.mulai.localeCompare(b.mulai)),
         mapelTerjadwal = new Set(jadwal.map(j => j.k)),
         mapelDenganRiwayat = new Set(db.presensi.map(p => p.k)),
         agenda = jadwal.map(j => ({ kode: 'slot:' + j.id, k: mapel.get(j.k), slot: j })),
@@ -210,7 +212,7 @@ const presensiGuru = u => {
         buka: String(a === pilihan),
         mapel: a.k.mapel,
         nama: a.k.nama,
-        hari: a.slot ? HARI[a.slot.hari] : '',
+        hari: a.slot ? HARI[a.slot.hari] + (a.slot.hari === hariIni ? ' (hari ini)' : '') : '',
         jam: a.slot ? jamJadwal(a.slot) : 'Lihat riwayat'
     });
     const tombolAgenda = () => $$('[data-pilih]', $('#c'));
