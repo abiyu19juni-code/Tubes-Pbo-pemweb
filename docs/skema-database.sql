@@ -164,7 +164,7 @@ CREATE TABLE materi (
     berkas_nama     VARCHAR(255) NULL,                           -- nama asli untuk ditampilkan
     berkas_path     VARCHAR(255) NULL,                           -- [B1] lokasi di penyimpanan server
     dibuat_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT materi_isi CHECK ((jenis = 'tautan' AND tautan IS NOT NULL) OR (jenis = 'berkas' AND berkas_path IS NOT NULL)),
+    CONSTRAINT materi_isi CHECK ((jenis = 'tautan' AND tautan IS NOT NULL) OR (jenis = 'berkas' AND berkas_nama IS NOT NULL)),  -- nama, bukan path: impor boleh mencatat berkas yang hilang
     FOREIGN KEY (mapel_id) REFERENCES mapel(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
@@ -211,7 +211,7 @@ CREATE TABLE jawaban (
     umpan_balik     TEXT         NULL,
     versi           INT          NOT NULL DEFAULT 0,             -- [B4] mencegah nilai tertimpa dari tab lama
     UNIQUE KEY satu_jawaban_per_siswa (tugas_id, siswa_id),
-    CONSTRAINT jawaban_ada_isi CHECK (teks IS NOT NULL OR tautan IS NOT NULL OR berkas_path IS NOT NULL),   -- [T5]
+    CONSTRAINT jawaban_ada_isi CHECK (teks IS NOT NULL OR tautan IS NOT NULL OR berkas_nama IS NOT NULL),   -- [T5] nama, bukan path (lihat materi_isi)
     FOREIGN KEY (tugas_id) REFERENCES tugas(id)    ON DELETE CASCADE,  -- [T10]
     FOREIGN KEY (siswa_id) REFERENCES pengguna(id) ON DELETE CASCADE   -- [U13]
 ) ENGINE=InnoDB;
