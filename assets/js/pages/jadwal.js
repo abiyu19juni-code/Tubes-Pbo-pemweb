@@ -95,6 +95,12 @@ P.jadwal = () => {
         b =>
             (b.onclick = async () => {
                 if (!(await tanya('Hapus jam pelajaran ini dari jadwal?'))) return;
+                if (PAKAI_API) {
+                    const hasil = await api('DELETE', 'jadwal/' + b.dataset.d);
+                    return hasil.ok || hasil.status === 404
+                        ? segarkanHalaman(hasil.ok ? 'Jam pelajaran dihapus.' : hasil.galat, hasil.ok)
+                        : flash(hasil.galat);
+                }
                 pastikanTerbaru();
                 tetapkanJadwalPresensi();
                 db.jadwal = db.jadwal.filter(x => x.id !== b.dataset.d);
@@ -117,6 +123,17 @@ P.jadwal = () => {
                     ? `Bentrok dengan ${mapel.mapel} (${slot.mulai}–${slot.selesai}) di kelas ini.`
                     : `${nm(mapel.guru)} sudah mengajar ${mapel.mapel} di ${mapel.nama} pada jam itu.`
             );
+        }
+        if (PAKAI_API) {
+            const tombol = $('button:not([type="button"])', f);
+            if (tombol.disabled) return;
+            tombol.disabled = true;
+            const hasil = await api(id ? 'PUT' : 'POST', 'jadwal' + (id ? '/' + id : ''), o);
+            tombol.disabled = false;
+            if (hasil.ok) return segarkanHalaman('Jadwal disimpan.');
+            return hasil.status === 404
+                ? segarkanHalaman(hasil.galat, 0)
+                : tampilkanGalat(hasil, { k: '#kk', hari: '#hr', mulai: '#jm', selesai: '#sl' });
         }
         pastikanTerbaru();
         tetapkanJadwalPresensi();

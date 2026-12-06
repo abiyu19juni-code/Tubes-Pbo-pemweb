@@ -185,6 +185,24 @@ const muatData = {
         const [j] = await ambilSemua(`tugas/${id}/jawaban`);
         db.kumpul = j.jawaban.map(dariJawaban);
     },
+    // Jadwal: admin memakai data dasar (rombel, mapel); peran lain menerima mapel dan nama guru/anak dari endpoint jadwal
+    jadwal: async () => {
+        const [j] = await ambilSemua('jadwal');
+        if (me()?.r === 'admin') await muatDataDasar();
+        else {
+            db.classes = j.mapel;
+            gabungPengguna(j.pengguna);
+        }
+        db.jadwal = j.jadwal;
+    },
+    // Presensi: pertemuan dalam bentuk db.presensi (dengan versi), mapelnya, nama siswa/guru, dan orang tua untuk rekap guru
+    presensi: async () => {
+        const [p, j] = await ambilSemua('presensi', 'jadwal');
+        db.classes = p.mapel;
+        gabungPengguna(p.pengguna);
+        db.presensi = p.presensi;
+        db.jadwal = j.jadwal;
+    },
     riwayat: async () => {
         const [r] = await ambilSemua('riwayat');
         db.classes = r.mapel;

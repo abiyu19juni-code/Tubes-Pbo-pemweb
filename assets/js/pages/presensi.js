@@ -338,15 +338,36 @@ const presensiGuru = u => {
                 tanggal,
                 `Jadwal ini hari ${HARI[slot.hari]}. Pilih tanggal yang jatuh pada hari ${HARI[slot.hari]}.`
             );
-        pastikanTerbaru();
         const isian = new FormData(form);
         const data = {},
-            ket = {};
+            ket = {},
+            ketApi = {}; // mode API: semua siswa dikirim agar keterangan yang dikosongkan ikut terhapus
         $$('[data-ket]', form).forEach(input => {
             const m = input.dataset.ket;
             data[m] = isian.get('p' + m) || 'H';
-            if (input.value.trim()) ket[m] = input.value.trim();
+            ketApi[m] = input.value.trim();
+            if (ketApi[m]) ket[m] = ketApi[m];
         });
+        const c = hitungP([{ data }]),
+            pesan = `Presensi ${tglP(t)} disimpan: hadir ${c.H}, sakit ${c.S}, izin ${c.I}, alpa ${c.A}.`;
+        if (PAKAI_API) {
+            const tombol = $('#simpan-presensi');
+            if (tombol.disabled) return;
+            // sesi tersimpan diubah lewat ID dan versinya; sesi baru dicari server dari jadwal dan tanggal (notifikasi alpa juga di server)
+            const isi = { k: k.id, tgl: t, topik: $('#tp').value.trim(), data, ket: ketApi };
+            if (pertemuanIni) Object.assign(isi, { pertemuan: pertemuanIni.id, versi: pertemuanIni.versi });
+            else isi.jadwal = slot.id;
+            tombol.disabled = true;
+            const hasil = await api('PUT', 'presensi', isi);
+            tombol.disabled = false;
+            if (!hasil.ok)
+                return hasil.status === 409 || hasil.status === 404
+                    ? segarkanHalaman(hasil.galat, 0)
+                    : tampilkanGalat(hasil, { tgl: '#tg', topik: '#tp' });
+            pilihanPresensi.tgl = t;
+            return segarkanHalaman(pesan);
+        }
+        pastikanTerbaru();
         let p = pertemuanIni;
         const lama = p ? { ...p.data } : {};
         if (p) {
@@ -385,11 +406,10 @@ const presensiGuru = u => {
                     )
                 )
             );
-        const c = hitungP([p]);
         pilihanPresensi.tgl = t;
         if (!(await save())) return;
         P.presensi();
-        flash(`Presensi ${tglP(t)} disimpan: hadir ${c.H}, sakit ${c.S}, izin ${c.I}, alpa ${c.A}.`, 1);
+        flash(pesan, 1);
     };
     daftar(
         '#pr',
@@ -421,6 +441,16 @@ const presensiGuru = u => {
             (b.onclick = async () => {
                 if (!(await bolehPindah())) return;
                 if (!(await tanya('Hapus presensi pertemuan ini?'))) return;
+                if (PAKAI_API) {
+                    const versi = L.find(p => p.id === b.dataset.d).versi,
+                        hasil = await api('DELETE', 'presensi/' + b.dataset.d, { versi });
+                    if (!hasil.ok && hasil.status !== 404)
+                        return hasil.status === 409 ? segarkanHalaman(hasil.galat, 0) : flash(hasil.galat);
+                    if (pilihanPresensi.edit === b.dataset.d) delete pilihanPresensi.edit;
+                    if (!slot && L.length === 1) pilihanPresensi = null;
+                    await segarkanHalaman(hasil.ok ? 'Presensi dihapus.' : hasil.galat, hasil.ok);
+                    return (pilihanPresensi ? judul : $('#pj')).focus();
+                }
                 pastikanTerbaru();
                 db.presensi = db.presensi.filter(p => p.id !== b.dataset.d);
                 if (pilihanPresensi.edit === b.dataset.d) delete pilihanPresensi.edit;
