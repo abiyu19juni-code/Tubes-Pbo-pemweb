@@ -285,6 +285,16 @@ const bacaBase64 = blob =>
         pembaca.readAsDataURL(blob);
     });
 const eksporCadangan = async () => {
+    if (PAKAI_API) {
+        const hasil = await api('GET', 'cadangan?berkas=1');
+        if (!hasil.ok) throw new Error(hasil.galat);
+        unduh(
+            'elma-cadangan-' + new Date().toISOString().slice(0, 10) + '.json',
+            JSON.stringify(hasil.data),
+            'application/json'
+        );
+        return flash('Cadangan data dan berkas diunduh.', 1);
+    }
     const sumber = dbTersimpan,
         data = JSON.parse(JSON.stringify(dataCadangan())),
         berkas = [];
@@ -356,6 +366,16 @@ const bersihkanRuang = ruang =>
             k.continue();
         };
     }).catch(() => {});
+// Mode API: server mengganti seluruh data; admin yang akunnya tidak ada lagi di data baru dikeluarkan
+const selesaiGantiData = async (hasil, pesan) => {
+    if (!hasil.ok) return flash(hasil.galat + ' Data sebelumnya tetap tersimpan.');
+    if (hasil.data.keluar) {
+        sessionStorage.clear();
+        sessionStorage.setItem('msg', 'Data sudah diganti. Silakan masuk lagi.');
+        return location.replace('index.html');
+    }
+    await segarkanHalaman(pesan);
+};
 const pulihkanData = async (data, berkas, pesan) => {
     const sebelumnya = db.ruangBerkas,
         ruang = berkas ? uid('cad') : sebelumnya;
@@ -409,18 +429,19 @@ P.data = () => {
         catatan: 'Catatan wali kelas'
     };
     // Jumlah tiap jenis data -> pola #t-jml; isi editor JSON = seluruh data saat ini. Tampilannya ada di data.html
+    const isi = PAKAI_API ? db.cadangan.data : dataCadangan();
     daftar(
         '#jml',
         't-jml',
-        KEYS.filter(k => k !== 'notif').map(k => ({ label: L[k], n: db[k].length }))
+        KEYS.filter(k => k !== 'notif').map(k => ({ label: L[k], n: isi[k].length }))
     );
-    $('#js').value = JSON.stringify(dataCadangan(), null, 2);
+    $('#js').value = JSON.stringify(isi, null, 2);
     // Semester aktif: menentukan kelas yang tampil untuk guru, siswa, dan orang tua; kelas semester lain tetap tersimpan untuk rapor
-    const nAktif = db.classes.filter(aktif).length;
+    const nAktif = isi.classes.filter(aktif).length;
     $('#st').value = db.set.tahun;
     $('#ss').value = db.set.sem;
     $('#sk').textContent =
-        `${nAktif} mata pelajaran di semester aktif, ${db.classes.length - nAktif} di semester lain (arsip).`;
+        `${nAktif} mata pelajaran di semester aktif, ${isi.classes.length - nAktif} di semester lain (arsip).`;
     $('#sf').onsubmit = async e => {
         e.preventDefault();
         const o = { tahun: $('#st').value.trim(), sem: $('#ss').value };
@@ -478,6 +499,7 @@ P.data = () => {
                 ))
             )
                 return;
+            if (PAKAI_API) return selesaiGantiData(await api('DELETE', 'cadangan'), 'Semua data dikosongkan.');
             await pulihkanData(
                 { ...empty(), users: db.users.filter(x => x.r === 'admin') },
                 new Map(),
@@ -500,8 +522,22 @@ P.data = () => {
             return flash('JSON tidak valid. Data sebelumnya tetap tersimpan.');
         }
         const paket = dariBerkas && o?.format === formatCadangan,
-            data = paket ? o.data : o,
-            masalah = validasiCadangan(data);
+            data = paket ? o.data : o;
+        if (PAKAI_API) {
+            // server memeriksa isinya; editor JSON tanpa daftar berkas = lampiran tersimpan dipertahankan
+            if (!data || typeof data !== 'object' || Array.isArray(data)) return flash('Data JSON harus berupa objek.');
+            const hasil = await api(
+                'PUT',
+                'cadangan',
+                paket ? { data, berkas: o.berkas } : dariBerkas ? { data, berkas: [] } : { data }
+            );
+            const r = hasil.data || {};
+            let pesan = 'Data disimpan.';
+            if (paket) pesan += ` ${r.berkas} berkas dipulihkan.`;
+            if (r.lampiranHilang) pesan += ` ${r.lampiranHilang} lampiran tidak tersedia di cadangan.`;
+            return selesaiGantiData(hasil, pesan);
+        }
+        const masalah = validasiCadangan(data);
         if (masalah) return flash(masalah + ' Data sebelumnya tetap tersimpan.');
         let berkas;
         try {

@@ -196,7 +196,10 @@ const muatAnak = async (...lain) => {
 const muatData = {
     pengguna: muatDataDasar,
     rombel: muatDataDasar,
-    data: muatDataDasar,
+    // Kelola Data: seluruh data server dalam bentuk cadangan (tanpa isi berkas) untuk jumlah dan editor JSON
+    data: async () => {
+        [db.cadangan] = await ambilSemua('cadangan');
+    },
     // Admin: kelola mapel. Guru/siswa: kartu dan ruang kelas; ruang kelas guru juga memuat semua jawaban mapel itu.
     kelas: async () => {
         if (me()?.r === 'admin') return muatDataDasar();

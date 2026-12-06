@@ -13,7 +13,7 @@ final class ImporCadanganTugas
 {
     private const BAGIAN = [
         'set' => ['tahun', 'sem'],
-        'users' => ['id', 'u', 'n', 'p', 'r', 'anak'],
+        'users' => ['id', 'u', 'n', 'p', 'ph', 'r', 'anak'],
         'classes' => ['id', 'nama', 'mapel', 'guru', 'members', 'tahun', 'sem', 'kkm'],
         'tugas' => ['id', 'k', 'judul', 'desk', 'tenggat', 'max', 'file'],
         'kumpul' => ['id', 't', 's', 'teks', 'link', 'file', 'waktu', 'dinilaiPada', 'st', 'terlambat', 'nilai', 'fb'],
@@ -51,7 +51,9 @@ final class ImporCadanganTugas
             'users.*.id' => [...$id, 'distinct:ignore_case'],
             'users.*.u' => ['required', 'string', 'max:50', 'distinct:ignore_case', 'regex:/^[^\s]+$/uD'],
             'users.*.n' => ['required', 'string', 'max:100'],
-            'users.*.p' => ['required', 'string', 'min:6', 'max:72'],
+            // ph: hash sandi dari ekspor Kelola Data; p: sandi teks dari cadangan browser lama
+            'users.*.p' => ['required_without:users.*.ph', 'nullable', 'string', 'min:6', 'max:72'],
+            'users.*.ph' => ['nullable', 'string', 'max:255'],
             'users.*.r' => ['required', Rule::in(['admin', 'guru', 'siswa', 'ortu'])],
             'users.*.anak' => ['nullable', 'array', 'list'],
             'users.*.anak.*' => $id,
@@ -105,12 +107,16 @@ final class ImporCadanganTugas
             DB::table('pengaturan')->insert(['id' => 1, 'tahun_ajaran' => $periode['tahun'], 'semester' => $periode['sem']]);
 
             foreach ($akun as $sumber) {
+                $hash = isset($sumber['p']) ? Hash::make($sumber['p']) : $sumber['ph'];
+                if (Hash::info($hash)['algoName'] === 'unknown') {
+                    $this->tolak('users', "Sandi akun {$sumber['u']} dalam cadangan tidak valid.");
+                }
                 DB::table('pengguna')->insert([
                     'id' => $sumber['id'],
                     'username' => strtolower($sumber['u']),
                     'nama' => $sumber['n'],
                     'peran' => $sumber['r'],
-                    'password_hash' => Hash::make($sumber['p']),
+                    'password_hash' => $hash,
                 ]);
             }
             foreach ($akun as $sumber) {

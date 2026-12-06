@@ -15,17 +15,21 @@ final class ImporCadanganLengkap
         private readonly PenyimpananLampiran $penyimpanan,
     ) {}
 
-    public function impor(array $data, array $berkas): array
+    /** $abaikanBerkasAsing: lewati berkas yang tidak lagi dirujuk data (Kelola Data mempertahankan lampiran tersimpan). */
+    public function impor(array $data, array $berkas, bool $abaikanBerkasAsing = false): array
     {
         $this->validasi($data);
         $referensi = BerkasCadangan::referensi($data);
         $path = [];
 
         try {
-            return DB::transaction(function () use ($data, $berkas, $referensi, &$path): array {
+            return DB::transaction(function () use ($data, $berkas, $referensi, $abaikanBerkasAsing, &$path): array {
                 $hasil = $this->dasar->impor($data, true);
                 foreach ($berkas as $entri) {
                     $id = $entri['id'] ?? null;
+                    if ($abaikanBerkasAsing && is_string($id) && ! array_key_exists($id, $referensi)) {
+                        continue;
+                    }
                     if (! is_string($id) || ! array_key_exists($id, $referensi) || isset($path[$id])) {
                         $this->tolak('berkas', 'Daftar berkas memuat rujukan yang tidak dikenal atau ganda.');
                     }
