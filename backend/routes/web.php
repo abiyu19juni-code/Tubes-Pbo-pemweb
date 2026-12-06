@@ -3,6 +3,7 @@
 use App\Http\Controllers\AlurTugasController;
 use App\Http\Controllers\HalamanController;
 use App\Http\Controllers\KuisController;
+use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\PresensiController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\RaporController;
@@ -27,7 +28,12 @@ Route::prefix('api')->group(function (): void {
         Route::put('profil/foto', [ProfilController::class, 'gantiFoto']);
         Route::delete('profil/foto', [ProfilController::class, 'hapusFoto']);
         Route::get('foto/{id}', [ProfilController::class, 'foto']);
-        Route::get('pengguna', [AlurTugasController::class, 'pengguna']);
+        Route::get('pengguna', [PenggunaController::class, 'daftar']);
+        Route::post('pengguna', [PenggunaController::class, 'buat']);
+        Route::post('pengguna/impor', [PenggunaController::class, 'impor']);
+        Route::put('pengguna/{id}', [PenggunaController::class, 'ubah']);
+        Route::delete('pengguna/{id}', [PenggunaController::class, 'hapus']);
+        Route::get('rombel', [PenggunaController::class, 'rombel']);
         Route::get('mapel', [AlurTugasController::class, 'mapel']);
         Route::get('tugas', [AlurTugasController::class, 'tugas']);
         Route::post('tugas', [AlurTugasController::class, 'buat']);

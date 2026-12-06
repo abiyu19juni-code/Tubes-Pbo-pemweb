@@ -39,6 +39,40 @@ const bacaCSV = t => {
 };
 // shortcut: password acak dibuat di browser; backend nanti wajib menyimpan hash-nya, bukan teks asli
 const sandi = () => Math.random().toString(36).slice(2, 6) + (1000 + Math.floor(Math.random() * 9000));
+const pesanSimpan = (id, p, un) =>
+    id
+        ? p
+            ? 'Data dan password baru disimpan. Sampaikan password baru ke pemilik akun.'
+            : 'Data pengguna disimpan.'
+        : `Akun dibuat. Login dengan username "${un}" dan password yang Anda isi.`;
+// Mode API: kolom galat 422 dari server -> kolom formulir yang disorot
+const KOLOM_SERVER = {
+    n: '#n',
+    u: '#u',
+    p: '#p',
+    r: '#r',
+    nis: '#ni',
+    jk: '#jk',
+    tmp: '#tl',
+    tgl: '#tg',
+    hp: '#hp',
+    email: '#em',
+    alamat: '#al',
+    hub: '#hb',
+    anak: '#ca',
+    rombel: '#rbs',
+    kelas: '#kll input'
+};
+// Mode API: muat ulang data dari server lalu gambar ulang halaman; dipakai juga saat data ternyata sudah diubah (409)
+const segarkanDariServer = async (pesan, berhasil = 1) => {
+    try {
+        await muatData.pengguna();
+    } catch (e) {
+        return flash(e.message);
+    }
+    P.pengguna();
+    flash(pesan, berhasil);
+};
 const hapusAkun = x => {
     const berkas = ['av:' + x.id, ...db.kumpul.filter(k => k.s === x.id && k.file).map(idBerkas)];
     db.users = db.users.filter(y => y.id !== x.id);
@@ -166,6 +200,11 @@ P.pengguna = () => {
                     ))
                 )
                     return;
+                if (PAKAI_API) {
+                    const hasil = await api('DELETE', 'pengguna/' + x.id);
+                    if (!hasil.ok) return flash(hasil.galat);
+                    return segarkanDariServer(`Akun ${x.n} dihapus.`);
+                }
                 const berkas = hapusAkun(x);
                 if (!(await save())) return;
                 berkas.forEach(id => fdel(id));
@@ -288,6 +327,26 @@ P.pengguna = () => {
             o.anak = anakDipilih;
             o.hub = hub;
         }
+        const rombelDipilih = r === 'siswa' ? $('#rbs').value : '',
+            mapelDicentang = $$('#kl input:checked').map(i => i.value);
+        if (PAKAI_API) {
+            const isi = {
+                ...o,
+                p,
+                anak: o.anak || [],
+                hub: o.hub || '',
+                rombel: rombelDipilih,
+                kelas: r === 'siswa' ? mapelDicentang : [],
+                versi: id ? L.find(y => y.id === id).versi : undefined
+            };
+            const hasil = await api(id ? 'PUT' : 'POST', 'pengguna' + (id ? '/' + id : ''), isi);
+            if (hasil.status === 409) return segarkanDariServer(hasil.galat, 0);
+            if (!hasil.ok) {
+                const kolom = hasil.kolom && $(KOLOM_SERVER[hasil.kolom] || '#_');
+                return kolom && !kolom.closest('[hidden]') ? sorotKolom(kolom, hasil.galat) : flash(hasil.galat);
+            }
+            return segarkanDariServer(pesanSimpan(id, p, un));
+        }
         let x;
         if (id) {
             x = L.find(y => y.id === id);
@@ -305,7 +364,6 @@ P.pengguna = () => {
             L.push(x);
         }
         // rombel (siswa): satu rombel per tahun ajaran; kelas di luar rombel mengikuti centang
-        const rombelDipilih = r === 'siswa' ? $('#rbs').value : '';
         R.forEach(rombelCocok => {
             const sudahAnggota = rombelCocok.members.includes(x.id);
             if (rombelCocok.id === rombelDipilih && !sudahAnggota) {
@@ -316,21 +374,13 @@ P.pengguna = () => {
                 syncR(rombelCocok);
             }
         });
-        const mapelDicentang = $$('#kl input:checked').map(i => i.value);
         lain.forEach(k => {
             k.members = k.members.filter(m => m !== x.id);
             if (r === 'siswa' && mapelDicentang.includes(k.id)) k.members.push(x.id);
         });
         if (!(await save())) return;
         P.pengguna();
-        flash(
-            id
-                ? p
-                    ? 'Data dan password baru disimpan. Sampaikan password baru ke pemilik akun.'
-                    : 'Data pengguna disimpan.'
-                : `Akun dibuat. Login dengan username "${un}" dan password yang Anda isi.`,
-            1
-        );
+        flash(pesanSimpan(id, p, un), 1);
     };
 
     // ----- Impor CSV -----
@@ -379,75 +429,103 @@ P.pengguna = () => {
                 akun: '',
                 pesan: 'Tanda kutip pembuka tidak ditutup, sehingga baris ini dan semua baris setelahnya tidak diproses.'
             });
-        // siswa diproses lebih dulu agar kolom "anak" milik orang tua bisa merujuk siswa di berkas yang sama
-        rows.sort((a, b) => (peran(a.r) === 'ortu') - (peran(b.r) === 'ortu')).forEach(({ r, no }) => {
-            const n = col(r, 'nama'),
-                un = col(r, 'username'),
-                peranBaris = peran(r),
-                tolak = pesan => gagal.push({ no, akun: un || n, pesan });
-            if (!n || !un) return tolak('nama dan username wajib diisi');
-            if (/\s/.test(un)) return tolak('username tidak boleh mengandung spasi');
-            if (!Object.hasOwn(ROLE, peranBaris) || peranBaris === 'admin')
-                return tolak('peran harus siswa, guru, atau ortu');
-            if (db.users.some(x => x.u.toLowerCase() === un.toLowerCase())) return tolak('username sudah dipakai');
-            const pw = col(r, 'password') || sandi();
-            if (pw.length < 6) return tolak('password minimal 6 karakter (atau kosongkan agar dibuatkan otomatis)');
-            // Aturan yang sama dengan form Ubah pengguna, agar akun hasil impor tetap bisa disunting
-            const nis = col(r, 'nis'),
-                hp = col(r, 'hp'),
-                hubunganBaris = col(r, 'hubungan').toLowerCase(),
-                email = col(r, 'email');
-            if (nis && db.users.some(y => y.r === peranBaris && y.nis === nis))
-                return tolak(`${peranBaris === 'guru' ? 'NIP' : 'NIS'} ${nis} sudah dipakai akun lain`);
-            if (hp && !tautanWhatsApp(hp, '')) return tolak('nomor HP tidak valid, contoh 081234567890');
-            // Aturan bawaan browser yang sama dengan kolom email bertipe email di form Ubah pengguna
-            if (
-                email &&
-                !Object.assign(document.createElement('input'), { type: 'email', value: email }).checkValidity()
-            )
-                return tolak('email tidak valid, contoh nama@sekolah.sch.id');
-            if (peranBaris === 'ortu' && !['ayah', 'ibu', 'wali'].includes(hubunganBaris))
-                return tolak('kolom hubungan harus ayah, ibu, atau wali');
-            const x = {
-                id: uid('u'),
-                n,
-                u: un,
-                p: pw,
-                r: peranBaris,
-                nis,
-                hp,
-                email
-            };
-            if (peranBaris === 'ortu') {
-                const anak = col(r, 'anak')
-                    .split(/[|/]/)
-                    .map(s => s.trim().toLowerCase())
-                    .filter(Boolean)
-                    .map(a => (db.users.find(y => y.r === 'siswa' && y.u.toLowerCase() === a) || {}).id);
-                if (!anak.length || anak.some(a => !a))
-                    return tolak(
-                        'kolom anak harus berisi username siswa yang sudah ada (pisahkan beberapa anak dengan |)'
-                    );
-                x.anak = anak;
-                x.hub = hubunganBaris;
+        if (PAKAI_API) {
+            // Server memeriksa tiap baris dengan aturan yang sama seperti formulir dan membuat password acak bila kosong
+            const kolomCsv = [
+                'nama',
+                'username',
+                'password',
+                'peran',
+                'nis',
+                'rombel',
+                'anak',
+                'hubungan',
+                'hp',
+                'email'
+            ];
+            const hasil = await api('POST', 'pengguna/impor', {
+                baris: rows.map(({ r, no }) => ({ no, ...Object.fromEntries(kolomCsv.map(k => [k, col(r, k)])) }))
+            });
+            if (!hasil.ok) return flash(hasil.galat);
+            ok.push(...hasil.data.dibuat.map(x => [x.n, x.u, x.p, ROLE[x.r]]));
+            gagal.push(...hasil.data.gagal);
+            peringatan.push(...hasil.data.peringatan);
+            try {
+                await muatData.pengguna();
+            } catch (e) {
+                flash(e.message);
             }
-            db.users.push(x);
-            ok.push([n, un, pw, ROLE[peranBaris]]);
-            const rn = col(r, 'rombel');
-            if (peranBaris === 'siswa' && rn) {
-                const rombelCocok = R.find(z => z.nama.toLowerCase() === rn.toLowerCase());
-                if (rombelCocok) {
-                    rombelCocok.members.push(x.id);
-                    syncR(rombelCocok);
-                } else
-                    peringatan.push({
-                        no,
-                        akun: un,
-                        pesan: `Kelas “${rn}” tidak ditemukan. Atur kelas melalui Ubah pengguna.`
-                    });
-            }
-        });
-        if (!(await save())) return;
+        } else {
+            // siswa diproses lebih dulu agar kolom "anak" milik orang tua bisa merujuk siswa di berkas yang sama
+            rows.sort((a, b) => (peran(a.r) === 'ortu') - (peran(b.r) === 'ortu')).forEach(({ r, no }) => {
+                const n = col(r, 'nama'),
+                    un = col(r, 'username'),
+                    peranBaris = peran(r),
+                    tolak = pesan => gagal.push({ no, akun: un || n, pesan });
+                if (!n || !un) return tolak('nama dan username wajib diisi');
+                if (/\s/.test(un)) return tolak('username tidak boleh mengandung spasi');
+                if (!Object.hasOwn(ROLE, peranBaris) || peranBaris === 'admin')
+                    return tolak('peran harus siswa, guru, atau ortu');
+                if (db.users.some(x => x.u.toLowerCase() === un.toLowerCase())) return tolak('username sudah dipakai');
+                const pw = col(r, 'password') || sandi();
+                if (pw.length < 6) return tolak('password minimal 6 karakter (atau kosongkan agar dibuatkan otomatis)');
+                // Aturan yang sama dengan form Ubah pengguna, agar akun hasil impor tetap bisa disunting
+                const nis = col(r, 'nis'),
+                    hp = col(r, 'hp'),
+                    hubunganBaris = col(r, 'hubungan').toLowerCase(),
+                    email = col(r, 'email');
+                if (nis && db.users.some(y => y.r === peranBaris && y.nis === nis))
+                    return tolak(`${peranBaris === 'guru' ? 'NIP' : 'NIS'} ${nis} sudah dipakai akun lain`);
+                if (hp && !tautanWhatsApp(hp, '')) return tolak('nomor HP tidak valid, contoh 081234567890');
+                // Aturan bawaan browser yang sama dengan kolom email bertipe email di form Ubah pengguna
+                if (
+                    email &&
+                    !Object.assign(document.createElement('input'), { type: 'email', value: email }).checkValidity()
+                )
+                    return tolak('email tidak valid, contoh nama@sekolah.sch.id');
+                if (peranBaris === 'ortu' && !['ayah', 'ibu', 'wali'].includes(hubunganBaris))
+                    return tolak('kolom hubungan harus ayah, ibu, atau wali');
+                const x = {
+                    id: uid('u'),
+                    n,
+                    u: un,
+                    p: pw,
+                    r: peranBaris,
+                    nis,
+                    hp,
+                    email
+                };
+                if (peranBaris === 'ortu') {
+                    const anak = col(r, 'anak')
+                        .split(/[|/]/)
+                        .map(s => s.trim().toLowerCase())
+                        .filter(Boolean)
+                        .map(a => (db.users.find(y => y.r === 'siswa' && y.u.toLowerCase() === a) || {}).id);
+                    if (!anak.length || anak.some(a => !a))
+                        return tolak(
+                            'kolom anak harus berisi username siswa yang sudah ada (pisahkan beberapa anak dengan |)'
+                        );
+                    x.anak = anak;
+                    x.hub = hubunganBaris;
+                }
+                db.users.push(x);
+                ok.push([n, un, pw, ROLE[peranBaris]]);
+                const rn = col(r, 'rombel');
+                if (peranBaris === 'siswa' && rn) {
+                    const rombelCocok = R.find(z => z.nama.toLowerCase() === rn.toLowerCase());
+                    if (rombelCocok) {
+                        rombelCocok.members.push(x.id);
+                        syncR(rombelCocok);
+                    } else
+                        peringatan.push({
+                            no,
+                            akun: un,
+                            pesan: `Kelas “${rn}” tidak ditemukan. Atur kelas melalui Ubah pengguna.`
+                        });
+                }
+            });
+            if (!(await save())) return;
+        }
         P.pengguna();
         $('#hi').hidden = false;
         $('#hij').textContent =

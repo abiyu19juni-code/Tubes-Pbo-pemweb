@@ -5,7 +5,7 @@ const hapusSesiLama = () => {
     sessionStorage.clear();
     sessionStorage.setItem('msg', 'Akun ini sudah dihapus. Silakan masuk dengan akun lain.');
 };
-const mulaiHalaman = () => {
+const mulaiHalaman = async () => {
     if (!me()) hapusSesiLama();
     if (PAGE === 'login') {
         if (me()) location.replace(home(me().r));
@@ -20,6 +20,13 @@ const mulaiHalaman = () => {
         sessionStorage.setItem('msg', 'Halaman itu tidak tersedia untuk peran Anda.');
         location.replace(home(u.r));
     } else {
+        if (PAKAI_API && muatData[PAGE]) {
+            try {
+                await muatData[PAGE]();
+            } catch (e) {
+                sessionStorage.setItem('msg', e.message); // halaman tetap tampil, kosong, dengan pesan galat
+            }
+        }
         remind();
         shell();
         P[PAGE]();

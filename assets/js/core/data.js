@@ -117,6 +117,21 @@ const pakaiSesi = sesi => {
         sessionStorage.setItem('msg', 'Sesi Anda sudah berakhir. Silakan masuk lagi.');
     }
 };
+// Mode API: data yang dibaca tiap halaman dimuat dari server sebelum halaman digambar (main.js)
+const ambilSemua = async (...path) => {
+    const hasil = await Promise.all(path.map(p => api('GET', p)));
+    const gagal = hasil.find(r => !r.ok);
+    if (gagal) throw new Error(gagal.galat);
+    return hasil.map(r => r.data);
+};
+const muatData = {
+    pengguna: async () => {
+        const [u, r, k] = await ambilSemua('pengguna', 'rombel', 'mapel?semua=1');
+        db.users = u.pengguna;
+        db.rombel = r.rombel;
+        db.classes = k.mapel;
+    }
+};
 // Mata pelajaran milik semester aktif. Kelas lama tanpa tahun/semester dianggap aktif.
 const aktif = k => (k.tahun || db.set.tahun) === db.set.tahun && (k.sem || db.set.sem) === db.set.sem;
 const nilaiKuisTerlihat = q => q.tampilkanNilai !== false; // kuis lama menampilkan nilai
