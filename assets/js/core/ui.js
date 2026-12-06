@@ -410,19 +410,34 @@ Object.assign(IC, {
     awas: 'M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z'
 });
 // Foto profil disimpan di IndexedDB dengan kunci 'av:<id pengguna>'; setiap elemen [data-av] diganti fotonya bila ada
+// Mode API: foto dari server, hanya untuk akun yang profilnya menyatakan punya foto (field foto = penanda versi)
+const fotoAvApi = e => {
+    const versi = db.users.find(x => x.id === e.dataset.av)?.foto;
+    e.classList.remove('ft');
+    if (!versi) return;
+    const g = new Image();
+    g.alt = '';
+    g.onload = () => {
+        e.classList.add('ft');
+        e.replaceChildren(g);
+    };
+    g.src = '/api/foto/' + encodeURIComponent(e.dataset.av) + '?v=' + encodeURIComponent(versi);
+};
 const fotoAv = () =>
     $$('[data-av]').forEach(e =>
-        fget('av:' + e.dataset.av)
-            .then(b => {
-                e.classList.toggle('ft', !!b);
-                if (b) {
-                    const g = new Image();
-                    g.src = URL.createObjectURL(b);
-                    g.alt = '';
-                    e.replaceChildren(g);
-                }
-            })
-            .catch(() => {})
+        PAKAI_API
+            ? fotoAvApi(e)
+            : fget('av:' + e.dataset.av)
+                  .then(b => {
+                      e.classList.toggle('ft', !!b);
+                      if (b) {
+                          const g = new Image();
+                          g.src = URL.createObjectURL(b);
+                          g.alt = '';
+                          e.replaceChildren(g);
+                      }
+                  })
+                  .catch(() => {})
     );
 const ic = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
 const HUE = [221, 172, 262, 24, 340];

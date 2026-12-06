@@ -403,7 +403,11 @@ function shell() {
             };
             document.startViewTransition ? document.startViewTransition(go) : go();
         };
-        $('#out').onclick = () => {
+        $('#out').onclick = async () => {
+            if (PAKAI_API) {
+                const r = await api('DELETE', 'sesi');
+                if (!r.ok) return flash(r.galat);
+            }
             sessionStorage.clear();
             sessionStorage.setItem('msg', 'Anda telah keluar. Sampai jumpa lagi.');
             document.body.classList.add('leave');

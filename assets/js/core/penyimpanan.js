@@ -31,14 +31,58 @@ const hitungPerubahan = (lama, baru) => {
     return hasil;
 };
 
-const Penyimpanan = {
-    // teks JSON seluruh data, atau null bila belum pernah disimpan
-    baca: () => localStorage.getItem(K),
-    // localStorage menulis seluruh data sekaligus. Daftar perubahan tersedia bila adaptor memerlukannya untuk cache.
-    tulis: (teks, perubahan) => localStorage.setItem(K, teks),
-    // event 'storage' dari tab lain yang mengubah data ini
-    diubahTabLain: e => e.storageArea === localStorage && (e.key === K || e.key === null)
+// Halaman yang disajikan Laravel membawa <meta name="elma-api">: data berasal dari server, bukan localStorage.
+const PAKAI_API = !!document.querySelector('meta[name="elma-api"]');
+let tokenCsrf = '';
+// Panggilan API: { ok, status, data, galat, kolom }. Galat 422 membawa kolom yang perlu disorot (sorotKolom).
+const api = async (metode, path, isi, ulang = true) => {
+    const opsi = { method: metode, credentials: 'same-origin', headers: { Accept: 'application/json' } };
+    if (metode !== 'GET') opsi.headers['X-CSRF-TOKEN'] = tokenCsrf;
+    if (isi instanceof FormData) opsi.body = isi;
+    else if (isi !== undefined) {
+        opsi.headers['Content-Type'] = 'application/json';
+        opsi.body = JSON.stringify(isi);
+    }
+    let r;
+    try {
+        r = await fetch('/api/' + path, opsi);
+    } catch {
+        return { ok: false, status: 0, galat: 'Server ELMA tidak dapat dihubungi. Periksa koneksi, lalu coba lagi.' };
+    }
+    // token CSRF kedaluwarsa (419): ambil token baru sekali, lalu ulangi
+    if (r.status === 419 && ulang && (await api('GET', 'sesi')).ok) return api(metode, path, isi, false);
+    const data = r.status === 204 ? null : await r.json().catch(() => null);
+    if (path === 'sesi' && data?.csrf) tokenCsrf = data.csrf;
+    if (r.status === 401 && path !== 'sesi') {
+        sessionStorage.removeItem('me');
+        sessionStorage.setItem('msg', 'Sesi Anda sudah berakhir. Silakan masuk lagi.');
+        location.replace('index.html');
+    }
+    const galat = r.ok
+        ? ''
+        : r.status === 429
+          ? 'Terlalu banyak percobaan. Tunggu sebentar, lalu coba lagi.'
+          : data?.galat || 'Permintaan belum berhasil. Coba lagi.';
+    return { ok: r.ok, status: r.status, data, galat, kolom: data?.kolom };
 };
+
+const Penyimpanan = PAKAI_API
+    ? {
+          // Data halaman dimuat dari API per fitur. Bagian yang belum tersambung menolak penyimpanan, bukan diam-diam
+          // menyimpan ke browser.
+          baca: () => null,
+          tulis: () =>
+              Promise.reject(new Error('Bagian ini belum tersambung ke server ELMA, jadi perubahan tidak disimpan.')),
+          diubahTabLain: () => false
+      }
+    : {
+          // teks JSON seluruh data, atau null bila belum pernah disimpan
+          baca: () => localStorage.getItem(K),
+          // localStorage menulis seluruh data sekaligus. Daftar perubahan tersedia bila adaptor memerlukannya untuk cache.
+          tulis: (teks, perubahan) => localStorage.setItem(K, teks),
+          // event 'storage' dari tab lain yang mengubah data ini
+          diubahTabLain: e => e.storageArea === localStorage && (e.key === K || e.key === null)
+      };
 
 // Berkas (materi, lampiran, jawaban, foto) disimpan di IndexedDB; di backend menjadi unggahan multipart
 const bukaPenyimpananBerkas = () =>

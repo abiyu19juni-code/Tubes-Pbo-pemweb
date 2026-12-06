@@ -5,11 +5,13 @@ const hapusSesiLama = () => {
     sessionStorage.clear();
     sessionStorage.setItem('msg', 'Akun ini sudah dihapus. Silakan masuk dengan akun lain.');
 };
-if (!me()) hapusSesiLama();
-if (PAGE === 'login') {
-    if (me()) location.replace(home(me().r));
-    else P.login();
-} else {
+const mulaiHalaman = () => {
+    if (!me()) hapusSesiLama();
+    if (PAGE === 'login') {
+        if (me()) location.replace(home(me().r));
+        else P.login();
+        return;
+    }
     const u = me();
     if (!u) {
         sessionStorage.setItem('next', PAGE);
@@ -31,9 +33,30 @@ if (PAGE === 'login') {
             flash(mm);
         }
     }
-}
+};
+if (PAKAI_API) {
+    // Formulir masuk dipasang langsung: klik sebelum sesi selesai dimuat tidak boleh mengirim formulir bawaan browser
+    if (PAGE === 'login') P.login();
+    api('GET', 'sesi').then(r => {
+        if (r.ok) pakaiSesi(r.data);
+        else {
+            sessionStorage.removeItem('me');
+            sessionStorage.setItem('msg', r.galat);
+        }
+        if (PAGE !== 'login') return mulaiHalaman();
+        if (me()) return location.replace(home(me().r));
+        const mm = sessionStorage.getItem('msg'),
+            e = $('#mt');
+        if (!mm) return;
+        sessionStorage.removeItem('msg');
+        e.hidden = false;
+        e.textContent = mm;
+        e.className = 'ok';
+    });
+} else mulaiHalaman();
 const cekSesiTab = () => {
     if (PAGE === 'login') return;
+    if (PAKAI_API) return location.reload(); // sesi diperiksa ulang oleh server saat halaman dimuat
     const akun = me(),
         terkini = JSON.parse(Penyimpanan.baca() || 'null') || empty(),
         profil = akun && terkini.users.find(x => x.id === akun.id);
