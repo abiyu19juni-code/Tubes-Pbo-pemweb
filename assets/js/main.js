@@ -20,9 +20,9 @@ const mulaiHalaman = async () => {
         sessionStorage.setItem('msg', 'Halaman itu tidak tersedia untuk peran Anda.');
         location.replace(home(u.r));
     } else {
-        if (PAKAI_API && muatData[PAGE]) {
+        if (PAKAI_API) {
             try {
-                await muatData[PAGE]();
+                await Promise.all([muatData[PAGE]?.(), muatNotifikasi()]);
             } catch (e) {
                 sessionStorage.setItem('msg', e.message); // halaman tetap tampil, kosong, dengan pesan galat
             }

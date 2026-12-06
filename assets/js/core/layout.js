@@ -189,8 +189,13 @@ const nBuka = async id => {
                 hash = '#' + tujuanPresensi;
             }
         }
-        x.baca = true;
-        if (!(await save())) return;
+        if (PAKAI_API) {
+            const r = await api('PUT', `notifikasi/${encodeURIComponent(id)}/dibaca`);
+            if (!r.ok) return flash(r.galat);
+        } else {
+            x.baca = true;
+            if (!(await save())) return;
+        }
         if (k) sessionStorage.setItem('k', k);
         location.href = tujuan + '.html' + hash;
     },
@@ -329,11 +334,22 @@ function bukaPencarianCepat() {
     draw();
     q.focus();
 }
+// Tandai semua notifikasi akun ini sudah dibaca; false bila gagal (pesannya sudah ditampilkan)
+const bacaSemuaNotif = async () => {
+    if (PAKAI_API) {
+        const r = await api('PUT', 'notifikasi/dibaca');
+        if (!r.ok) {
+            flash(r.galat);
+            return false;
+        }
+    }
+    db.notif.filter(x => x.to === me().id).forEach(x => (x.baca = true));
+    return PAKAI_API || save();
+};
 // Pengingat tenggat (SRS fitur 10): sekali per tugas, saat tenggat <= 24 jam lagi dan belum dikumpulkan
 const remind = () => {
     const u = me();
-    // shortcut: mode API belum punya pengingat tenggat (save() di sini ditolak dan memuat ulang halaman tanpa henti);
-    // server mengirimnya lewat tugas.tenggat_diingatkan saat notifikasi tersambung (fase 6)
+    // mode API: pengingat dibuat server saat GET /api/notifikasi (save() di sini ditolak dan memuat ulang halaman)
     if (u.r !== 'siswa' || PAKAI_API) return;
     const now = Date.now();
     let n = 0;
@@ -434,8 +450,7 @@ function shell() {
             };
             $('#pp').onclick = e => e.stopPropagation();
             $('#mr').onclick = async () => {
-                db.notif.filter(x => x.to === u.id).forEach(x => (x.baca = true));
-                if (!(await save())) return;
+                if (!(await bacaSemuaNotif())) return;
                 shell();
                 P[PAGE]();
             };

@@ -10,8 +10,7 @@ P.notifikasi = () => {
     );
     nBind();
     $('#r').onclick = async () => {
-        n.forEach(x => (x.baca = true));
-        if (!(await save())) return;
+        if (!(await bacaSemuaNotif())) return;
         shell();
         P.notifikasi();
     };
