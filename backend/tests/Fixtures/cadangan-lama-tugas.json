@@ -1,0 +1,123 @@
+{
+  "set": {
+    "tahun": "2026/2027",
+    "sem": "Ganjil"
+  },
+  "users": [
+    {
+      "id": "a1",
+      "u": "adminuji",
+      "n": "Admin Uji",
+      "p": "Sandi-Uji-2026",
+      "r": "admin"
+    },
+    {
+      "id": "g1",
+      "u": "gurusari",
+      "n": "Bu Sari",
+      "p": "Sandi-Uji-2026",
+      "r": "guru"
+    },
+    {
+      "id": "g2",
+      "u": "gurubudi",
+      "n": "Pak Budi",
+      "p": "Sandi-Uji-2026",
+      "r": "guru"
+    },
+    {
+      "id": "s1",
+      "u": "dina",
+      "n": "Dina",
+      "p": "Sandi-Uji-2026",
+      "r": "siswa"
+    },
+    {
+      "id": "s2",
+      "u": "raka",
+      "n": "Raka",
+      "p": "Sandi-Uji-2026",
+      "r": "siswa"
+    },
+    {
+      "id": "o1",
+      "u": "ortudina",
+      "n": "Orang Tua Dina",
+      "p": "Sandi-Uji-2026",
+      "r": "ortu",
+      "anak": [
+        "s1"
+      ]
+    },
+    {
+      "id": "o2",
+      "u": "orturaka",
+      "n": "Orang Tua Raka",
+      "p": "Sandi-Uji-2026",
+      "r": "ortu",
+      "anak": [
+        "s2"
+      ]
+    }
+  ],
+  "classes": [
+    {
+      "id": "k1",
+      "nama": "XI A",
+      "mapel": "Matematika",
+      "guru": "g1",
+      "members": [
+        "s1"
+      ]
+    },
+    {
+      "id": "k2",
+      "nama": "XI B",
+      "mapel": "Fisika",
+      "guru": "g2",
+      "members": [
+        "s2"
+      ]
+    }
+  ],
+  "tugas": [
+    {
+      "id": "t-lama",
+      "k": "k1",
+      "judul": "Latihan semester",
+      "desk": "Jawab nomor 1.",
+      "tenggat": "2026-11-20T16:00",
+      "max": 100,
+      "file": "soal-lama.pdf"
+    },
+    {
+      "id": "t-raka",
+      "k": "k2",
+      "judul": "Soal Fisika",
+      "desk": "Catat hasil pengamatan.",
+      "tenggat": "2026-11-20T16:00",
+      "max": 100
+    }
+  ],
+  "kumpul": [
+    {
+      "id": "j-dina",
+      "t": "t-lama",
+      "s": "s1",
+      "waktu": "2026-11-20T15:30",
+      "st": "sudah dinilai",
+      "nilai": 87,
+      "teks": "Jawaban arsip Dina",
+      "fb": "Cara hitung sudah tepat."
+    },
+    {
+      "id": "j-raka",
+      "t": "t-raka",
+      "s": "s2",
+      "waktu": "2026-11-20T15:20",
+      "st": "sudah dinilai",
+      "nilai": 94,
+      "teks": "Jawaban arsip Raka"
+    }
+  ]
+}

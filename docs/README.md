@@ -41,16 +41,16 @@ Data di frontend menyimpan **daftar di dalam objek**. Di database relasional, se
 | `notif` | `notifikasi` |
 | `catatan` | `catatan_wali` |
 
-Nama kolom yang berubah: `n` → `nama`, `u` → `username`, `p` → `password_hash` (**di-hash**, bukan disalin), `r` → `peran`, `nis` → `nis_nip`, `tmp`/`tgl` → `tempat_lahir`/`tanggal_lahir`, `hub` → `hubungan`, `minta` → `minta_reset_at`, `first`/`last` → `login_pertama`/`login_terakhir`, `classes[].nama` → `mapel.nama_kelas`, `tugas[].desk` → `deskripsi`, `tugas[].max` → `nilai_maks`, `kumpul[].waktu` → `dikumpulkan_at`, `kumpul[].st` → `status`, `kumpul[].fb` → `umpan_balik`, `presensi[].slot` → `jadwal_id`, `kuis[].buka`/`tutup` → `dibuka`/`ditutup`, `notif[].to`/`ke`/`k`/`baca` → `penerima_id`/`tujuan`/`mapel_id`/`dibaca`.
+Padanan kolom lama dan baru: `n` → `nama`, `u` → `username`, `p` → `password_hash` (disimpan sebagai hash), `r` → `peran`, `nis` → `nis_nip`, `tmp`/`tgl` → `tempat_lahir`/`tanggal_lahir`, `hub` → `hubungan`, `minta` → `minta_reset_at`, `first`/`last` → `login_pertama`/`login_terakhir`, `classes[].nama` → `mapel.nama_kelas`, `tugas[].desk` → `deskripsi`, `tugas[].max` → `nilai_maks`, `kumpul[].waktu` → `dikumpulkan_at`, `kumpul[].st` → `status`, `kumpul[].fb` → `umpan_balik`, `presensi[].slot` → `slot_asal`, `kuis[].buka`/`tutup` → `dibuka`/`ditutup`, `notif[].to`/`ke`/`k`/`baca` → `penerima_id`/`tujuan`/`mapel_id`/`dibaca`.
 
 Berkas yang sekarang disimpan di IndexedDB browser (`lms_files`) pindah ke folder server; tabelnya hanya menyimpan path (`berkas_path`, `lampiran_path`, `foto_path`).
 
 ## Migrasi data lama
 
 **Unduh cadangan lengkap** dari Kelola Data menghasilkan paket `elma-cadangan` versi 1 dengan `data` dan `berkas`. Cadangan
-JSON lama berisi data saja. Importir Laravel perlu menerima kedua bentuk, memvalidasi referensi serta isi dan ukuran berkas,
-dan melaporkan lampiran yang hilang. Kunci berkas materi, tugas, dan pengumpulan mengikuti `fileId` jika tersedia, lalu `id`
-untuk data lama.
+JSON lama berisi data saja. Importir Laravel menerima kedua bentuk, memvalidasi relasi serta jenis dan ukuran berkas,
+dan melaporkan lampiran yang hilang. Kunci berkas materi, tugas, dan pengumpulan memakai `fileId` jika tersedia atau `id`
+untuk data lama. Cara menjalankannya ada di [panduan backend](../backend/README.md).
 
 1. Jalankan validasi relasi, nilai, dan periode sesuai `validasiCadangan()` ([B5]). Untuk presensi lama, gunakan slot yang
    tersimpan atau jadwal pertama yang cocok jika slot belum dicatat. Isi `jadwal_id` hanya jika jadwal itu masih ada dan

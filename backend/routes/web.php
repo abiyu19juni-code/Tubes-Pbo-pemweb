@@ -1,7 +1,50 @@
 <?php
 
+use App\Http\Controllers\AlurTugasController;
+use App\Http\Controllers\KuisController;
+use App\Http\Controllers\PresensiController;
+use App\Http\Controllers\RaporController;
+use App\Http\Controllers\SesiController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('welcome');
+});
+
+Route::view('/integrasi', 'integrasi')->name('integrasi');
+
+Route::prefix('api')->group(function (): void {
+    Route::get('sesi', [SesiController::class, 'lihat']);
+    Route::post('sesi', [SesiController::class, 'masuk'])->middleware('throttle:10,1');
+
+    Route::middleware('auth:elma')->group(function (): void {
+        Route::delete('sesi', [SesiController::class, 'keluar']);
+        Route::get('pengguna', [AlurTugasController::class, 'pengguna']);
+        Route::get('mapel', [AlurTugasController::class, 'mapel']);
+        Route::get('tugas', [AlurTugasController::class, 'tugas']);
+        Route::post('tugas', [AlurTugasController::class, 'buat']);
+        Route::get('tugas/{id}/lampiran', [AlurTugasController::class, 'lampiran']);
+        Route::get('tugas/{id}/jawaban', [AlurTugasController::class, 'jawaban']);
+        Route::put('tugas/{id}/jawaban', [AlurTugasController::class, 'kumpul']);
+        Route::put('jawaban/{id}/nilai', [AlurTugasController::class, 'nilai']);
+        Route::get('jawaban/{id}/berkas', [AlurTugasController::class, 'berkasJawaban']);
+        Route::get('riwayat', [AlurTugasController::class, 'riwayat']);
+        Route::get('kuis', [KuisController::class, 'daftar']);
+        Route::post('kuis', [KuisController::class, 'buat']);
+        Route::put('kuis/{id}', [KuisController::class, 'ubah']);
+        Route::delete('kuis/{id}', [KuisController::class, 'hapus']);
+        Route::post('kuis/{id}/mulai', [KuisController::class, 'mulai']);
+        Route::put('kuis/{id}/jawaban', [KuisController::class, 'jawab']);
+        Route::post('kuis/{id}/kumpul', [KuisController::class, 'kumpul']);
+        Route::get('kuis/{id}/hasil', [KuisController::class, 'hasil']);
+        Route::get('kuis/{id}/rekap', [KuisController::class, 'rekap']);
+        Route::get('presensi/agenda', [PresensiController::class, 'agenda']);
+        Route::get('mapel/{id}/presensi', [PresensiController::class, 'mapel']);
+        Route::put('presensi', [PresensiController::class, 'simpan']);
+        Route::delete('presensi/{id}', [PresensiController::class, 'hapus']);
+        Route::get('presensi/siswa/{id}', [PresensiController::class, 'siswa']);
+        Route::get('rapor/pilihan', [RaporController::class, 'pilihan']);
+        Route::get('rapor', [RaporController::class, 'lihat']);
+        Route::put('rapor/catatan', [RaporController::class, 'catatan']);
+    });
 });
