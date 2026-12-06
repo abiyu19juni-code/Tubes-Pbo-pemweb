@@ -56,14 +56,38 @@ return new class extends Migration
         ],
     ];
 
+    /**
+     * DDL MariaDB/MySQL tidak bisa di-rollback, jadi data lama diperiksa dulu untuk semua CHECK sebelum satu pun
+     * dipasang, dan CHECK yang sudah ada dilewati agar migrasi yang sempat gagal sebagian bisa dijalankan ulang.
+     */
     public function up(): void
     {
         if (! $this->didukung()) {
             return;
         }
+        $terpasang = $this->terpasang();
+        $pelanggaran = [];
         foreach (self::CHECKS as $tabel => $daftar) {
             foreach ($daftar as $nama => $syarat) {
-                DB::statement("ALTER TABLE `{$tabel}` ADD CONSTRAINT `{$nama}` CHECK ({$syarat})");
+                if (in_array($nama, $terpasang, true)) {
+                    continue;
+                }
+                $jumlah = DB::table($tabel)->whereRaw("NOT ({$syarat})")->count();
+                if ($jumlah > 0) {
+                    $pelanggaran[] = "{$nama} ({$tabel}): {$jumlah} baris";
+                }
+            }
+        }
+        if ($pelanggaran !== []) {
+            throw new RuntimeException(
+                "Perbaiki data yang melanggar aturan skema sebelum migrasi dijalankan ulang:\n- ".implode("\n- ", $pelanggaran)
+            );
+        }
+        foreach (self::CHECKS as $tabel => $daftar) {
+            foreach ($daftar as $nama => $syarat) {
+                if (! in_array($nama, $terpasang, true)) {
+                    DB::statement("ALTER TABLE `{$tabel}` ADD CONSTRAINT `{$nama}` CHECK ({$syarat})");
+                }
             }
         }
     }
@@ -73,11 +97,26 @@ return new class extends Migration
         if (! $this->didukung()) {
             return;
         }
+        $terpasang = $this->terpasang();
         foreach (self::CHECKS as $tabel => $daftar) {
             foreach (array_keys($daftar) as $nama) {
-                DB::statement("ALTER TABLE `{$tabel}` DROP CONSTRAINT `{$nama}`");
+                if (in_array($nama, $terpasang, true)) {
+                    DB::statement("ALTER TABLE `{$tabel}` DROP CONSTRAINT `{$nama}`");
+                }
             }
         }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function terpasang(): array
+    {
+        return DB::table('information_schema.table_constraints')
+            ->where('constraint_schema', DB::getDatabaseName())
+            ->where('constraint_type', 'CHECK')
+            ->pluck('constraint_name')
+            ->all();
     }
 
     private function didukung(): bool
