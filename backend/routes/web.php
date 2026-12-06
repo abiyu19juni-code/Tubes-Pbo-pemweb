@@ -7,6 +7,7 @@ use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\PresensiController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\RaporController;
+use App\Http\Controllers\RombelController;
 use App\Http\Controllers\SesiController;
 use Illuminate\Support\Facades\Route;
 
@@ -34,6 +35,12 @@ Route::prefix('api')->group(function (): void {
         Route::put('pengguna/{id}', [PenggunaController::class, 'ubah']);
         Route::delete('pengguna/{id}', [PenggunaController::class, 'hapus']);
         Route::get('rombel', [PenggunaController::class, 'rombel']);
+        Route::post('rombel', [RombelController::class, 'buat']);
+        Route::put('rombel/{id}', [RombelController::class, 'ubah']);
+        Route::delete('rombel/{id}', [RombelController::class, 'hapus']);
+        Route::post('rombel/{id}/mapel', [RombelController::class, 'tambahMapel']);
+        Route::get('pengaturan', [RombelController::class, 'pengaturan']);
+        Route::put('pengaturan', [RombelController::class, 'gantiSemester']);
         Route::get('mapel', [AlurTugasController::class, 'mapel']);
         Route::get('tugas', [AlurTugasController::class, 'tugas']);
         Route::post('tugas', [AlurTugasController::class, 'buat']);

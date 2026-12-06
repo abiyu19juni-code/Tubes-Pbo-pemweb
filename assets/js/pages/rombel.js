@@ -103,6 +103,22 @@ P.rombel = () => {
                 $('#wl'),
                 `${nm(waliDipilih)} sudah menjadi wali kelas ${waliLain.nama}. Satu guru hanya menjadi wali satu kelas per tahun ajaran.`
             );
+        if (PAKAI_API) {
+            const hasil = await api(id ? 'PUT' : 'POST', 'rombel' + (id ? '/' + id : ''), {
+                nama,
+                tingkat: $('#tk').value,
+                wali: waliDipilih,
+                members: mem,
+                versi: id ? cariRombel(id).versi : undefined
+            });
+            if (hasil.status === 409) return segarkanHalaman(hasil.galat, 0);
+            if (!hasil.ok) return tampilkanGalat(hasil, { nama: '#nama', tingkat: '#tk', wali: '#wl' });
+            const pindah = hasil.data.dipindah;
+            return segarkanHalaman(
+                `Kelas ${nama} disimpan dengan ${mem.length} siswa.` +
+                    (pindah.length ? ` Dipindahkan ke kelas ini: ${pindah.join(', ')}.` : '')
+            );
+        }
         const dipindah = []; // siswa yang keluar dari rombel lain tahun ini, agar admin tahu
         R.filter(r => r.id !== id).forEach(r => {
             const keluar = r.members.filter(m => mem.includes(m));
@@ -153,6 +169,10 @@ P.rombel = () => {
                     ))
                 )
                     return;
+                if (PAKAI_API) {
+                    const hasil = await api('DELETE', 'rombel/' + r.id);
+                    return hasil.ok ? segarkanHalaman('Kelas dihapus.') : flash(hasil.galat);
+                }
                 pastikanTerbaru();
                 tetapkanJadwalPresensi();
                 db.rombel = db.rombel.filter(x => x.id !== r.id);
@@ -225,6 +245,14 @@ P.rombel = () => {
         );
         if (dobel) return sorotKolom(dobel.l || dobel.c, `${dobel.nama} sudah ada di ${rm.nama}.`);
         const nk = Math.min(100, Math.max(1, +$('#fmk').value || 75));
+        if (PAKAI_API) {
+            const hasil = await api('POST', `rombel/${rm.id}/mapel`, {
+                kkm: nk,
+                mapel: L.map(x => ({ nama: x.nama, guru: x.g }))
+            });
+            if (!hasil.ok) return flash(hasil.galat);
+            return segarkanHalaman(`${hasil.data.dibuat} mata pelajaran dibuat untuk ${rm.nama}.`);
+        }
         L.forEach(x => {
             db.classes.push({
                 id: uid('k'),
