@@ -20,10 +20,13 @@ final class KuisController extends Controller
     public function daftar(Request $request): JsonResponse
     {
         $akun = $request->user('elma');
-        abort_unless(in_array($akun->peran, ['guru', 'siswa'], true), 403);
+        abort_unless(in_array($akun->peran, ['guru', 'siswa', 'ortu'], true), 403);
         $periode = DB::table('pengaturan')->where('id', 1)->first();
         if (! $periode) {
             return $this->json(['kuis' => []]);
+        }
+        if ($akun->peran === 'ortu') {
+            return $this->json(['kuis' => $this->kuisAnak($akun, $periode)]);
         }
         $guru = $akun->peran === 'guru';
         $query = DB::table('kuis')->join('mapel', 'mapel.id', '=', 'kuis.mapel_id')
@@ -362,6 +365,35 @@ final class KuisController extends Controller
     private function opsi(object $s): array
     {
         return ['urutan' => (int) $s->urutan, 'q' => $s->pertanyaan, 'o' => [$s->opsi_a, $s->opsi_b, $s->opsi_c, $s->opsi_d]];
+    }
+
+    /**
+     * Orang tua: kuis mapel anaknya dengan percobaan anak yang sudah selesai; skor hanya bila guru menampilkannya.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function kuisAnak(Akun $akun, object $periode): array
+    {
+        $anak = DB::table('orang_tua_anak')->where('ortu_id', $akun->id)->pluck('siswa_id')->all();
+        foreach ($anak as $siswa) {
+            $this->alur->finalisasiLewatWaktu($siswa);
+        }
+        $kuis = DB::table('kuis')->join('mapel', 'mapel.id', '=', 'kuis.mapel_id')
+            ->where('mapel.tahun_ajaran', $periode->tahun_ajaran)->where('mapel.semester', $periode->semester)
+            ->whereIn('kuis.mapel_id', DB::table('mapel_anggota')->whereIn('siswa_id', $anak)->select('mapel_id'))
+            ->orderBy('kuis.ditutup')->get(['kuis.*', 'mapel.mapel']);
+        $jumlahSoal = DB::table('kuis_soal')->whereIn('kuis_id', $kuis->pluck('id'))->selectRaw('kuis_id, count(*) as n')
+            ->groupBy('kuis_id')->pluck('n', 'kuis_id');
+        $percobaan = DB::table('kuis_percobaan')->whereIn('kuis_id', $kuis->pluck('id'))->whereIn('siswa_id', $anak)
+            ->whereNotNull('selesai_at')->get()->groupBy('kuis_id');
+
+        return $kuis->map(fn (object $q): array => $this->meta($q) + [
+            'jumlahSoal' => (int) $jumlahSoal->get($q->id, 0),
+            'percobaan' => $percobaan->get($q->id, collect())->map(fn (object $p): array => [
+                's' => $p->siswa_id, 'selesai' => Carbon::parse($p->selesai_at, 'UTC')->toIso8601String(),
+                'skor' => $this->skorTerlihat($q, $p)['skor'] ?? null,
+            ])->values()->all(),
+        ])->all();
     }
 
     private function skorTerlihat(object $kuis, ?object $percobaan): array

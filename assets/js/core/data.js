@@ -153,13 +153,13 @@ const dariJawaban = x => ({
     kom: x.kom || []
 });
 // Kuis dari server -> db.kuis dan db.kuisJ. Guru menerima soal, kunci, dan semua percobaan; siswa hanya jumlah soal dan
-// percobaannya sendiri (soal dimuat saat mengerjakan, lihat kerjakanKuisApi).
+// percobaannya sendiri (soal dimuat saat mengerjakan, lihat kerjakanKuisApi); orang tua jumlah soal dan percobaan anaknya.
 const muatKuis = daftar => {
     const u = me();
     // shortcut: soal siswa berupa slot kosong agar q.soal.length tetap benar; isinya hanya dari POST kuis/{id}/mulai
     db.kuis = daftar.map(q => (q.soal ? q : { ...q, soal: Array.from({ length: q.jumlahSoal }) }));
     db.kuisJ = daftar.flatMap(q =>
-        q.soal
+        Array.isArray(q.percobaan)
             ? q.percobaan.map(p => ({ id: q.id + ':' + p.s, q: q.id, ...p }))
             : q.percobaan
               ? [{ id: q.id + ':' + u.id, q: q.id, s: u.id, ...q.percobaan, skor: q.skor ?? null }]
@@ -217,6 +217,42 @@ const muatData = {
         gabungPengguna(p.pengguna);
         db.presensi = p.presensi;
         db.jadwal = j.jadwal;
+    },
+    // Beranda: tiap peran memakai endpoint halaman yang sudah ada; admin cukup data dasar dan ringkasan jumlah
+    dashboard: async () => {
+        const u = me();
+        if (u?.r === 'admin') {
+            const [[b]] = await Promise.all([ambilSemua('beranda'), muatDataDasar()]);
+            db.materi = b.materi;
+            db.tugas = b.tugas;
+            db.jumlah = { jawaban: b.jumlahJawaban, post: b.jumlahPost };
+            return;
+        }
+        let jadwal, forum;
+        if (u?.r === 'ortu') {
+            const [r, p, m, q, j, f] = await ambilSemua('riwayat', 'presensi', 'materi', 'kuis', 'jadwal', 'forum');
+            db.classes = p.mapel;
+            gabungPengguna(p.pengguna);
+            db.tugas = r.tugas.map(dariTugas);
+            db.kumpul = r.jawaban.map(dariJawaban);
+            db.presensi = p.presensi;
+            db.materi = m.materi;
+            muatKuis(q.kuis);
+            [jadwal, forum] = [j, f];
+        } else {
+            [[jadwal, forum]] = await Promise.all([ambilSemua('jadwal', 'forum'), muatTugas()]);
+            // guru: semua jawaban di mapel yang diampu untuk antrean penilaian dan pemantauan kelas
+            if (u?.r === 'guru')
+                db.kumpul = (
+                    await ambilSemua(
+                        ...db.classes.filter(k => k.guru === u.id).map(k => `mapel/${encodeURIComponent(k.id)}/jawaban`)
+                    )
+                ).flatMap(x => x.jawaban.map(dariJawaban));
+        }
+        gabungPengguna(forum.pengguna);
+        db.jadwal = jadwal.jadwal;
+        db.forum = forum.forum;
+        db.pengumuman = forum.pengumuman;
     },
     // Pengumuman & Forum: pengumuman sekolah sesuai sasaran, postingan mapel semester aktif, dan nama penulisnya
     forum: async () => {
