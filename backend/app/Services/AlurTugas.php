@@ -352,7 +352,8 @@ final class AlurTugas
     }
 
     /** @param list<string> $penerima */
-    private function notifikasi(array $penerima, string $mapelId, string $pesan, string $tujuan): void
+    /** @param list<string> $penerima */
+    public function notifikasi(array $penerima, string $mapelId, string $pesan, string $tujuan): void
     {
         foreach (array_chunk($penerima, 100) as $kelompok) {
             DB::table('notifikasi')->insert(array_map(fn (string $id): array => [

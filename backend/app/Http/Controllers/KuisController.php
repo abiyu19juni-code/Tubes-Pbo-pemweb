@@ -35,10 +35,37 @@ final class KuisController extends Controller
             $query->whereIn('kuis.mapel_id', DB::table('mapel_anggota')->where('siswa_id', $akun->id)->select('mapel_id'));
         }
         $kuis = $query->orderBy('kuis.ditutup')->get(['kuis.*', 'mapel.mapel']);
-        $percobaan = $guru ? collect() : DB::table('kuis_percobaan')->where('siswa_id', $akun->id)
-            ->whereIn('kuis_id', $kuis->pluck('id'))->get()->keyBy('kuis_id');
+        $idKuis = $kuis->pluck('id');
+        if ($guru) {
+            // percobaan yang waktunya habis ditutup dulu agar rekap guru memakai skor akhir
+            DB::table('kuis_percobaan')->whereIn('kuis_id', $idKuis)->whereNull('selesai_at')->distinct()->pluck('siswa_id')
+                ->each(fn (string $siswa) => $this->alur->finalisasiLewatWaktu($siswa));
+        }
+        $soal = DB::table('kuis_soal')->whereIn('kuis_id', $idKuis)->orderBy('urutan')->get()->groupBy('kuis_id');
+        $semua = DB::table('kuis_percobaan')->whereIn('kuis_id', $idKuis)->when(! $guru, fn ($q) => $q->where('siswa_id', $akun->id))->get();
+        $percobaan = $semua->keyBy('kuis_id');
+        $jawaban = $guru ? DB::table('kuis_jawaban')->whereIn('percobaan_id', $semua->pluck('id'))->get()->groupBy('percobaan_id') : collect();
+        $waktu = fn (?string $t): ?string => $t ? Carbon::parse($t, 'UTC')->toIso8601String() : null;
 
-        return $this->json(['kuis' => $kuis->map(function (object $q) use ($percobaan, $guru): array {
+        return $this->json(['kuis' => $kuis->map(function (object $q) use ($percobaan, $guru, $soal, $semua, $jawaban, $waktu): array {
+            $butir = $soal->get($q->id, collect());
+            if ($guru) {
+                // guru menerima soal beserta kunci dan semua percobaan (jawab per urutan soal asli) untuk rekap dan analisis
+                $urutan = $butir->pluck('urutan', 'id');
+
+                return $this->meta($q) + [
+                    'soal' => $butir->map(fn (object $s): array => $this->opsi($s) + ['a' => (int) $s->kunci])->values()->all(),
+                    'percobaan' => $semua->where('kuis_id', $q->id)->map(function (object $p) use ($butir, $urutan, $jawaban, $waktu): array {
+                        $jawab = array_fill(0, $butir->count(), null);
+                        foreach ($jawaban->get($p->id, collect()) as $x) {
+                            $jawab[(int) $urutan->get($x->soal_id)] = $x->pilihan === null ? null : (int) $x->pilihan;
+                        }
+
+                        return ['s' => $p->siswa_id, 'mulai' => $waktu($p->mulai_at), 'selesai' => $waktu($p->selesai_at),
+                            'skor' => $p->skor === null ? null : (int) $p->skor, 'jawab' => $jawab];
+                    })->values()->all(),
+                ];
+            }
             $j = $percobaan->get($q->id);
             $status = match (true) {
                 $j?->selesai_at !== null => 'selesai',
@@ -48,7 +75,9 @@ final class KuisController extends Controller
                 default => 'tersedia',
             };
 
-            return $this->meta($q) + ($guru ? [] : ['status' => $status] + $this->skorTerlihat($q, $j));
+            return $this->meta($q) + ['status' => $status, 'jumlahSoal' => $butir->count(),
+                'percobaan' => $j ? ['mulai' => $waktu($j->mulai_at), 'selesai' => $waktu($j->selesai_at)] : null,
+            ] + $this->skorTerlihat($q, $j);
         })->values()]);
     }
 
@@ -64,6 +93,9 @@ final class KuisController extends Controller
             abort_unless(Pengguna::dari($akun)->bolehKelolaTugas($mapel->guru_id) && $this->kelas->aktif($mapel), 403);
             DB::table('kuis')->insert($data + ['id' => $id, 'mapel_id' => $mapel->id]);
             $this->simpanSoal($id, $soal);
+            $buka = Carbon::parse($data['dibuka'], 'UTC')->setTimezone('Asia/Jakarta')->format('d/m/Y H:i');
+            $this->kelas->notifikasi(DB::table('mapel_anggota')->where('mapel_id', $mapel->id)->pluck('siswa_id')->all(),
+                $mapel->id, "Kuis baru: {$data['judul']} (dibuka {$buka} WIB)", 'tugas');
         });
 
         return $this->json(['kuis' => $this->meta($this->ambil($id, $akun, true))], 201);
@@ -302,17 +334,21 @@ final class KuisController extends Controller
     private function siswa(object $kuis, object $percobaan): array
     {
         $selesai = $percobaan->selesai_at !== null;
+        $soal = $this->alur->soal($kuis->id);
+        $jawab = DB::table('kuis_jawaban')->where('percobaan_id', $percobaan->id)->pluck('pilihan', 'soal_id');
         $hasil = [
             'status' => $selesai ? 'selesai' : 'sedang dikerjakan', 'versi' => (int) $percobaan->versi,
             'batas' => $this->alur->batas($kuis, $percobaan)->toIso8601String(), 'waktuServer' => now()->utc()->toIso8601String(),
+            'jumlahSoal' => $soal->count(), 'selesai' => $selesai ? Carbon::parse($percobaan->selesai_at, 'UTC')->toIso8601String() : null,
         ] + $this->skorTerlihat($kuis, $percobaan);
+        if (isset($hasil['skor'])) {
+            $hasil['benar'] = $soal->filter(fn (object $s): bool => $jawab->get($s->id) !== null && (int) $jawab->get($s->id) === (int) $s->kunci)->count();
+        }
         $tinjauan = $selesai && $kuis->izinkan_tinjauan && now()->gte(Carbon::parse($kuis->ditutup, 'UTC'));
         if ($selesai && ! $tinjauan) {
             return $hasil;
         }
 
-        $soal = $this->alur->soal($kuis->id);
-        $jawab = DB::table('kuis_jawaban')->where('percobaan_id', $percobaan->id)->pluck('pilihan', 'soal_id');
         $hasil['soal'] = array_map(function (int $i) use ($soal, $jawab, $tinjauan): array {
             $s = $soal->get($i);
             $pilihan = $jawab->get($s->id);

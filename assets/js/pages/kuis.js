@@ -68,6 +68,21 @@ const hasil = q => {
     scrollTo(0, 0);
 };
 
+// Mode API: simpan kuis (tambah bila kuis kosong) lalu muat ulang; isi.buka/tutup sudah berupa waktu ISO
+const simpanKuisApi = async (kuis, isi, pesan) => {
+    const tombol = $('#kzf-simpan');
+    if (tombol.disabled) return;
+    tombol.disabled = true;
+    const hasil = await api(
+        kuis ? 'PUT' : 'POST',
+        'kuis' + (kuis ? '/' + kuis.id : ''),
+        kuis ? { ...isi, versi: kuis.versi } : isi
+    );
+    tombol.disabled = false;
+    if (hasil.ok) return segarkanHalaman(pesan);
+    if (hasil.status === 409 || hasil.status === 404) return segarkanHalaman(hasil.galat, 0);
+    tampilkanGalat(hasil, { judul: '#j', buka: '#bk', tutup: '#tt', durasi: '#dr' });
+};
 P.kuis = () => {
     tutupModal();
     const u = me(),
@@ -181,6 +196,13 @@ P.kuis = () => {
                     ))
                 )
                     return;
+                if (PAKAI_API) {
+                    const kuis = Q.find(x => x.id === b.dataset.d),
+                        hasil = await api('DELETE', 'kuis/' + kuis.id, { versi: kuis.versi });
+                    if (hasil.ok || hasil.status === 404)
+                        return segarkanHalaman(hasil.ok ? 'Kuis dihapus.' : hasil.galat, hasil.ok);
+                    return hasil.status === 409 ? segarkanHalaman(hasil.galat, 0) : flash(hasil.galat);
+                }
                 db.kuis = db.kuis.filter(x => x.id !== b.dataset.d);
                 db.kuisJ = db.kuisJ.filter(x => x.q !== b.dataset.d);
                 if (!(await save())) return;
@@ -196,6 +218,7 @@ P.kuis = () => {
             pengaturan = { tampilkanNilai: nilai.checked, izinkanTinjauan: tinjauan.checked };
         if (id && !kuis) return;
         if (kuis && sudahDikerjakan(kuis)) {
+            if (PAKAI_API) return simpanKuisApi(kuis, pengaturan, 'Pengaturan hasil kuis disimpan.');
             pastikanTerbaru();
             Object.assign(kuis, pengaturan);
             if (!(await save())) return;
@@ -238,6 +261,12 @@ P.kuis = () => {
         };
         if (new Date(o.buka) >= new Date(o.tutup))
             return sorotKolom($('#tt'), 'Waktu ditutup harus setelah waktu dibuka.');
+        if (PAKAI_API)
+            return simpanKuisApi(
+                kuis,
+                { ...o, k: s.c, buka: new Date(o.buka).toISOString(), tutup: new Date(o.tutup).toISOString() },
+                id ? 'Kuis diperbarui.' : `Kuis disimpan dengan ${soal.length} soal dan notifikasi dikirim ke siswa.`
+            );
         pastikanTerbaru();
         if (kuis) Object.assign(kuis, o);
         else {
