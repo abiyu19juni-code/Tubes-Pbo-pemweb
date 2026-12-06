@@ -613,6 +613,13 @@ const komentar = (kid, segar) => {
         e.preventDefault();
         const v = $('#kmi', o).value.trim();
         if (!v) return;
+        if (PAKAI_API) {
+            const hasil = await api('POST', `jawaban/${x.id}/komentar`, { isi: v });
+            if (!hasil.ok) return flash(hasil.galat);
+            x.kom = hasil.data.kom;
+            $('#kmi', o).value = '';
+            return muat();
+        }
         x.kom.push({ dari: u.id, isi: v, t: new Date().toISOString() });
         notify(
             u.id === x.s ? k.guru : x.s,

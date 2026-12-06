@@ -13,5 +13,8 @@ interface PenyimpananLampiran
 
     public function hapus(string $path): void;
 
+    /** Lokasi berkas di disk server (untuk ZIP), atau null bila berkasnya sudah tidak ada. */
+    public function jalurLokal(string $path): ?string;
+
     public function unduh(string $path, string $nama): StreamedResponse;
 }

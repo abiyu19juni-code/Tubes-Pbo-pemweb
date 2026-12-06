@@ -78,6 +78,14 @@ const fdel = (k, ruang = db.ruangBerkas) =>
         .catch(() => {});
 const idBerkas = item => item.fileId || item.id;
 const openF = async (id, name) => {
+    // Mode API: id = path unduhan server (tugas/{id}/lampiran, jawaban/{id}/berkas); PDF dibuka di tab baru
+    if (PAKAI_API) {
+        const a = document.createElement('a');
+        a.href = '/api/' + id;
+        if (/\.pdf$/i.test(name)) a.target = '_blank';
+        else a.download = name;
+        return a.click();
+    }
     try {
         const b = await fget(id);
         if (!b)
@@ -131,6 +139,27 @@ const muatDataDasar = async () => {
     db.rombel = r.rombel;
     db.classes = k.mapel;
 };
+// Nama orang di sekitar pengguna (guru, teman sekelas, anak) agar nm() bekerja tanpa daftar akun lengkap milik admin
+const gabungPengguna = daftar => {
+    const ada = new Set(db.users.map(x => x.id));
+    db.users.push(...daftar.filter(x => !ada.has(x.id)));
+};
+// Bentuk server -> bentuk koleksi frontend. fileId berisi path unduhan API (lihat openF).
+const dariTugas = t => ({ ...t, fileId: t.lampiranTersedia ? `tugas/${t.id}/lampiran` : null });
+const dariJawaban = x => ({
+    ...x,
+    link: x.tautan || '',
+    fileId: x.berkasTersedia ? `jawaban/${x.id}/berkas` : null,
+    kom: x.kom || []
+});
+// Guru/siswa: mapel semester aktif dan tugasnya; siswa juga menerima jawabannya sendiri
+const muatTugas = async () => {
+    const [k, t] = await ambilSemua('mapel', 'tugas');
+    db.classes = k.mapel;
+    gabungPengguna(k.pengguna);
+    db.tugas = t.tugas.map(dariTugas);
+    db.kumpul = t.tugas.filter(x => x.jawaban).map(x => dariJawaban(x.jawaban));
+};
 const muatData = {
     pengguna: muatDataDasar,
     rombel: muatDataDasar,
@@ -138,6 +167,24 @@ const muatData = {
     // shortcut: ruang kelas guru/siswa (materi, tugas) belum tersambung; baru admin yang memuat datanya (fase 4)
     kelas: async () => {
         if (me()?.r === 'admin') await muatDataDasar();
+    },
+    // shortcut: materi dan kuis di halaman ini menyusul (fase 4 dan 5); baru tugas yang dimuat dari server
+    tugas: muatTugas,
+    // Penilaian: jawaban hanya untuk tugas yang sedang dipilih (sessionStorage 't', sama dengan P.penilaian)
+    penilaian: async () => {
+        await muatTugas();
+        const ada = db.tugas.map(t => t.id),
+            id = ada.includes(sessionStorage.getItem('t')) ? sessionStorage.getItem('t') : ada[0];
+        if (!id) return;
+        const [j] = await ambilSemua(`tugas/${id}/jawaban`);
+        db.kumpul = j.jawaban.map(dariJawaban);
+    },
+    riwayat: async () => {
+        const [r] = await ambilSemua('riwayat');
+        db.classes = r.mapel;
+        db.tugas = r.tugas.map(dariTugas);
+        db.kumpul = r.jawaban.map(dariJawaban);
+        gabungPengguna(r.anak.map(a => ({ id: a.id, n: a.nama, r: 'siswa' })));
     }
 };
 // Setelah menyimpan ke server: muat ulang data halaman ini lalu gambar ulang. Dipakai juga saat data sudah diubah (409).
