@@ -4,6 +4,36 @@ Rancangan kelas backend dengan empat pilar OOP: **abstraksi**, **pewarisan (inhe
 
 Kode aturan seperti `[U11]` merujuk ke [aturan-bisnis.md](aturan-bisnis.md), dan nama tabel merujuk ke [skema-database.sql](skema-database.sql).
 
+## Alur tugas yang sudah berjalan di Laravel
+
+```mermaid
+classDiagram
+    class Pengguna {
+        <<abstract>>
+        +bolehLihatHasil(siswaId, anak) bool
+    }
+    Pengguna <|-- Admin
+    Pengguna <|-- Guru
+    Pengguna <|-- Siswa
+    Pengguna <|-- OrangTua
+    class NilaiJawaban {
+        -int nilai
+        +beriNilai(nilai, maksimal)
+        +angka() int
+    }
+    class PenyimpananLampiran {
+        <<interface>>
+        +simpan(berkas) string
+        +hapus(path)
+        +unduh(path, nama)
+    }
+    PenyimpananLampiran <|.. PenyimpananLampiranLokal
+    AlurTugas --> NilaiJawaban
+    AlurTugas --> PenyimpananLampiran
+```
+
+`Akun` menangani sesi Laravel. Layanan memetakan akun ke turunan `Pengguna` untuk memeriksa cakupan akses. `NilaiJawaban` menjaga nilai tetap dalam batas tugas. Lampiran disimpan lewat interface, dan versi jawaban diperiksa sebelum perubahan diterima. Diagram berikut mendokumentasikan rancangan untuk modul lanjutan.
+
 ## 1. Pengguna dan hak akses
 
 Inti hak akses ada di sini. Setiap endpoint cukup bertanya ke objek pengguna, tanpa `if (peran == ...)` yang tersebar di mana-mana.

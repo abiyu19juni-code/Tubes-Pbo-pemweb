@@ -5,49 +5,45 @@ Backend API untuk ELMA. Rancangannya ada di folder [`../docs`](../docs):
 | Dokumen | Isi |
 |---|---|
 | [aturan-bisnis.md](../docs/aturan-bisnis.md) | Aturan validasi dan hak akses (kode seperti `[T3]`, `[K4a]`) |
-| [api-endpoint.md](../docs/api-endpoint.md) | 72 endpoint REST + kontrak bentuk JSON frontend ↔ kolom database |
+| [api-endpoint.md](../docs/api-endpoint.md) | Kontrak endpoint REST dan padanan JSON frontend dengan kolom database |
 | [skema-database.sql](../docs/skema-database.sql) | 25 tabel MariaDB beserta batasannya (sudah diuji muat di MariaDB 10.11) |
 
-Frontend sudah memiliki alur konfirmasi simpan di `assets/js/core/data.js`. Saat integrasi, muat sesi dan data halaman
-dari Laravel, lalu hubungkan formulir ke endpoint per aksi sesuai kontrak API. Controller memakai autentikasi Laravel,
-Policy untuk lingkup akses, Form Request untuk validasi, dan transaksi untuk perubahan data beserta notifikasinya.
+Halaman `/integrasi` menggunakan Laravel dan MariaDB untuk sesi, tugas, kuis, presensi, dan rapor. Admin meninjau akun dan mapel serta membaca rapor. Guru membuat dan menilai tugas, mengatur kuis, mengisi presensi dari jadwal, dan menulis catatan sebagai wali kelas. Siswa mengumpulkan tugas dan kuis. Siswa dan orang tua dapat membaca presensi dan rapor sesuai akun masing-masing. Halaman HTML di folder utama masih memakai penyimpanan browser.
 
 ## Menjalankan
 
-Kebutuhan: PHP 8.3+ (terpasang 8.5 di `D:\app\php`), Composer, dan MariaDB XAMPP (`D:\app`).
+Gunakan PHP 8.3 atau lebih baru, Composer, dan MariaDB. Di Windows pengembangan ELMA memakai PHP 8.5 dan MariaDB dari XAMPP di `D:\app`.
 
 1. Nyalakan MariaDB dari XAMPP Control Panel (atau `D:\app\mysql_start.bat`). Jangan jalankan layanan MySQL80
    bersamaan karena sama-sama memakai port 3306.
-2. Buat database (sekali saja):
+2. Buat database khusus integrasi:
    ```
-   D:\app\mysql\bin\mariadb.exe -u root -e "CREATE DATABASE IF NOT EXISTS elma CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+   D:\app\mysql\bin\mariadb.exe -u root -e "CREATE DATABASE IF NOT EXISTS elma_integrasi CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
    ```
-3. Di folder `backend`:
-   ```
-   composer install
-   copy .env.example .env
+3. Di folder `backend`, jalankan `composer install`. Buat `.env` dari `.env.example` jika belum ada, lalu set `DB_DATABASE=elma_integrasi` dan sesuaikan kredensial MariaDB. Jalankan:
+   ```powershell
    php artisan key:generate
    php artisan migrate
-   php artisan serve
+   php artisan elma:impor-cadangan tests/Fixtures/cadangan-lama-tugas.json
+   php -d upload_max_filesize=10M -d post_max_size=12M artisan serve --host=127.0.0.1
    ```
-4. Buka <http://127.0.0.1:8000/up>, harus menjawab 200.
+4. Buka <http://127.0.0.1:8000/integrasi>. Akun contoh `adminuji`, `gurusari`, `dina`, dan `ortudina` memakai password `Sandi-Uji-2026`. Pakai akun ini di database contoh saja.
 
-Tes: `php artisan test`.
+Untuk memulihkan paket dari menu **Unduh cadangan lengkap**, jalankan `php artisan elma:impor-cadangan path/ke/cadangan.json`. Paket `elma-cadangan` versi 1 memulihkan data dan berkas yang tersedia. Pakai `--lengkap` untuk JSON lama yang berisi data semua modul dan `--alur-tugas` untuk pemulihan parsial dari JSON lama. Importir menerima berkas JSON hingga 64 MB dan hanya berjalan pada database ELMA kosong. Nama lampiran yang hilang tetap dicatat.
 
-## Pemeriksaan sebelum menyambungkan frontend
+## Pengujian
 
-1. Siapkan migrasi Laravel mengikuti skema SQL. Gunakan akun admin yang dibuat oleh seeder dengan password yang di-hash.
-2. Uji alur login dan logout untuk admin, guru, siswa, dan orang tua. Pastikan akses diperiksa sampai tingkat data, seperti
-   mapel yang diampu, jawaban milik siswa, dan anak yang terhubung ke akun orang tua.
-3. Uji penyimpanan dengan dua klien yang membuka versi yang sama. Penyimpanan pertama berhasil dan penyimpanan kedua mendapat `409`.
-   Verifikasi bahwa judul, lampiran, dan notifikasi tetap mengikuti perubahan yang diterima server.
-4. Jalankan `tests/skema-presensi.sql` pada MariaDB pengujian setelah memuat skema. Fixture di-rollback setelah uji. Uji ulang
-   skenario tersebut melalui API setelah endpoint tersedia, termasuk penggantian jadwal dan tautan notifikasi pertemuan lama.
+Dari folder utama repo, jalankan skrip ini setelah memasang dependensi PHP dan Node.js serta Chrome. Skrip membuat database dan server lokal sementara, menerapkan migrasi, menguji Laravel, memulihkan cadangan, menjalankan Playwright di Chrome, lalu membersihkan data uji.
+
+```powershell
+.\backend\tests\Browser\uji-integrasi-windows.ps1 -MariaDbBin 'D:\app\mysql\bin'
+```
+
+Migrasi Laravel membuat 25 tabel ELMA. Tes fitur memakai skema hasil migrasi, termasuk pemulihan cadangan lengkap, tenggat kuis di server, rapor arsip, dan identitas presensi saat jadwal diganti. Skrip Windows juga menguji rollback kedua migrasi serta skema SQL referensi.
 
 ## Catatan
 
 - Aktifkan `extension=intl` di `D:\app\php\php.ini` (hapus `;` di depannya). Laravel memakainya untuk format angka,
   misalnya pada `php artisan db:show`.
-- Kelas domain dibuat sendiri agar empat pilar OOP terlihat: abstraksi dan pewarisan (`Pengguna` abstrak →
-  `Admin`, `Guru`, `Siswa`, `OrangTua`), enkapsulasi (aturan bisnis di dalam kelas domain, bukan di controller),
-  dan polimorfisme (hak akses dan menu yang berbeda per peran lewat metode yang sama).
+- `Pengguna` adalah kelas abstrak. `Admin`, `Guru`, `Siswa`, dan `OrangTua` mewarisi identitasnya dan memberi perilaku berbeda pada metode akses yang sama.
+- `NilaiJawaban` mengenakan batas yang sama setiap kali nilai ditetapkan. `PenyimpananLampiran` menyediakan abstraksi penyimpanan privat.

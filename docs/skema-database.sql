@@ -316,7 +316,7 @@ CREATE TABLE presensi_pertemuan (
 CREATE TRIGGER presensi_slot_asal_baru BEFORE INSERT ON presensi_pertemuan FOR EACH ROW
     SET NEW.slot_asal = COALESCE(NEW.slot_asal, NEW.jadwal_id);
 CREATE TRIGGER presensi_slot_asal_ubah BEFORE UPDATE ON presensi_pertemuan FOR EACH ROW
-    SET NEW.slot_asal = COALESCE(NEW.slot_asal, NEW.jadwal_id);
+    SET NEW.slot_asal = COALESCE(OLD.slot_asal, NEW.slot_asal, NEW.jadwal_id);
 
 CREATE TABLE presensi_siswa (
     pertemuan_id    VARCHAR(32)  NOT NULL,
@@ -374,6 +374,7 @@ CREATE TABLE notifikasi (
     mapel_id        VARCHAR(32)  NULL,
     anak_id         VARCHAR(32)  NULL,                           -- notifikasi alpa: membuka presensi anak ini
     pertemuan_id    VARCHAR(32)  NULL,                           -- [P5] membuka sesi yang dirujuk
+    kunci_pengingat VARCHAR(100) NULL,
     dibaca          BOOLEAN      NOT NULL DEFAULT FALSE,
     dibuat_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     KEY notifikasi_penerima (penerima_id, dibaca, dibuat_at),

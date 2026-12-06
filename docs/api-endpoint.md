@@ -112,12 +112,14 @@ Untuk mengganti lampiran, simpan berkas baru dengan kunci terpisah. Setelah vali
 | POST / PUT | `/api/kuis`, `/api/kuis/{id}` | G | [Q1] [Q2]; setelah ada percobaan hanya pengaturan hasil [Q8] [Q9] | kuis |
 | DELETE | `/api/kuis/{id}` | G | [Q13] | kuis |
 | POST | `/api/kuis/{id}/mulai` | S | [Q3] [Q5]; waktu mulai dari server [Q4]; balas soal teracak **tanpa kunci** [Q11] | tugas, kuis, dashboard |
-| PUT | `/api/kuis/{id}/jawaban` | S | Simpan pilihan per soal selama waktu masih ada [Q4] | kuis |
+| PUT | `/api/kuis/{id}/jawaban` | S | Simpan satu pilihan atau beberapa pilihan dalam satu transaksi selama waktu masih ada [Q4] | kuis |
 | POST | `/api/kuis/{id}/kumpul` | S | Hitung skor [Q7]; skor hanya dikirim bila `tampilkan_nilai` [A3] | kuis |
 | GET | `/api/kuis/{id}/hasil` | S | Skor sesuai [A3]; soal & kunci hanya setelah ditutup dan diizinkan [Q10] | kuis |
 | GET | `/api/kuis/{id}/rekap` | G | Skor semua siswa + analisis per soal; CSV | kuis |
 
 Kuis yang habis waktunya ditutup otomatis [Q6]: saat diakses berikutnya (`/mulai`, `/hasil`, `/api/kuis`), atau lewat cron.
+
+Penyimpanan jawaban menyertakan `versi` dan `soal` serta `pilihan`, atau `jawaban` yang memetakan indeks soal ke pilihan. Kirim `null` untuk pilihan yang kosong. Percobaan yang sudah berubah menghasilkan `409`. Waktu pada respons `mulai` membantu frontend menampilkan sisa waktu berdasarkan batas dari server.
 
 ## 9. Presensi
 
@@ -150,6 +152,7 @@ Saat menyimpan presensi, kunci baris mapel dalam transaksi agar dua permintaan u
 | Metode | Path | Peran | Lingkup / aturan | Dipakai halaman |
 |---|---|---|---|---|
 | GET | `/api/beranda` | semua | Ringkasan per peran (lihat `pages/dashboard.js`); untuk O per anak | dashboard |
+| GET | `/api/rapor/pilihan?tahun=&semester=` | A G S O | Daftar periode dan siswa yang boleh dipilih untuk periode tersebut | rapor |
 | GET | `/api/rapor?siswa=&tahun=&semester=` | A G S O | A: semua; G: siswa rombel yang ia walikan; S: dirinya; O: anaknya; nilai kuis tersembunyi ditahan [Q12]; rombel semester itu [R3] | rapor |
 | PUT | `/api/rapor/catatan` | A G | Wali rombel itu atau admin [R4] | rapor |
 | GET | `/api/laporan?mode=kelas\|siswa&…` | A G O | G: mapel yang diampu; O: anaknya; filter periode tenggat | laporan |
@@ -183,7 +186,7 @@ Respons API mempertahankan **nama field frontend** untuk data yang boleh dilihat
 | `presensi` | `presensi_pertemuan`, `presensi_siswa` | `k` → `mapel_id`, `slot` → `slot_asal` (identitas arsip), `jadwal_id` adalah rujukan yang masih aktif, `jam{mulai, selesai}` → `jam_mulai`, `jam_selesai`, `tgl` → `tanggal`, `data{siswa: status}` / `ket{siswa: teks}` → `presensi_siswa (status, keterangan)` |
 | `forum` | `forum_post`, `forum_balasan` | `k` → `mapel_id`, `dari` → `penulis_id`, `t` → `dibuat_at`, `balas[] {dari, isi, t}` → `forum_balasan` |
 | `pengumuman` | `pengumuman_sekolah` | `dari` → `penulis_id`, `t` → `dibuat_at` |
-| `notif` | `notifikasi` | `to` → `penerima_id`, `ke` → `tujuan`, `k` → `mapel_id`, `anak` → `anak_id`, `pertemuan` → `pertemuan_id`, `baca` → `dibaca`, `t` → `dibuat_at` |
+| `notif` | `notifikasi` | `to` → `penerima_id`, `ke` → `tujuan`, `k` → `mapel_id`, `anak` → `anak_id`, `pertemuan` → `pertemuan_id`, `key` → `kunci_pengingat`, `baca` → `dibaca`, `t` → `dibuat_at` |
 | `catatan` | `catatan_wali` | `s` → `siswa_id`, `tahun` → `tahun_ajaran`, `sem` → `semester` |
 
 Field yang hanya ada di database (`versi`, `password_hash`, `*_path`) tidak dikirim, kecuali `versi` yang ikut dikirim balik saat mengubah data [B4].

@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Akun;
 use App\Models\User;
 
 return [
@@ -42,6 +43,10 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+        'elma' => [
+            'driver' => 'session',
+            'provider' => 'pengguna',
+        ],
     ],
 
     /*
@@ -65,6 +70,10 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', User::class),
+        ],
+        'pengguna' => [
+            'driver' => 'eloquent',
+            'model' => Akun::class,
         ],
 
         // 'users' => [
