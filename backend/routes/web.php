@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AlurTugasController;
 use App\Http\Controllers\HalamanController;
+use App\Http\Controllers\JadwalController;
 use App\Http\Controllers\KuisController;
 use App\Http\Controllers\MapelController;
 use App\Http\Controllers\MateriController;
@@ -81,6 +82,11 @@ Route::prefix('api')->group(function (): void {
         Route::post('kuis/{id}/kumpul', [KuisController::class, 'kumpul']);
         Route::get('kuis/{id}/hasil', [KuisController::class, 'hasil']);
         Route::get('kuis/{id}/rekap', [KuisController::class, 'rekap']);
+        Route::get('jadwal', [JadwalController::class, 'daftar']);
+        Route::post('jadwal', [JadwalController::class, 'buat']);
+        Route::put('jadwal/{id}', [JadwalController::class, 'ubah']);
+        Route::delete('jadwal/{id}', [JadwalController::class, 'hapus']);
+        Route::get('presensi', [PresensiController::class, 'daftar']);
         Route::get('presensi/agenda', [PresensiController::class, 'agenda']);
         Route::get('mapel/{id}/presensi', [PresensiController::class, 'mapel']);
         Route::put('presensi', [PresensiController::class, 'simpan']);

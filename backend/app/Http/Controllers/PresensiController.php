@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Akun;
 use App\Models\Pengguna;
 use App\Services\AlurTugas;
+use App\Services\DataDasar;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -17,6 +18,59 @@ use Illuminate\Validation\ValidationException;
 final class PresensiController
 {
     public function __construct(private readonly AlurTugas $kelas) {}
+
+    /**
+     * Data halaman Presensi dalam bentuk koleksi frontend (db.presensi). Guru: semua pertemuan mapel aktif yang diampu,
+     * nama siswa, dan orang tua (untuk rekap WhatsApp). Siswa/orang tua: mapel semua periode yang diikuti atau pernah
+     * tercatat, dengan status dirinya/anaknya saja.
+     */
+    public function daftar(Request $request): JsonResponse
+    {
+        $akun = $request->user();
+        abort_unless(in_array($akun->peran, ['guru', 'siswa', 'ortu'], true), 403);
+        $guru = $akun->peran === 'guru';
+        $siswa = $akun->peran === 'siswa' ? [$akun->id] : $this->anak($akun)->all();
+        $periode = DB::table('pengaturan')->where('id', 1)->first();
+        $mapelId = $guru
+            ? DB::table('mapel')->where(['guru_id' => $akun->id, 'tahun_ajaran' => $periode?->tahun_ajaran, 'semester' => $periode?->semester])->pluck('id')
+            : DB::table('mapel_anggota')->whereIn('siswa_id', $siswa)->pluck('mapel_id')->merge(
+                DB::table('presensi_siswa')->join('presensi_pertemuan as p', 'p.id', '=', 'pertemuan_id')->whereIn('siswa_id', $siswa)->pluck('p.mapel_id')
+            )->unique();
+        $mapel = collect((new DataDasar)->mapel($mapelId->values()->all()));
+        if (! $guru) {
+            $mapel = $mapel->map(fn (array $k): array => ['members' => array_values(array_intersect($k['members'], $siswa))] + $k);
+        }
+        $pertemuan = DB::table('presensi_pertemuan')->whereIn('mapel_id', $mapelId)->orderBy('tanggal')->orderBy('jam_mulai')->get();
+        $catatan = DB::table('presensi_siswa')->whereIn('pertemuan_id', $pertemuan->pluck('id'))
+            ->when(! $guru, fn ($q) => $q->whereIn('siswa_id', $siswa))->get();
+        $perPertemuan = $catatan->groupBy('pertemuan_id');
+
+        $orang = $mapel->pluck('guru')->merge($mapel->pluck('members')->flatten())->merge($catatan->pluck('siswa_id'))->merge($siswa)->filter()->unique();
+        $ortu = $guru ? DB::table('orang_tua_anak')->whereIn('siswa_id', $orang)->get()->groupBy('ortu_id') : collect();
+        $pengguna = DB::table('pengguna')->whereIn('id', $orang->merge($ortu->keys()))->orderBy('nama')->get(['id', 'nama', 'peran', 'nis_nip', 'hp'])
+            ->map(fn (object $p): array => array_filter([
+                'id' => $p->id, 'n' => $p->nama, 'r' => $p->peran,
+                'nis' => $p->peran === 'siswa' ? $p->nis_nip : null,
+                'hp' => $p->peran === 'ortu' ? $p->hp : null,
+                'anak' => $p->peran === 'ortu' ? $ortu->get($p->id)?->pluck('siswa_id')->all() : null,
+            ], fn (mixed $v): bool => $v !== null));
+
+        return response()->json([
+            'mapel' => $mapel->values(),
+            'pengguna' => $pengguna,
+            'presensi' => $pertemuan->map(function (object $p) use ($perPertemuan): array {
+                $baris = $perPertemuan->get($p->id, collect());
+
+                return [
+                    'id' => $p->id, 'k' => $p->mapel_id, 'slot' => $p->jadwal_id ?? $p->slot_asal,
+                    'jam' => $p->jam_mulai ? ['mulai' => substr($p->jam_mulai, 0, 5), 'selesai' => substr($p->jam_selesai, 0, 5)] : null,
+                    'tgl' => substr((string) $p->tanggal, 0, 10), 'topik' => $p->topik ?? '', 'versi' => (int) $p->versi,
+                    'data' => (object) $baris->pluck('status', 'siswa_id')->all(),
+                    'ket' => (object) $baris->whereNotNull('keterangan')->pluck('keterangan', 'siswa_id')->all(),
+                ];
+            }),
+        ])->header('Cache-Control', 'no-store');
+    }
 
     public function agenda(Request $request): JsonResponse
     {

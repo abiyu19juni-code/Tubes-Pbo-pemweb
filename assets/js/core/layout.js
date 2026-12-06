@@ -332,7 +332,9 @@ function bukaPencarianCepat() {
 // Pengingat tenggat (SRS fitur 10): sekali per tugas, saat tenggat <= 24 jam lagi dan belum dikumpulkan
 const remind = () => {
     const u = me();
-    if (u.r !== 'siswa') return;
+    // shortcut: mode API belum punya pengingat tenggat (save() di sini ditolak dan memuat ulang halaman tanpa henti);
+    // server mengirimnya lewat tugas.tenggat_diingatkan saat notifikasi tersambung (fase 6)
+    if (u.r !== 'siswa' || PAKAI_API) return;
     const now = Date.now();
     let n = 0;
     mapelSaya().forEach(k =>
