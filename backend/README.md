@@ -39,7 +39,13 @@ Dari folder utama repo, jalankan skrip ini setelah memasang dependensi PHP dan N
 .\backend\tests\Browser\uji-integrasi-windows.ps1 -MariaDbBin 'D:\app\mysql\bin'
 ```
 
-Migrasi Laravel membuat 25 tabel ELMA. Tes fitur memakai skema hasil migrasi, termasuk pemulihan cadangan lengkap, tenggat kuis di server, rapor arsip, dan identitas presensi saat jadwal diganti. Skrip Windows juga menguji rollback kedua migrasi serta skema SQL referensi.
+Migrasi Laravel membuat 25 tabel ELMA beserta constraint CHECK dari skema (hanya di MariaDB/MySQL). Tes fitur memakai skema hasil migrasi, termasuk pemulihan cadangan lengkap, tenggat kuis di server, rapor arsip, dan identitas presensi saat jadwal diganti. Skrip Windows juga menguji rollback ketiga migrasi serta skema SQL referensi.
+
+`php artisan test` memakai SQLite, jadi tes constraint (`ConstraintDatabaseTest`) dilewati. Untuk menjalankannya di MariaDB:
+
+```powershell
+$env:DB_CONNECTION = 'mariadb'; $env:DB_DATABASE = 'elma_uji'; php artisan test
+```
 
 ## Catatan
 

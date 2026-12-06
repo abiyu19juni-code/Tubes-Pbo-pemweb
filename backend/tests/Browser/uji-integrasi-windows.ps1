@@ -56,8 +56,10 @@ $elmaHttpPort = & $elmaPort
 if ($elmaHttpPort -eq [int]$elmaVars.DB_PORT) { $elmaHttpPort = & $elmaPort }
 $elmaVars.ELMA_INTEGRATION_URL = "http://127.0.0.1:$elmaHttpPort"
 $elmaVars.APP_URL = $elmaVars.ELMA_INTEGRATION_URL
-$elmaVars.APP_KEY = & $elmaPhp -r 'echo "base64:".base64_encode(random_bytes(32));'
-Pastikan-Lulus 'pembuatan kunci aplikasi uji'
+# Kunci dibuat di PowerShell: Windows PowerShell 5.1 membuang kutip ganda dalam argumen untuk php -r.
+$elmaKunci = New-Object byte[] 32
+[Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($elmaKunci)
+$elmaVars.APP_KEY = 'base64:' + [Convert]::ToBase64String($elmaKunci)
 
 try {
     New-Item -ItemType Directory -Path $elmaTmp | Out-Null
@@ -111,12 +113,15 @@ echo $pdo->query('SELECT VERSION()')->fetchColumn(), PHP_EOL;
         & $elmaPhp vendor/bin/phpunit --bootstrap $elmaBootstrap --do-not-cache-result
         Pastikan-Lulus 'tes fitur Laravel di MariaDB'
         $elmaFixture = Join-Path $elmaTmp 'cadangan-browser.json'
-        $data = Get-Content -Raw -LiteralPath 'tests/Fixtures/cadangan-lama-tugas.json' | ConvertFrom-Json -AsHashtable
-        $data.classes[0].rombel = 'r1'
-        $data.rombel = @(@{ id = 'r1'; nama = 'XI A'; tingkat = 'XI'; tahun = '2026/2027'; wali = 'g1'; members = @('s1') })
-        $data.jadwal = @(@{ id = 'slot0'; r = 'r1'; k = 'k1'; hari = 1; mulai = '07:00'; selesai = '08:00' })
-        @{ format = 'elma-cadangan'; versi = 1; data = $data; berkas = @() } |
-            ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $elmaFixture -Encoding utf8
+        # Add-Member dan WriteAllText agar jalan di Windows PowerShell 5.1 (tanpa -AsHashtable; utf8 di 5.1 menulis BOM)
+        $data = Get-Content -Raw -LiteralPath 'tests/Fixtures/cadangan-lama-tugas.json' | ConvertFrom-Json
+        $data.classes[0] | Add-Member -NotePropertyName rombel -NotePropertyValue 'r1' -Force
+        $data | Add-Member -NotePropertyName rombel -Force -NotePropertyValue @(
+            @{ id = 'r1'; nama = 'XI A'; tingkat = 'XI'; tahun = '2026/2027'; wali = 'g1'; members = @('s1') })
+        $data | Add-Member -NotePropertyName jadwal -Force -NotePropertyValue @(
+            @{ id = 'slot0'; r = 'r1'; k = 'k1'; hari = 1; mulai = '07:00'; selesai = '08:00' })
+        $elmaJson = @{ format = 'elma-cadangan'; versi = 1; data = $data; berkas = @() } | ConvertTo-Json -Depth 30
+        [IO.File]::WriteAllText($elmaFixture, $elmaJson, (New-Object Text.UTF8Encoding $false))
         & $elmaPhp artisan elma:impor-cadangan $elmaFixture
         Pastikan-Lulus 'pemulihan cadangan lengkap untuk tes browser'
     } finally {
@@ -163,8 +168,8 @@ module.exports = {
     $null = $elmaHttpProcess.WaitForExit(4000)
     Push-Location -LiteralPath $elmaBackend
     try {
-        & $elmaPhp artisan migrate:rollback --step=2 --force --no-interaction
-        Pastikan-Lulus 'rollback kedua migrasi ELMA pada database uji'
+        & $elmaPhp artisan migrate:rollback --step=3 --force --no-interaction
+        Pastikan-Lulus 'rollback ketiga migrasi ELMA pada database uji'
     } finally {
         Pop-Location
     }
