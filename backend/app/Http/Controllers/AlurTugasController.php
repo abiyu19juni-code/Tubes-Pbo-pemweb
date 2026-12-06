@@ -47,7 +47,8 @@ final class AlurTugasController extends Controller
     public function tugas(Request $request): JsonResponse
     {
         $akun = $request->user('elma');
-        abort_unless(in_array($akun->peran, ['guru', 'siswa'], true), 403);
+        // admin hanya membaca (halaman Laporan); jawaban per tugas lewat mapel/{id}/jawaban
+        abort_unless(in_array($akun->peran, ['admin', 'guru', 'siswa'], true), 403);
         $daftar = DB::table('tugas')->join('mapel', 'mapel.id', '=', 'tugas.mapel_id')
             ->whereIn('tugas.mapel_id', $this->mapelAktif($akun)->select('mapel.id'))
             ->orderBy('tugas.tenggat')->orderBy('tugas.id')
@@ -129,7 +130,8 @@ final class AlurTugasController extends Controller
     public function jawabanMapel(Request $request, string $id): JsonResponse
     {
         $mapel = DB::table('mapel')->where('id', $id)->first() ?? abort(404, 'Mata pelajaran tidak ditemukan.');
-        abort_unless(Pengguna::dari($request->user('elma'))->bolehKelolaTugas($mapel->guru_id) && $this->alur->aktif($mapel), 403);
+        $aktor = Pengguna::dari($request->user('elma'));
+        abort_unless(($aktor->bolehKelolaTugas($mapel->guru_id) || $aktor->bolehLihatAkun()) && $this->alur->aktif($mapel), 403);
         $jawaban = DB::table('jawaban')->whereIn('tugas_id', DB::table('tugas')->where('mapel_id', $id)->select('id'))
             ->orderBy('dikumpulkan_at')->get();
 

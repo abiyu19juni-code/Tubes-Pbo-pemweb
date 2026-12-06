@@ -20,7 +20,7 @@ final class KuisController extends Controller
     public function daftar(Request $request): JsonResponse
     {
         $akun = $request->user('elma');
-        abort_unless(in_array($akun->peran, ['guru', 'siswa', 'ortu'], true), 403);
+        abort_unless(in_array($akun->peran, ['admin', 'guru', 'siswa', 'ortu'], true), 403);
         $periode = DB::table('pengaturan')->where('id', 1)->first();
         if (! $periode) {
             return $this->json(['kuis' => []]);
@@ -28,12 +28,13 @@ final class KuisController extends Controller
         if ($akun->peran === 'ortu') {
             return $this->json(['kuis' => $this->kuisAnak($akun, $periode)]);
         }
-        $guru = $akun->peran === 'guru';
+        // admin membaca seperti guru untuk semua mapel semester aktif (halaman Laporan)
+        $guru = in_array($akun->peran, ['guru', 'admin'], true);
         $query = DB::table('kuis')->join('mapel', 'mapel.id', '=', 'kuis.mapel_id')
             ->where('mapel.tahun_ajaran', $periode->tahun_ajaran)->where('mapel.semester', $periode->semester);
-        if ($guru) {
+        if ($akun->peran === 'guru') {
             $query->where('mapel.guru_id', $akun->id);
-        } else {
+        } elseif (! $guru) {
             $this->alur->finalisasiLewatWaktu($akun->id);
             $query->whereIn('kuis.mapel_id', DB::table('mapel_anggota')->where('siswa_id', $akun->id)->select('mapel_id'));
         }

@@ -40,6 +40,12 @@ final class BerandaTest extends TestCase
         $this->masuk('adminuji');
         $this->getJson('/api/beranda')->assertOk()->assertJsonPath('jumlahJawaban', 2)->assertJsonPath('jumlahPost', 0)
             ->assertJsonPath('tugas.0.k', 'k1');
+        // halaman Laporan admin: endpoint baca guru juga terbuka untuk admin
+        $this->getJson('/api/tugas')->assertOk();
+        $this->getJson('/api/materi')->assertOk();
+        $this->getJson('/api/kuis')->assertOk()->assertJsonPath('kuis.0.soal.0.a', 1)->assertJsonPath('kuis.0.percobaan.0.skor', 100);
+        $this->getJson('/api/mapel/k1/jawaban')->assertOk()->assertJsonPath('jawaban.0.s', 's1');
+        $this->postJson('/api/kuis', ['k' => 'k1'])->assertForbidden();
     }
 
     private function masuk(string $username): void
