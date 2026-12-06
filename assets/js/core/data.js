@@ -152,14 +152,29 @@ const dariJawaban = x => ({
     fileId: x.berkasTersedia ? `jawaban/${x.id}/berkas` : null,
     kom: x.kom || []
 });
-// Guru/siswa: mapel semester aktif dan tugasnya; siswa juga menerima jawabannya sendiri
+// Kuis dari server -> db.kuis dan db.kuisJ. Guru menerima soal, kunci, dan semua percobaan; siswa hanya jumlah soal dan
+// percobaannya sendiri (soal dimuat saat mengerjakan, lihat kerjakanKuisApi).
+const muatKuis = daftar => {
+    const u = me();
+    // shortcut: soal siswa berupa slot kosong agar q.soal.length tetap benar; isinya hanya dari POST kuis/{id}/mulai
+    db.kuis = daftar.map(q => (q.soal ? q : { ...q, soal: Array.from({ length: q.jumlahSoal }) }));
+    db.kuisJ = daftar.flatMap(q =>
+        q.soal
+            ? q.percobaan.map(p => ({ id: q.id + ':' + p.s, q: q.id, ...p }))
+            : q.percobaan
+              ? [{ id: q.id + ':' + u.id, q: q.id, s: u.id, ...q.percobaan, skor: q.skor ?? null }]
+              : []
+    );
+};
+// Guru/siswa: mapel semester aktif beserta tugas, materi, dan kuisnya; siswa juga menerima jawabannya sendiri
 const muatTugas = async () => {
-    const [k, t] = await ambilSemua('mapel', 'tugas');
+    const [k, t, m, q] = await ambilSemua('mapel', 'tugas', 'materi', 'kuis');
     db.classes = k.mapel;
     gabungPengguna(k.pengguna);
     db.tugas = t.tugas.map(dariTugas);
     db.kumpul = t.tugas.filter(x => x.jawaban).map(x => dariJawaban(x.jawaban));
-    db.materi = (await ambilSemua('materi'))[0].materi;
+    db.materi = m.materi;
+    muatKuis(q.kuis);
 };
 const muatData = {
     pengguna: muatDataDasar,
@@ -173,9 +188,9 @@ const muatData = {
         if (me()?.r === 'guru' && k && db.classes.some(x => x.id === k))
             db.kumpul = (await ambilSemua(`mapel/${encodeURIComponent(k)}/jawaban`))[0].jawaban.map(dariJawaban);
     },
-    // shortcut: kuis di halaman ini menyusul (fase 5)
     tugas: muatTugas,
     materi: muatTugas,
+    kuis: muatTugas,
     // Penilaian: jawaban hanya untuk tugas yang sedang dipilih (sessionStorage 't', sama dengan P.penilaian)
     penilaian: async () => {
         await muatTugas();

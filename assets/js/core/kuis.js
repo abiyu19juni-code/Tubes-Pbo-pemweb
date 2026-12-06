@@ -32,6 +32,7 @@ const TAGQ = {
 };
 // kuis yang waktunya habis saat siswa meninggalkan halaman ditutup dengan jawaban terakhir yang tersimpan
 const tutupBasi = () => {
+    if (PAKAI_API) return; // server menutupnya saat daftar kuis dimuat
     const u = me();
     let ub = 0;
     db.kuisJ
@@ -87,6 +88,7 @@ const lapisKuis = label => {
 
 // Mengerjakan kuis: konfirmasi mulai (sekali), timer, jawaban tersimpan setiap memilih, kumpul otomatis saat waktu habis
 const kerjakanKuis = async (qid, segar) => {
+    if (PAKAI_API) return kerjakanKuisApi(qid, segar);
     const u = me(),
         q = db.kuis.find(x => x.id === qid);
     let j = db.kuisJ.find(x => x.q === qid && x.s === u.id);
@@ -238,10 +240,45 @@ const kerjakanKuis = async (qid, segar) => {
 
 // Hasil siswa menampilkan skor sesuai pengaturan. Tinjauan hanya dibuka setelah kuis ditutup.
 const hasilKuis = (qid, segar) => {
+    if (PAKAI_API) return hasilKuisApi(qid, segar);
     const u = me(),
         q = db.kuis.find(x => x.id === qid),
         x = db.kuisJ.find(y => y.q === qid && y.s === u.id && y.selesai);
     if (!q || !x) return;
+    const tinjau = tinjauanKuisDiizinkan(q) && new Date() >= new Date(q.tutup);
+    tampilkanHasil(
+        q,
+        {
+            selesai: x.selesai,
+            skor: x.skor,
+            benar: benarQ(q, x),
+            jumlah: q.soal.length,
+            soal: tinjau ? q.soal.map((s, i) => ({ ...s, pilihan: x.jawab[i] })) : null
+        },
+        segar
+    );
+};
+// Mode API: skor, jumlah benar, dan soal tinjauan (dengan kunci) hanya dikirim server bila boleh dilihat
+const hasilKuisApi = async (qid, segar) => {
+    const q = db.kuis.find(x => x.id === qid);
+    if (!q) return;
+    const r = await api('GET', `kuis/${qid}/hasil`);
+    if (!r.ok) return flash(r.galat);
+    const x = r.data;
+    tampilkanHasil(
+        q,
+        {
+            selesai: x.selesai,
+            skor: x.skor,
+            benar: x.benar,
+            jumlah: x.jumlahSoal,
+            soal: x.soal?.every(s => 'a' in s) ? [...x.soal].sort((a, b) => a.urutan - b.urutan) : null
+        },
+        segar
+    );
+};
+// h = { selesai, skor, benar, jumlah, soal: [{ q, o, a, pilihan }] | null bila tinjauan belum/tidak dibuka }
+const tampilkanHasil = (q, h, segar) => {
     const k = kelasQ(q),
         lihatNilai = nilaiKuisTerlihat(q),
         bolehTinjau = tinjauanKuisDiizinkan(q),
@@ -266,8 +303,8 @@ const hasilKuis = (qid, segar) => {
                 el('h1', { text: q.judul }),
                 el('small', {
                     text:
-                        `Jawaban terkumpul pada ${d(x.selesai)}` +
-                        (lihatNilai ? ` · ${benarQ(q, x)} dari ${q.soal.length} soal benar` : '')
+                        `Jawaban terkumpul pada ${d(h.selesai)}` +
+                        (lihatNilai ? ` · ${h.benar} dari ${h.jumlah} soal benar` : '')
                 })
             ),
             tutupB
@@ -276,9 +313,9 @@ const hasilKuis = (qid, segar) => {
             ? el(
                   'div',
                   { class: 'kzs card' },
-                  el('b', { text: String(x.skor) }),
+                  el('b', { text: String(h.skor) }),
                   el('small', { text: 'Skor Anda' }),
-                  tuntas(x.skor, k)
+                  tuntas(h.skor, k)
               )
             : el('p', { class: 'mut', text: 'Guru menyembunyikan nilai kuis ini.' }),
         el('p', {
@@ -290,9 +327,9 @@ const hasilKuis = (qid, segar) => {
                   : `Tinjauan soal dan kunci jawaban tersedia setelah kuis ditutup pada ${d(q.tutup)}.`
         })
     );
-    if (bolehTinjau && selesai)
-        q.soal.forEach((s, i) => {
-            const b = x.jawab[i] === s.a;
+    if (bolehTinjau && selesai && h.soal)
+        h.soal.forEach((s, i) => {
+            const b = s.pilihan === s.a;
             L.w.append(
                 el(
                     'div',
@@ -302,11 +339,177 @@ const hasilKuis = (qid, segar) => {
                     el('small', {
                         text:
                             'Jawaban Anda: ' +
-                            (x.jawab[i] == null ? 'tidak dijawab' : ABCD[x.jawab[i]] + '. ' + s.o[x.jawab[i]])
+                            (s.pilihan == null ? 'tidak dijawab' : ABCD[s.pilihan] + '. ' + s.o[s.pilihan])
                     }),
                     el('small', { text: 'Kunci: ' + ABCD[s.a] + '. ' + s.o[s.a] })
                 )
             );
         });
     tutupB.focus();
+};
+
+// Mode API: percobaan, urutan soal, jawaban, dan batas waktu dipegang server. Jawaban dikirim setiap memilih dengan versi
+// percobaan; bila tab lain sudah mengubahnya (409), layar dibuka ulang dengan jawaban terbaru dari server.
+const kerjakanKuisApi = async (qid, segar) => {
+    const u = me(),
+        q = db.kuis.find(x => x.id === qid),
+        j = db.kuisJ.find(x => x.q === qid && x.s === u.id);
+    if (!q) return;
+    if (j?.selesai) return hasilKuis(qid, segar);
+    if (!j) {
+        const status = statusKuis(q, null, new Date());
+        if (status !== 'tersedia') {
+            if (segar) segar();
+            return flash(status === 'terlewat' ? 'Kuis sudah ditutup. Percobaan tidak dimulai.' : 'Kuis belum dibuka.');
+        }
+        if (
+            !(await tanya(
+                `Mulai kuis "${q.judul}"? Anda punya ${q.durasi} menit sejak sekarang (paling lambat ${d(q.tutup)}). Waktu tetap berjalan walau halaman ditutup.`
+            ))
+        )
+            return;
+    }
+    const r = await api('POST', `kuis/${qid}/mulai`);
+    if (!r.ok) return flash(r.galat);
+    const catat = data => {
+        const x = db.kuisJ.find(y => y.q === qid && y.s === u.id);
+        const isi = { selesai: data.selesai, skor: data.skor ?? null };
+        if (x) Object.assign(x, isi);
+        else db.kuisJ.push({ id: qid + ':' + u.id, q: qid, s: u.id, mulai: new Date().toISOString(), ...isi });
+    };
+    catat(r.data);
+    if (r.data.status === 'selesai') return hasilKuis(qid, segar);
+    let versi = r.data.versi,
+        sibuk = false;
+    const soal = r.data.soal,
+        n = soal.length,
+        jawab = Object.fromEntries(soal.map(s => [s.urutan, s.pilihan])),
+        // jam perangkat bisa berbeda dengan server; batas dihitung ulang dengan selisihnya
+        akhir = new Date(r.data.batas).getTime() - (new Date(r.data.waktuServer).getTime() - Date.now()),
+        k = kelasQ(q),
+        L = lapisKuis('Mengerjakan ' + q.judul),
+        tm = el('b', { text: '--:--' }),
+        timer = el('div', { class: 'kzt', role: 'timer' }, tm, el('small', { text: 'sisa waktu' })),
+        keluar = el('button', { type: 'button', class: 's', text: 'Keluar' });
+    L.w.append(
+        el(
+            'div',
+            { class: 'kzh card' },
+            el(
+                'div',
+                {},
+                el('small', { text: k.mapel + ' · ' + k.nama }),
+                el('h1', { text: q.judul }),
+                el('small', { text: `${n} soal · ${q.durasi} menit · jawaban tersimpan otomatis setiap Anda memilih` })
+            ),
+            el('div', { class: 'kzhk' }, timer, keluar)
+        )
+    );
+    const f = el('form'),
+        prog = el('small', { class: 'mut', 'aria-live': 'polite' });
+    soal.forEach((s, no) =>
+        f.append(
+            el(
+                'fieldset',
+                { class: 'soal bukaPencarianCepat' },
+                el('legend', {}, el('b', { text: no + 1 + '.' }), ' ', el('span', { text: s.q })),
+                el(
+                    'div',
+                    { class: 'opsi' },
+                    ...s.o.map((t, v) => {
+                        const radio = el('input', { type: 'radio', name: 'q' + s.urutan, value: v });
+                        radio.checked = s.pilihan === v;
+                        return el('label', { class: 'op' }, radio, el('span', { text: ABCD[v] + '. ' + t }));
+                    })
+                )
+            )
+        )
+    );
+    f.append(el('div', { class: 'kzk' }, el('button', { text: 'Kumpulkan jawaban' }), prog));
+    L.w.append(f);
+    const hit = () =>
+        (prog.textContent = `${Object.values(jawab).filter(x => x != null).length} dari ${n} soal terjawab`);
+    hit();
+    onbeforeunload = () => true;
+    const tutup = () => {
+        clearInterval(window._kz);
+        onbeforeunload = null;
+        lepas();
+        L.tutup();
+    };
+    const selesai = (data, pesan) => {
+        tutup();
+        catat(data);
+        if (segar) segar();
+        flash(pesan + (data.skor != null ? ` Skor Anda: ${data.skor}` : ''), 1);
+        hasilKuisApi(qid, segar);
+    };
+    // 409: waktu habis (server sudah menutupnya) atau jawaban diubah di tab lain (buka ulang dengan data terbaru)
+    const konflik = h => {
+        if (h.data?.status === 'selesai') return selesai(h.data, h.galat);
+        tutup();
+        flash(h.galat);
+        kerjakanKuisApi(qid, segar);
+    };
+    f.onchange = async e => {
+        const urutan = +e.target.name.slice(1),
+            pilihan = +e.target.value;
+        sibuk = true;
+        const h = await api('PUT', `kuis/${qid}/jawaban`, { soal: urutan, pilihan, versi });
+        sibuk = false;
+        if (h.ok) {
+            versi = h.data.versi;
+            jawab[urutan] = pilihan;
+            return hit();
+        }
+        if (h.status === 409) return konflik(h);
+        e.target.checked = false;
+        flash(h.galat);
+    };
+    const kumpul = async otomatis => {
+        if (!otomatis) {
+            const sisa = Object.values(jawab).filter(x => x == null).length;
+            if (
+                !(await tanya(
+                    sisa
+                        ? `Kumpulkan sekarang? Masih ada ${sisa} soal yang belum dijawab.`
+                        : 'Kumpulkan jawaban sekarang? Jawaban tidak bisa diubah lagi.'
+                ))
+            )
+                return;
+        }
+        if (sibuk) return flash('Jawaban terakhir masih disimpan. Coba lagi sebentar.');
+        const h = await api('POST', `kuis/${qid}/kumpul`, { versi });
+        if (h.ok) return selesai(h.data, otomatis ? 'Waktu habis, jawaban terkumpul otomatis.' : 'Jawaban terkumpul.');
+        if (h.status === 409) return konflik(h);
+        flash(h.galat);
+    };
+    keluar.onclick = async () => {
+        if (
+            await tanya(
+                'Keluar dari kuis? Waktu tetap berjalan. Jawaban yang sudah dipilih tersimpan dan Anda bisa melanjutkan sebelum waktu habis.'
+            )
+        ) {
+            tutup();
+            if (segar) segar();
+        }
+    };
+    const lepas = trap(L.o, () => keluar.click()),
+        tick = () => {
+            const s = Math.max(0, Math.ceil((akhir - Date.now()) / 1000));
+            tm.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+            timer.classList.toggle('mepet', s <= 60);
+            if (!s) {
+                clearInterval(window._kz);
+                kumpul(true);
+            }
+        };
+    clearInterval(window._kz);
+    window._kz = setInterval(tick, 1000);
+    tick();
+    f.onsubmit = e => {
+        e.preventDefault();
+        kumpul();
+    };
+    f.querySelector('input')?.focus();
 };
