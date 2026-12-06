@@ -29,6 +29,13 @@ final class PenyimpananLampiranLokal implements PenyimpananLampiran
         }
     }
 
+    public function jalurLokal(string $path): ?string
+    {
+        $disk = Storage::disk('local');
+
+        return $disk->exists($path) ? $disk->path($path) : null;
+    }
+
     public function simpanIsi(string $isi): string
     {
         $path = 'elma-lampiran/'.bin2hex(random_bytes(20));

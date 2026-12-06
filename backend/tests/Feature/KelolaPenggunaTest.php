@@ -40,7 +40,9 @@ final class KelolaPenggunaTest extends TestCase
         $this->getJson('/api/pengguna')->assertForbidden();
         $this->getJson('/api/rombel')->assertForbidden();
         $this->postJson('/api/pengguna', $this->siswa())->assertForbidden();
-        $this->getJson('/api/mapel?semua=1')->assertOk()->assertJsonMissingPath('mapel.0.members');
+        // guru tetap hanya menerima mapel yang ia ampu di semester aktif, bukan data semua periode milik admin
+        DB::table('mapel')->insert(['id' => 'k-lama', 'nama_kelas' => 'X A', 'mapel' => 'Matematika', 'guru_id' => 'g1', 'tahun_ajaran' => '2025/2026', 'semester' => 'Genap']);
+        $this->getJson('/api/mapel?semua=1')->assertOk()->assertJsonCount(2, 'mapel')->assertJsonMissing(['id' => 'k-lama']);
     }
 
     public function test_siswa_baru_masuk_rombel_dan_mapelnya_serta_mapel_pilihan(): void

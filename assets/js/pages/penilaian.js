@@ -120,7 +120,15 @@ P.penilaian = () => {
     pilihTugas.onchange = e => {
         jawabanMasuk.forEach(catatDraf);
         sessionStorage.setItem('t', e.target.value);
-        P.penilaian();
+        // mode API: jawaban tugas yang baru dipilih dimuat dulu dari server
+        if (PAKAI_API) muatData.penilaian().then(P.penilaian, err => flash(err.message));
+        else P.penilaian();
+    };
+    // Mode API: hasil simpan dari server; 409 memuat ulang data (draf tetap disimpan), 422 menyorot kolom nilai
+    const hasilSimpan = (hasil, kolom, pesan) => {
+        if (hasil.status === 409) return segarkanHalaman(hasil.galat, 0);
+        if (!hasil.ok) return kolom && hasil.status === 422 ? sorotKolom(kolom, hasil.galat) : flash(hasil.galat);
+        return segarkanHalaman(pesan);
     };
     $$('[data-s]').forEach(
         b =>
@@ -130,6 +138,22 @@ P.penilaian = () => {
                 if (!nilaiSah(v, t))
                     return sorotKolom(inputNilai(x.id), `Isi nilai bilangan bulat 0 sampai ${t.max} untuk ${nm(x.s)}.`);
                 jawabanMasuk.forEach(catatDraf);
+                if (PAKAI_API) {
+                    const fb = inputFb(x.id).value.trim(),
+                        nilaiBaru = x.nilai !== +v,
+                        fbBaru = !nilaiBaru && !!fb && fb !== (x.fb || ''),
+                        hasil = await api('PUT', `jawaban/${x.id}/nilai`, { nilai: +v, fb, versi: x.versi });
+                    if (hasil.ok) drafPenilaian.delete(x.id);
+                    return hasilSimpan(
+                        hasil,
+                        inputNilai(x.id),
+                        nilaiBaru
+                            ? `Nilai ${nm(x.s)} disimpan dan notifikasi dikirim.`
+                            : fbBaru
+                              ? `Umpan balik untuk ${nm(x.s)} disimpan dan notifikasi dikirim.`
+                              : `Penilaian ${nm(x.s)} disimpan.`
+                    );
+                }
                 const ubah = beriNilai(x, t, v, inputFb(x.id).value.trim());
                 if (!(await save())) return;
                 drafPenilaian.delete(x.id);
@@ -158,25 +182,48 @@ P.penilaian = () => {
         jawabanMasuk.forEach(catatDraf);
         let nNilai = 0,
             nFb = 0;
-        for (const x of jawabanBerubah) {
-            const ubah = beriNilai(x, t, inputNilai(x.id).value, inputFb(x.id).value.trim());
-            nNilai += ubah.nilai;
-            nFb += ubah.fb;
+        if (PAKAI_API) {
+            const hasil = await api('PUT', `tugas/${t.id}/nilai`, {
+                nilai: jawabanBerubah.map(x => ({
+                    id: x.id,
+                    nilai: +inputNilai(x.id).value,
+                    fb: inputFb(x.id).value.trim(),
+                    versi: x.versi
+                }))
+            });
+            if (!hasil.ok) return hasilSimpan(hasil);
+            jawabanBerubah.forEach(x => drafPenilaian.delete(x.id));
+            ({ nilai: nNilai, fb: nFb } = hasil.data.berubah);
+        } else {
+            for (const x of jawabanBerubah) {
+                const ubah = beriNilai(x, t, inputNilai(x.id).value, inputFb(x.id).value.trim());
+                nNilai += ubah.nilai;
+                nFb += ubah.fb;
+            }
+            if (!(await save())) return;
+            jawabanBerubah.forEach(x => drafPenilaian.delete(x.id));
         }
-        if (!(await save())) return;
-        jawabanBerubah.forEach(x => drafPenilaian.delete(x.id));
-        P.penilaian();
         const kabar = [nNilai && `${nNilai} nilai berubah`, nFb && `${nFb} umpan balik baru`]
             .filter(Boolean)
             .join(' dan ');
-        flash(
+        const pesan =
             `Penilaian untuk ${jawabanBerubah.length} siswa disimpan.` +
-                (kabar ? ` Notifikasi dikirim untuk ${kabar}.` : ''),
-            1
-        );
+            (kabar ? ` Notifikasi dikirim untuk ${kabar}.` : '');
+        if (PAKAI_API) return segarkanHalaman(pesan);
+        P.penilaian();
+        flash(pesan, 1);
     };
     // Unduh semua berkas jawaban, diberi nama siswa agar mudah diarsip
     $('#ua').onclick = async () => {
+        // mode API: server mengemas semua berkas jawaban dalam satu ZIP
+        if (PAKAI_API) {
+            if (!jawabanMasuk.some(x => x.file)) return flash('Belum ada berkas jawaban untuk tugas ini.');
+            const a = document.createElement('a');
+            a.href = `/api/tugas/${encodeURIComponent(t.id)}/berkas.zip`;
+            a.download = '';
+            a.click();
+            return flash('Semua berkas jawaban diunduh dalam satu ZIP.', 1);
+        }
         let n = 0;
         for (const x of jawabanMasuk.filter(y => y.file)) {
             const b = await fget(idBerkas(x)).catch(() => null);

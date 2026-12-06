@@ -51,11 +51,17 @@ Route::prefix('api')->group(function (): void {
         Route::post('mapel/{id}/anggota/{siswa}/pindah', [MapelController::class, 'pindah']);
         Route::get('tugas', [AlurTugasController::class, 'tugas']);
         Route::post('tugas', [AlurTugasController::class, 'buat']);
+        Route::put('tugas/{id}', [AlurTugasController::class, 'ubah']);
+        Route::delete('tugas/{id}', [AlurTugasController::class, 'hapus']);
+        Route::put('tugas/{id}/nilai', [AlurTugasController::class, 'nilaiBanyak']);
+        Route::get('tugas/{id}/berkas.zip', [AlurTugasController::class, 'berkasZip']);
         Route::get('tugas/{id}/lampiran', [AlurTugasController::class, 'lampiran']);
         Route::get('tugas/{id}/jawaban', [AlurTugasController::class, 'jawaban']);
         Route::put('tugas/{id}/jawaban', [AlurTugasController::class, 'kumpul']);
         Route::put('jawaban/{id}/nilai', [AlurTugasController::class, 'nilai']);
         Route::get('jawaban/{id}/berkas', [AlurTugasController::class, 'berkasJawaban']);
+        Route::get('jawaban/{id}/komentar', [AlurTugasController::class, 'komentarJawaban']);
+        Route::post('jawaban/{id}/komentar', [AlurTugasController::class, 'tambahKomentar']);
         Route::get('riwayat', [AlurTugasController::class, 'riwayat']);
         Route::get('kuis', [KuisController::class, 'daftar']);
         Route::post('kuis', [KuisController::class, 'buat']);

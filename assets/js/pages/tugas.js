@@ -86,7 +86,7 @@ P.tugas = () => {
             mapel: semua ? mp(cariKelas(t.k).mapel) : '',
             tenggat: d(t.tenggat),
             status: g
-                ? `${db.kumpul.filter(k => k.t === t.id).length}/${cariKelas(t.k).members.length} siswa`
+                ? `${t.jumlahJawaban ?? db.kumpul.filter(k => k.t === t.id).length}/${cariKelas(t.k).members.length} siswa`
                 : statusTugas(t, x),
             waktuKumpul: !g && x?.waktu ? 'Dikumpulkan ' + d(x.waktu) : '',
             guru: g,
@@ -280,6 +280,31 @@ P.tugas = () => {
                     return sorotKolom($('#tf'), 'Format atau ukuran lampiran tidak valid (' + FMT.teks + ').');
                 o.file = f.name;
             }
+            if (PAKAI_API) {
+                const tombol = $('button:not([type="button"])', e.currentTarget);
+                if (tombol.disabled) return;
+                const isi = new FormData();
+                for (const [kunci, nilai] of Object.entries({ ...o, tenggat: new Date(o.tenggat).toISOString() }))
+                    if (kunci !== 'file') isi.append(kunci, nilai);
+                if (f) isi.append('lampiran', f);
+                if (tugas) {
+                    isi.append('versi', tugas.versi);
+                    isi.append('_method', 'PUT');
+                } else isi.append('k', s.c);
+                tombol.disabled = true;
+                const hasil = await api('POST', 'tugas' + (tugas ? '/' + id : ''), isi);
+                tombol.disabled = false;
+                if (hasil.status === 409) return segarkanHalaman(hasil.galat, 0);
+                if (!hasil.ok)
+                    return tampilkanGalat(hasil, {
+                        judul: '#j',
+                        desk: '#ds',
+                        tenggat: '#tg',
+                        max: '#mx',
+                        lampiran: '#tf'
+                    });
+                return segarkanHalaman('Tugas disimpan' + (id ? '.' : ' dan notifikasi dikirim ke siswa.'));
+            }
             pastikanTerbaru();
             const tombol = $('button:not([type="button"])', e.currentTarget),
                 idTugas = id || uid('t'),
@@ -334,8 +359,14 @@ P.tugas = () => {
                         ))
                     )
                         return;
-                    const i = b.dataset.d,
-                        tugas = db.tugas.find(t => t.id === i),
+                    const i = b.dataset.d;
+                    if (PAKAI_API) {
+                        const hasil = await api('DELETE', 'tugas/' + i);
+                        return hasil.ok || hasil.status === 404
+                            ? segarkanHalaman(hasil.ok ? 'Tugas dihapus.' : hasil.galat, hasil.ok)
+                            : flash(hasil.galat);
+                    }
+                    const tugas = db.tugas.find(t => t.id === i),
                         berkas = db.kumpul.filter(k => k.t === i && k.file).map(idBerkas);
                     db.tugas = db.tugas.filter(t => t.id !== i);
                     db.kumpul = db.kumpul.filter(k => k.t !== i);
@@ -346,6 +377,29 @@ P.tugas = () => {
                 })
         );
     }
+    // Mode API: server menghitung status terlambat dan menolak kumpul ulang setelah tenggat atau setelah dinilai
+    const kirimJawaban = async (t, lama, { f, teks, link }, kirim) => {
+        if (kirim.disabled) return;
+        const isi = new FormData();
+        isi.append('_method', 'PUT');
+        if (teks) isi.append('teks', teks);
+        if (link) isi.append('tautan', link);
+        if (f) isi.append('berkas', f);
+        if (lama) isi.append('versi', lama.versi);
+        kirim.disabled = true;
+        const hasil = await api('POST', `tugas/${t.id}/jawaban`, isi);
+        kirim.disabled = false;
+        if (hasil.status === 409) return segarkanHalaman(hasil.galat, 0);
+        if (!hasil.ok) return tampilkanGalat(hasil, { teks: '#jt', tautan: '#jl', berkas: '#fl' });
+        await segarkanHalaman(
+            hasil.data.jawaban.st === 'terlambat'
+                ? `Jawaban “${t.judul}” terkumpul setelah tenggat.`
+                : `Jawaban “${t.judul}” berhasil dikumpulkan.`
+        );
+        $$('#rows [data-item]')
+            .find(row => row.dataset.item === t.id)
+            ?.focus();
+    };
     // Siswa: tombol Kumpulkan menampilkan form unggah jawaban (#uf) untuk tugas itu
     $$('[data-u]').forEach(
         b =>
@@ -381,6 +435,8 @@ P.tugas = () => {
                     // berkas lama dipertahankan bila mengumpulkan ulang tanpa memilih berkas baru
                     if (!f && !teks && !link && !(lama && lama.file))
                         return sorotKolom($('#jt'), 'Isi minimal salah satu: berkas, jawaban tertulis, atau tautan.');
+                    if (PAKAI_API)
+                        return kirimJawaban(t, lama, { f, teks, link }, $('button[type="submit"]', formJawaban));
                     const fileLama = lama?.file ? idBerkas(lama) : null,
                         fileId = f ? uid('b') : fileLama,
                         ruang = db.ruangBerkas;

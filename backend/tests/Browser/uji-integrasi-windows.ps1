@@ -161,7 +161,7 @@ module.exports = {
 '@ | Set-Content -LiteralPath $elmaConfig -Encoding utf8
     Push-Location -LiteralPath $elmaRepo
     try {
-        & $elmaNode node_modules/@playwright/test/cli.js test --config $elmaConfig --project=desktop integrasi-laravel.spec.js laravel-sesi.spec.js laravel-pengguna.spec.js laravel-rombel.spec.js laravel-mapel.spec.js
+        & $elmaNode node_modules/@playwright/test/cli.js test --config $elmaConfig --project=desktop integrasi-laravel.spec.js laravel-sesi.spec.js laravel-pengguna.spec.js laravel-rombel.spec.js laravel-mapel.spec.js laravel-tugas.spec.js
         Pastikan-Lulus 'tes browser alur tugas dan akademik'
     } finally {
         Pop-Location
