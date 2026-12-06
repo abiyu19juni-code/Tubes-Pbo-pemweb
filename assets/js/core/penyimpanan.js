@@ -62,7 +62,12 @@ const api = async (metode, path, isi, ulang = true) => {
         ? ''
         : r.status === 429
           ? 'Terlalu banyak percobaan. Tunggu sebentar, lalu coba lagi.'
-          : data?.galat || 'Permintaan belum berhasil. Coba lagi.';
+          : data?.galat ||
+            (r.status === 403
+                ? 'Akun Anda tidak punya akses untuk tindakan ini.'
+                : r.status === 404
+                  ? 'Data tidak ditemukan. Mungkin sudah dihapus; muat ulang halaman.'
+                  : 'Permintaan belum berhasil. Coba lagi.');
     return { ok: r.ok, status: r.status, data, galat, kolom: data?.kolom };
 };
 

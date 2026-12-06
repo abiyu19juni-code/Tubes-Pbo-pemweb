@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Akun;
 use App\Models\Pengguna;
 use App\Services\AlurTugas;
+use App\Services\DataDasar;
 use App\Services\PenyimpananLampiran;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
@@ -23,17 +24,13 @@ final class AlurTugasController extends Controller
         private readonly PenyimpananLampiran $penyimpanan,
     ) {}
 
-    public function pengguna(Request $request): JsonResponse
-    {
-        abort_unless(Pengguna::dari($request->user('elma'))->bolehLihatAkun(), 403);
-        $daftar = DB::table('pengguna')->orderBy('nama')->get(['id', 'nama as n', 'username as u', 'peran as r']);
-
-        return $this->respons(['pengguna' => $daftar]);
-    }
-
     public function mapel(Request $request): JsonResponse
     {
         $akun = $request->user('elma');
+        // Admin: semua periode beserta anggota, untuk kelola pengguna, rombel, dan mapel
+        if ($request->boolean('semua') && Pengguna::dari($akun)->bolehLihatAkun()) {
+            return $this->respons(['mapel' => (new DataDasar)->mapel()]);
+        }
         $daftar = $this->mapelAktif($akun)->orderBy('mapel.mapel')->get(['mapel.id', 'mapel.mapel', 'mapel.nama_kelas as nama']);
 
         return $this->respons(['mapel' => $daftar]);
