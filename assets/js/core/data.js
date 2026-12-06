@@ -218,6 +218,14 @@ const muatData = {
         db.presensi = p.presensi;
         db.jadwal = j.jadwal;
     },
+    // Pengumuman & Forum: pengumuman sekolah sesuai sasaran, postingan mapel semester aktif, dan nama penulisnya
+    forum: async () => {
+        const [f] = await ambilSemua('forum');
+        db.classes = f.mapel;
+        gabungPengguna(f.pengguna);
+        db.forum = f.forum;
+        db.pengumuman = f.pengumuman;
+    },
     riwayat: async () => {
         const [r] = await ambilSemua('riwayat');
         db.classes = r.mapel;
@@ -226,10 +234,15 @@ const muatData = {
         gabungPengguna(r.anak.map(a => ({ id: a.id, n: a.nama, r: 'siswa' })));
     }
 };
+// Lonceng notifikasi tiap halaman; untuk siswa server sekaligus membuat pengingat tenggat tugas
+const muatNotifikasi = async () => {
+    const [n] = await ambilSemua('notifikasi');
+    db.notif = n.notifikasi;
+};
 // Setelah menyimpan ke server: muat ulang data halaman ini lalu gambar ulang. Dipakai juga saat data sudah diubah (409).
 const segarkanHalaman = async (pesan, berhasil = 1) => {
     try {
-        await muatData[PAGE]();
+        await Promise.all([muatData[PAGE]?.(), muatNotifikasi()]);
     } catch (e) {
         return flash(e.message);
     }

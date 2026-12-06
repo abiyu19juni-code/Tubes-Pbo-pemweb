@@ -1,11 +1,13 @@
 <?php
 
 use App\Http\Controllers\AlurTugasController;
+use App\Http\Controllers\ForumController;
 use App\Http\Controllers\HalamanController;
 use App\Http\Controllers\JadwalController;
 use App\Http\Controllers\KuisController;
 use App\Http\Controllers\MapelController;
 use App\Http\Controllers\MateriController;
+use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\PresensiController;
 use App\Http\Controllers\ProfilController;
@@ -92,6 +94,15 @@ Route::prefix('api')->group(function (): void {
         Route::put('presensi', [PresensiController::class, 'simpan']);
         Route::delete('presensi/{id}', [PresensiController::class, 'hapus']);
         Route::get('presensi/siswa/{id}', [PresensiController::class, 'siswa']);
+        Route::get('forum', [ForumController::class, 'daftar']);
+        Route::post('forum', [ForumController::class, 'kirim']);
+        Route::delete('forum/{id}', [ForumController::class, 'hapus']);
+        Route::post('forum/{id}/balasan', [ForumController::class, 'balas']);
+        Route::delete('forum/{id}/balasan/{balasan}', [ForumController::class, 'hapusBalasan'])->whereNumber('balasan');
+        Route::delete('pengumuman/{id}', [ForumController::class, 'hapusPengumuman']);
+        Route::get('notifikasi', [NotifikasiController::class, 'daftar']);
+        Route::put('notifikasi/dibaca', [NotifikasiController::class, 'bacaSemua']);
+        Route::put('notifikasi/{id}/dibaca', [NotifikasiController::class, 'baca']);
         Route::get('rapor/pilihan', [RaporController::class, 'pilihan']);
         Route::get('rapor', [RaporController::class, 'lihat']);
         Route::put('rapor/catatan', [RaporController::class, 'catatan']);

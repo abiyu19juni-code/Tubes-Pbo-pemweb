@@ -95,6 +95,15 @@ P.forum = () => {
                     ))
                 )
                     return;
+                if (PAKAI_API) {
+                    const r = await api(
+                        'DELETE',
+                        (b.dataset.sk ? 'pengumuman/' : 'forum/') + encodeURIComponent(b.dataset.d)
+                    );
+                    return r.ok || r.status === 404
+                        ? segarkanHalaman(r.ok ? 'Postingan dihapus.' : r.galat, r.ok ? 1 : 0)
+                        : flash(r.galat);
+                }
                 if (b.dataset.sk) db.pengumuman = db.pengumuman.filter(x => x.id !== b.dataset.d);
                 else db.forum = db.forum.filter(x => x.id !== b.dataset.d);
                 if (!(await save())) return;
@@ -107,6 +116,13 @@ P.forum = () => {
         b =>
             (b.onclick = async () => {
                 if (!(await tanya('Hapus balasan ini?'))) return;
+                if (PAKAI_API) {
+                    const balasan = db.forum.find(x => x.id === b.dataset.dp).balas[+b.dataset.di],
+                        r = await api('DELETE', `forum/${encodeURIComponent(b.dataset.dp)}/balasan/${balasan.id}`);
+                    return r.ok || r.status === 404
+                        ? segarkanHalaman(r.ok ? 'Balasan dihapus.' : r.galat, r.ok ? 1 : 0)
+                        : flash(r.galat);
+                }
                 db.forum.find(x => x.id === b.dataset.dp).balas.splice(+b.dataset.di, 1);
                 if (!(await save())) return;
                 P.forum();
@@ -120,6 +136,11 @@ P.forum = () => {
                 const p = db.forum.find(x => x.id === f.dataset.p),
                     v = f.querySelector('input').value.trim();
                 if (!v) return;
+                if (PAKAI_API) {
+                    const r = await api('POST', `forum/${encodeURIComponent(p.id)}/balasan`, { isi: v });
+                    if (r.ok) return segarkanHalaman('Balasan dikirim.');
+                    return r.status === 404 ? segarkanHalaman(r.galat, 0) : flash(r.galat);
+                }
                 (p.balas = p.balas || []).push({ dari: u.id, isi: v, t: new Date().toISOString() });
                 if (p.dari !== u.id) notify(p.dari, `${nm(u.id)} membalas "${p.judul}"`, 'forum', p.k);
                 if (!(await save())) return;
@@ -156,6 +177,17 @@ P.forum = () => {
             isiP = $('#i').value.trim(),
             t = new Date().toISOString();
         if (!judul || !isiP) return;
+        if (PAKAI_API) {
+            const sk = tj.value === 'sekolah',
+                r = await api('POST', 'forum', {
+                    tujuan: tj.value,
+                    judul,
+                    isi: isiP,
+                    ...(sk ? { untuk: $('#un').value } : { tipe: mod ? $('#tp').value : 'diskusi' })
+                });
+            if (!r.ok) return tampilkanGalat(r, { tujuan: '#tj', judul: '#j', isi: '#i' });
+            return segarkanHalaman(sk ? 'Pengumuman sekolah diterbitkan.' : 'Postingan dikirim.');
+        }
         if (tj.value === 'sekolah') {
             const untuk = $('#un').value;
             db.pengumuman.push({ id: uid('p'), dari: u.id, judul, isi: isiP, untuk, t });
