@@ -131,7 +131,15 @@ const muatDataDasar = async () => {
     db.rombel = r.rombel;
     db.classes = k.mapel;
 };
-const muatData = { pengguna: muatDataDasar, rombel: muatDataDasar, data: muatDataDasar };
+const muatData = {
+    pengguna: muatDataDasar,
+    rombel: muatDataDasar,
+    data: muatDataDasar,
+    // shortcut: ruang kelas guru/siswa (materi, tugas) belum tersambung; baru admin yang memuat datanya (fase 4)
+    kelas: async () => {
+        if (me()?.r === 'admin') await muatDataDasar();
+    }
+};
 // Setelah menyimpan ke server: muat ulang data halaman ini lalu gambar ulang. Dipakai juga saat data sudah diubah (409).
 const segarkanHalaman = async (pesan, berhasil = 1) => {
     try {
