@@ -3,6 +3,7 @@
 use App\Http\Controllers\AlurTugasController;
 use App\Http\Controllers\HalamanController;
 use App\Http\Controllers\KuisController;
+use App\Http\Controllers\MapelController;
 use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\PresensiController;
 use App\Http\Controllers\ProfilController;
@@ -42,6 +43,12 @@ Route::prefix('api')->group(function (): void {
         Route::get('pengaturan', [RombelController::class, 'pengaturan']);
         Route::put('pengaturan', [RombelController::class, 'gantiSemester']);
         Route::get('mapel', [AlurTugasController::class, 'mapel']);
+        Route::post('mapel', [MapelController::class, 'buat']);
+        Route::put('mapel/{id}', [MapelController::class, 'ubah']);
+        Route::delete('mapel', [MapelController::class, 'hapus']);
+        Route::post('mapel/{id}/anggota/{siswa}', [MapelController::class, 'daftarkan']);
+        Route::delete('mapel/{id}/anggota/{siswa}', [MapelController::class, 'keluarkan']);
+        Route::post('mapel/{id}/anggota/{siswa}/pindah', [MapelController::class, 'pindah']);
         Route::get('tugas', [AlurTugasController::class, 'tugas']);
         Route::post('tugas', [AlurTugasController::class, 'buat']);
         Route::get('tugas/{id}/lampiran', [AlurTugasController::class, 'lampiran']);
