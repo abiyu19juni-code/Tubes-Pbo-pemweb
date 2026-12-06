@@ -91,7 +91,7 @@ final class KelolaMateriTest extends TestCase
         $this->putJson("/api/materi/{$id}/selesai", ['selesai' => false])->assertForbidden();
         $this->getJson('/api/materi')->assertOk()->assertJsonCount(0, 'materi');
         $this->masuk('ortudina');
-        $this->getJson('/api/materi')->assertForbidden();
+        $this->getJson('/api/materi')->assertOk()->assertJsonPath('materi.0.lihat', ['s1']);
 
         $this->masuk('gurusari');
         $this->getJson('/api/materi')->assertJsonPath('materi.0.done', ['s2'])->assertJsonPath('materi.0.lihat', ['s1', 's2']);

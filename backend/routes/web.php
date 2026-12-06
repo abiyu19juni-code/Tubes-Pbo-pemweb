@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AlurTugasController;
+use App\Http\Controllers\BerandaController;
 use App\Http\Controllers\ForumController;
 use App\Http\Controllers\HalamanController;
 use App\Http\Controllers\JadwalController;
@@ -94,6 +95,7 @@ Route::prefix('api')->group(function (): void {
         Route::put('presensi', [PresensiController::class, 'simpan']);
         Route::delete('presensi/{id}', [PresensiController::class, 'hapus']);
         Route::get('presensi/siswa/{id}', [PresensiController::class, 'siswa']);
+        Route::get('beranda', [BerandaController::class, 'ringkasan']);
         Route::get('forum', [ForumController::class, 'daftar']);
         Route::post('forum', [ForumController::class, 'kirim']);
         Route::delete('forum/{id}', [ForumController::class, 'hapus']);

@@ -502,8 +502,9 @@ P.dashboard = () => {
                     lebihKelas: K.length > 8 ? `+${K.length - 8} mata pelajaran lainnya di menu Mata Pelajaran` : '',
                     nMateri: db.materi.length,
                     nTugas: db.tugas.length,
-                    nJawaban: db.kumpul.length,
-                    nPost: db.forum.length,
+                    // mode API: admin hanya menerima jumlahnya (BerandaController), bukan seluruh jawaban dan postingan
+                    nJawaban: db.jumlah?.jawaban ?? db.kumpul.length,
+                    nPost: db.jumlah?.post ?? db.forum.length,
                     tagCek: nc ? tag(nc + ' perlu dicek', 'terlambat-soft') : tag('Semua rapi', 'dinilai')
                 }
             );
