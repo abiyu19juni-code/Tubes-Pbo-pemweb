@@ -63,16 +63,7 @@ const KOLOM_SERVER = {
     rombel: '#rbs',
     kelas: '#kll input'
 };
-// Mode API: muat ulang data dari server lalu gambar ulang halaman; dipakai juga saat data ternyata sudah diubah (409)
-const segarkanDariServer = async (pesan, berhasil = 1) => {
-    try {
-        await muatData.pengguna();
-    } catch (e) {
-        return flash(e.message);
-    }
-    P.pengguna();
-    flash(pesan, berhasil);
-};
+
 const hapusAkun = x => {
     const berkas = ['av:' + x.id, ...db.kumpul.filter(k => k.s === x.id && k.file).map(idBerkas)];
     db.users = db.users.filter(y => y.id !== x.id);
@@ -203,7 +194,7 @@ P.pengguna = () => {
                 if (PAKAI_API) {
                     const hasil = await api('DELETE', 'pengguna/' + x.id);
                     if (!hasil.ok) return flash(hasil.galat);
-                    return segarkanDariServer(`Akun ${x.n} dihapus.`);
+                    return segarkanHalaman(`Akun ${x.n} dihapus.`);
                 }
                 const berkas = hapusAkun(x);
                 if (!(await save())) return;
@@ -340,12 +331,9 @@ P.pengguna = () => {
                 versi: id ? L.find(y => y.id === id).versi : undefined
             };
             const hasil = await api(id ? 'PUT' : 'POST', 'pengguna' + (id ? '/' + id : ''), isi);
-            if (hasil.status === 409) return segarkanDariServer(hasil.galat, 0);
-            if (!hasil.ok) {
-                const kolom = hasil.kolom && $(KOLOM_SERVER[hasil.kolom] || '#_');
-                return kolom && !kolom.closest('[hidden]') ? sorotKolom(kolom, hasil.galat) : flash(hasil.galat);
-            }
-            return segarkanDariServer(pesanSimpan(id, p, un));
+            if (hasil.status === 409) return segarkanHalaman(hasil.galat, 0);
+            if (!hasil.ok) return tampilkanGalat(hasil, KOLOM_SERVER);
+            return segarkanHalaman(pesanSimpan(id, p, un));
         }
         let x;
         if (id) {

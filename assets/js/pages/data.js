@@ -431,6 +431,14 @@ P.data = () => {
             ))
         )
             return;
+        const pesan = `Semester aktif sekarang ${o.sem} ${o.tahun}. Buat mata pelajarannya lewat menu Kelas & Wali Kelas.`;
+        if (PAKAI_API) {
+            const hasil = await api('PUT', 'pengaturan', o);
+            if (!hasil.ok) return tampilkanGalat(hasil, { tahun: '#st', sem: '#ss' });
+            db.set = hasil.data.set;
+            shell();
+            return segarkanHalaman(pesan);
+        }
         pastikanTerbaru();
         for (const k of db.classes) {
             k.tahun ||= db.set.tahun;
@@ -450,7 +458,7 @@ P.data = () => {
         if (!(await save())) return;
         shell();
         P.data();
-        flash(`Semester aktif sekarang ${o.sem} ${o.tahun}. Buat mata pelajarannya lewat menu Kelas & Wali Kelas.`, 1);
+        flash(pesan, 1);
     };
     const prosesCadangan = async aksi => {
         const tombol = $$('#kos,#exp,#impb,#sv');

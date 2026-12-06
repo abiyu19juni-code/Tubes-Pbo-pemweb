@@ -124,13 +124,28 @@ const ambilSemua = async (...path) => {
     if (gagal) throw new Error(gagal.galat);
     return hasil.map(r => r.data);
 };
-const muatData = {
-    pengguna: async () => {
-        const [u, r, k] = await ambilSemua('pengguna', 'rombel', 'mapel?semua=1');
-        db.users = u.pengguna;
-        db.rombel = r.rombel;
-        db.classes = k.mapel;
+// Data dasar admin: akun, rombel, dan mapel semua periode
+const muatDataDasar = async () => {
+    const [u, r, k] = await ambilSemua('pengguna', 'rombel', 'mapel?semua=1');
+    db.users = u.pengguna;
+    db.rombel = r.rombel;
+    db.classes = k.mapel;
+};
+const muatData = { pengguna: muatDataDasar, rombel: muatDataDasar, data: muatDataDasar };
+// Setelah menyimpan ke server: muat ulang data halaman ini lalu gambar ulang. Dipakai juga saat data sudah diubah (409).
+const segarkanHalaman = async (pesan, berhasil = 1) => {
+    try {
+        await muatData[PAGE]();
+    } catch (e) {
+        return flash(e.message);
     }
+    P[PAGE]();
+    flash(pesan, berhasil);
+};
+// Galat 422 dari server: sorot kolom formulirnya (peta: kolom server -> selektor), atau tampilkan pesannya saja
+const tampilkanGalat = (hasil, peta = {}) => {
+    const kolom = hasil.kolom && peta[hasil.kolom] && $(peta[hasil.kolom]);
+    return kolom && !kolom.closest('[hidden]') ? sorotKolom(kolom, hasil.galat) : flash(hasil.galat);
 };
 // Mata pelajaran milik semester aktif. Kelas lama tanpa tahun/semester dianggap aktif.
 const aktif = k => (k.tahun || db.set.tahun) === db.set.tahun && (k.sem || db.set.sem) === db.set.sem;
