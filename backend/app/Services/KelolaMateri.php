@@ -29,18 +29,20 @@ final class KelolaMateri
      */
     public function daftar(Akun $akun): array
     {
-        abort_unless(in_array($akun->peran, ['guru', 'siswa', 'ortu'], true), 403);
+        abort_unless(in_array($akun->peran, ['admin', 'guru', 'siswa', 'ortu'], true), 403);
         $siswa = $akun->peran === 'ortu' ? DB::table('orang_tua_anak')->where('ortu_id', $akun->id)->pluck('siswa_id')->all() : [$akun->id];
         $mapel = DB::table('mapel')->join('pengaturan', function ($join): void {
             $join->on('pengaturan.tahun_ajaran', '=', 'mapel.tahun_ajaran')
                 ->on('pengaturan.semester', '=', 'mapel.semester')->where('pengaturan.id', 1);
         });
-        $mapel = $akun->peran === 'guru'
-            ? $mapel->where('mapel.guru_id', $akun->id)
-            : $mapel->whereIn('mapel.id', DB::table('mapel_anggota')->whereIn('siswa_id', $siswa)->select('mapel_id'));
+        $mapel = match ($akun->peran) {
+            'admin' => $mapel,
+            'guru' => $mapel->where('mapel.guru_id', $akun->id),
+            default => $mapel->whereIn('mapel.id', DB::table('mapel_anggota')->whereIn('siswa_id', $siswa)->select('mapel_id')),
+        };
         $materi = DB::table('materi')->whereIn('mapel_id', $mapel->select('mapel.id'))->orderBy('dibuat_at')->orderBy('id')->get();
         $progres = DB::table('materi_progres')->whereIn('materi_id', $materi->pluck('id'))
-            ->when($akun->peran !== 'guru', fn ($q) => $q->whereIn('siswa_id', $siswa))
+            ->when(! in_array($akun->peran, ['admin', 'guru'], true), fn ($q) => $q->whereIn('siswa_id', $siswa))
             ->orderBy('siswa_id')->get()->groupBy('materi_id');
 
         return $materi->map(fn (object $m): array => $this->bentuk($m, $progres->get($m->id, collect())->all()))->all();

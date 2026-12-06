@@ -44,7 +44,9 @@ final class AkademikTest extends TestCase
         $this->getJson($q.'/hasil')->assertOk()->assertJsonMissingPath('soal');
         $this->masuk('ortudina');
         $this->getJson('/api/rapor?siswa=s2')->assertForbidden();
-        $this->getJson('/api/rapor?siswa=s1')->assertOk()->assertJsonPath('mapel.0.ditahan', true)->assertJsonPath('mapel.0.kuis', null);
+        $this->getJson('/api/rapor?siswa=s1')->assertOk()->assertJsonPath('mapel.0.ditahan', true)->assertJsonPath('mapel.0.kuis', null)
+            ->assertJsonPath('mapel.0.guru', 'Bu Sari')->assertJsonPath('mapel.0.nilaiTersembunyi', true)->assertJsonPath('ortu', []);
+        $this->getJson('/api/rapor/pilihan')->assertOk()->assertJsonPath('rombel', [])->assertJsonPath('siswa.0.id', 's1');
         $this->masuk('gurusari');
         $this->getJson($q.'/rekap')->assertOk()->assertJsonPath('percobaan.0.skor', 50);
         $this->putJson($q, ['versi' => 0, 'izinkanTinjauan' => true])->assertOk();

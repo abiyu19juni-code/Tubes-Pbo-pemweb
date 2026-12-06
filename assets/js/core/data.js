@@ -176,6 +176,23 @@ const muatTugas = async () => {
     db.materi = m.materi;
     muatKuis(q.kuis);
 };
+// Semua jawaban di mapel-mapel ini (guru pengampu atau admin), untuk antrean penilaian dan laporan
+const muatJawabanMapel = async daftarMapel =>
+    (await ambilSemua(...daftarMapel.map(k => `mapel/${encodeURIComponent(k.id)}/jawaban`))).flatMap(x =>
+        x.jawaban.map(dariJawaban)
+    );
+// Orang tua: mapel, tugas, jawaban, presensi, materi, dan kuis anak-anaknya; hasil endpoint tambahan dikembalikan
+const muatAnak = async (...lain) => {
+    const [r, p, m, q, ...sisa] = await ambilSemua('riwayat', 'presensi', 'materi', 'kuis', ...lain);
+    db.classes = p.mapel;
+    gabungPengguna(p.pengguna);
+    db.tugas = r.tugas.map(dariTugas);
+    db.kumpul = r.jawaban.map(dariJawaban);
+    db.presensi = p.presensi;
+    db.materi = m.materi;
+    muatKuis(q.kuis);
+    return sisa;
+};
 const muatData = {
     pengguna: muatDataDasar,
     rombel: muatDataDasar,
@@ -229,30 +246,44 @@ const muatData = {
             return;
         }
         let jadwal, forum;
-        if (u?.r === 'ortu') {
-            const [r, p, m, q, j, f] = await ambilSemua('riwayat', 'presensi', 'materi', 'kuis', 'jadwal', 'forum');
-            db.classes = p.mapel;
-            gabungPengguna(p.pengguna);
-            db.tugas = r.tugas.map(dariTugas);
-            db.kumpul = r.jawaban.map(dariJawaban);
-            db.presensi = p.presensi;
-            db.materi = m.materi;
-            muatKuis(q.kuis);
-            [jadwal, forum] = [j, f];
-        } else {
+        if (u?.r === 'ortu') [jadwal, forum] = await muatAnak('jadwal', 'forum');
+        else {
             [[jadwal, forum]] = await Promise.all([ambilSemua('jadwal', 'forum'), muatTugas()]);
             // guru: semua jawaban di mapel yang diampu untuk antrean penilaian dan pemantauan kelas
-            if (u?.r === 'guru')
-                db.kumpul = (
-                    await ambilSemua(
-                        ...db.classes.filter(k => k.guru === u.id).map(k => `mapel/${encodeURIComponent(k.id)}/jawaban`)
-                    )
-                ).flatMap(x => x.jawaban.map(dariJawaban));
+            if (u?.r === 'guru') db.kumpul = await muatJawabanMapel(db.classes.filter(k => k.guru === u.id));
         }
         gabungPengguna(forum.pengguna);
         db.jadwal = jadwal.jadwal;
         db.forum = forum.forum;
         db.pengumuman = forum.pengumuman;
+    },
+    // Laporan: data semester aktif; guru hanya mapel yang diampu, admin semua mapel, orang tua mapel anaknya
+    // shortcut: mode API belum memuat mapel semester lalu untuk laporan per siswa; tambahkan bila arsip dibutuhkan
+    laporan: async () => {
+        const u = me();
+        if (u?.r === 'ortu') return void (await muatAnak());
+        await muatTugas();
+        db.kumpul = await muatJawabanMapel(u?.r === 'guru' ? db.classes.filter(k => k.guru === u.id) : db.classes);
+    },
+    // Rapor: pilihan periode/kelas/siswa, lalu rapor siswa terpilih (sessionStorage rs, rr, rw sama dengan P.rapor)
+    rapor: async () => {
+        const S = sessionStorage,
+            u = me(),
+            rs = S.getItem('rs') || '',
+            [T, SM] = rs.split('|'),
+            periode = /^\d{4}\/\d{4}\|(Ganjil|Genap)$/.test(rs) ? `tahun=${encodeURIComponent(T)}&semester=${SM}` : '';
+        const [p] = await ambilSemua('rapor/pilihan' + (periode ? '?' + periode : ''));
+        const rombel =
+                u.r === 'guru' || u.r === 'admin'
+                    ? p.rombel.find(r => r.id === S.getItem('rr')) || p.rombel[0] || null
+                    : null,
+            L = rombel ? rombel.siswa : u.r === 'ortu' ? p.siswa.map(x => x.id) : u.r === 'siswa' ? [u.id] : [],
+            sid = L.includes(S.getItem('rw')) ? S.getItem('rw') : L[0],
+            [lihat] = sid
+                ? await ambilSemua(`rapor?siswa=${encodeURIComponent(sid)}${periode ? '&' + periode : ''}`)
+                : [null];
+        gabungPengguna(p.siswa.map(x => ({ id: x.id, n: x.nama, r: 'siswa' })));
+        db.rapor = { pilihan: p, rombel, sid, lihat };
     },
     // Pengumuman & Forum: pengumuman sekolah sesuai sasaran, postingan mapel semester aktif, dan nama penulisnya
     forum: async () => {

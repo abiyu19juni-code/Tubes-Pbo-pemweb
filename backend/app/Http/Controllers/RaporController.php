@@ -32,10 +32,19 @@ final class RaporController
             $anak->whereIn('id', DB::table('orang_tua_anak')->where('ortu_id', $akun->id)->select('siswa_id'));
         }
 
+        // guru: rombel yang ia walikan pada periode itu; admin: semua rombel yang punya anggota pada periode itu
+        $rombel = in_array($akun->peran, ['guru', 'admin'], true)
+            ? $this->rombel($periode, $akun->peran === 'guru' ? $akun->id : null)->orderBy('r.nama')
+                ->get(['r.id', 'r.nama', 'a.siswa_id'])->groupBy('id')
+                ->map(fn ($baris, $id): array => ['id' => $id, 'nama' => $baris->first()->nama, 'siswa' => $baris->pluck('siswa_id')->all()])
+                ->values()->all()
+            : [];
+
         return $this->json([
             'periode' => $periode,
             'pilihanPeriode' => $opsi->unique(fn ($x) => $x->tahun_ajaran.'|'.$x->semester)->values(),
             'siswa' => $anak->get(['id', 'nama']),
+            'rombel' => $rombel,
         ]);
     }
 
@@ -46,8 +55,8 @@ final class RaporController
         $periode = $this->periode($request);
         $pengelola = in_array($akun->peran, ['admin', 'guru'], true);
         $this->izin($akun, $id, $periode);
-        $siswa = DB::table('pengguna')->where(['id' => $id, 'peran' => 'siswa'])->first(['id', 'nama']) ?? abort(404);
-        $kelas = $this->rombel($periode)->where('a.siswa_id', $id)->first(['r.nama']);
+        $siswa = DB::table('pengguna')->where(['id' => $id, 'peran' => 'siswa'])->first(['id', 'nama', 'nis_nip as nis']) ?? abort(404);
+        $kelas = $this->rombel($periode)->where('a.siswa_id', $id)->first(['r.id', 'r.nama', 'r.tingkat', 'r.wali_id']);
         $this->kuis->finalisasiLewatWaktu($id);
         $mapel = DB::table('mapel as m')->where(['m.tahun_ajaran' => $periode->tahun_ajaran, 'm.semester' => $periode->semester])
             ->where(function (Builder $q) use ($id): void {
@@ -57,8 +66,14 @@ final class RaporController
                         ->whereColumn('k.mapel_id', 'm.id')->where('p.siswa_id', $id)->whereNotNull('p.selesai_at'))
                     ->orWhereExists(DB::table('presensi_siswa as s')->join('presensi_pertemuan as p', 'p.id', '=', 's.pertemuan_id')
                         ->whereColumn('p.mapel_id', 'm.id')->where('s.siswa_id', $id));
-            })->orderBy('m.mapel')->orderBy('m.nama_kelas')->get(['m.id', 'm.mapel', 'm.nama_kelas', 'm.kkm']);
+            })->leftJoin('pengguna as g', 'g.id', '=', 'm.guru_id')
+            ->orderBy('m.mapel')->orderBy('m.nama_kelas')->get(['m.id', 'm.mapel', 'm.nama_kelas', 'm.kkm', 'g.nama as guru']);
         $ids = $mapel->pluck('id');
+        // tugas yang tenggatnya lewat tanpa jawaban, hanya di mapel yang masih diikuti siswa
+        $bolong = DB::table('tugas as t')->join('mapel_anggota as a', 'a.mapel_id', '=', 't.mapel_id')
+            ->where('a.siswa_id', $id)->whereIn('t.mapel_id', $ids)->where('t.tenggat', '<', now()->utc()->toDateTimeString())
+            ->whereNotExists(DB::table('jawaban as j')->whereColumn('j.tugas_id', 't.id')->where('j.siswa_id', $id))
+            ->selectRaw('t.mapel_id, count(*) as n')->groupBy('t.mapel_id')->pluck('n', 'mapel_id');
         $tugas = DB::table('jawaban as j')->join('tugas as t', 't.id', '=', 'j.tugas_id')
             ->where('j.siswa_id', $id)->whereNotNull('j.nilai')->whereIn('t.mapel_id', $ids)
             ->get(['t.mapel_id', 'j.nilai', 't.nilai_maks'])->groupBy('mapel_id');
@@ -70,7 +85,11 @@ final class RaporController
 
         return $this->json([
             'periode' => $periode, 'siswa' => $siswa, 'rombel' => $kelas?->nama,
-            'mapel' => $mapel->map(function (object $m) use ($tugas, $kuis, $pengelola): array {
+            'kelas' => $kelas ? ['nama' => $kelas->nama, 'tingkat' => $kelas->tingkat, 'wali' => $this->namaWali($kelas, $periode)] : null,
+            // nomor HP orang tua untuk ringkasan WhatsApp dari wali kelas dan admin
+            'ortu' => $pengelola ? DB::table('orang_tua_anak as o')->join('pengguna as p', 'p.id', '=', 'o.ortu_id')
+                ->where('o.siswa_id', $id)->whereNotNull('p.hp')->orderBy('p.nama')->get(['p.nama as n', 'p.hp']) : [],
+            'mapel' => $mapel->map(function (object $m) use ($tugas, $kuis, $pengelola, $bolong): array {
                 $nilaiTugas = $tugas->get($m->id, collect())->avg(fn (object $n): float => round($n->nilai / $n->nilai_maks * 100));
                 $hasilKuis = $kuis->get($m->id, collect());
                 $ditahan = ! $pengelola && $hasilKuis->contains(fn (object $n): bool => ! $n->tampilkan_nilai);
@@ -79,8 +98,9 @@ final class RaporController
                 $qz = $nilaiKuis === null ? null : (int) round($nilaiKuis);
                 $akhir = $ditahan ? null : ($tg !== null && $qz !== null ? (int) round(0.6 * $tg + 0.4 * $qz) : ($tg ?? $qz));
 
-                return (array) $m + ['tugas' => $tg, 'kuis' => $qz, 'akhir' => $akhir,
-                    'ditahan' => $ditahan, 'predikat' => $this->predikat($akhir, (int) $m->kkm)];
+                return (array) $m + ['tugas' => $tg, 'kuis' => $qz, 'akhir' => $akhir, 'ditahan' => $ditahan,
+                    'nilaiTersembunyi' => $hasilKuis->contains(fn (object $n): bool => ! $n->tampilkan_nilai),
+                    'bolong' => (int) $bolong->get($m->id, 0), 'predikat' => $this->predikat($akhir, (int) $m->kkm)];
             }),
             'presensi' => PresensiController::ringkasan($presensi),
             'catatan' => DB::table('catatan_wali')->where($this->kunciCatatan($id, $periode))->first(['isi', 'versi']),
@@ -110,6 +130,16 @@ final class RaporController
 
             return $this->json(['catatan' => $hasil]);
         });
+    }
+
+    /** Wali periode arsip dari rombel_wali_semester; semester aktif memakai wali rombel saat ini. */
+    private function namaWali(object $kelas, object $periode): ?string
+    {
+        $aktif = DB::table('pengaturan')->where(['id' => 1, 'tahun_ajaran' => $periode->tahun_ajaran, 'semester' => $periode->semester])->exists();
+        $arsip = $aktif ? null : DB::table('rombel_wali_semester')->where(['rombel_id' => $kelas->id, 'semester' => $periode->semester])->first();
+        $wali = $arsip ? $arsip->wali_id : $kelas->wali_id;
+
+        return ($arsip?->nama_wali) ?: ($wali ? DB::table('pengguna')->where('id', $wali)->value('nama') : null);
     }
 
     private function izin(Akun $akun, string $id, object $periode): void
