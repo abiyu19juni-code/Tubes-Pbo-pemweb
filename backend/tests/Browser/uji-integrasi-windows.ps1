@@ -112,6 +112,9 @@ echo $pdo->query('SELECT VERSION()')->fetchColumn(), PHP_EOL;
         '<?php require getenv("ELMA_INTEGRATION_BACKEND")."/vendor/autoload.php";' | Set-Content -LiteralPath $elmaBootstrap -Encoding utf8
         & $elmaPhp vendor/bin/phpunit --bootstrap $elmaBootstrap --do-not-cache-result
         Pastikan-Lulus 'tes fitur Laravel di MariaDB'
+        # Tes boleh meninggalkan data; impor cadangan hanya berjalan pada database kosong.
+        & $elmaPhp artisan migrate:fresh --force --no-interaction
+        Pastikan-Lulus 'reset database uji sebelum impor'
         $elmaFixture = Join-Path $elmaTmp 'cadangan-browser.json'
         # Add-Member dan WriteAllText agar jalan di Windows PowerShell 5.1 (tanpa -AsHashtable; utf8 di 5.1 menulis BOM)
         $data = Get-Content -Raw -LiteralPath 'tests/Fixtures/cadangan-lama-tugas.json' | ConvertFrom-Json

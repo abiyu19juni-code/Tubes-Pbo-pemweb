@@ -46,6 +46,18 @@ final class MigrasiCheckTest extends TestCase
     }
 
     /**
+     * DatabaseTruncation mengosongkan tabel sebelum tes, bukan sesudahnya; hapus data tes ini agar database tetap kosong.
+     */
+    protected function tearDown(): void
+    {
+        if (in_array(DB::getDriverName(), ['mariadb', 'mysql'], true)) {
+            DB::table('mapel')->where('id', 'm1')->delete();
+            DB::table('pengguna')->where('id', 'g1')->delete();
+        }
+        parent::tearDown();
+    }
+
+    /**
      * @param  list<string>  $nama
      * @return list<string>
      */
