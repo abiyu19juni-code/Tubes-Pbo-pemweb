@@ -94,11 +94,13 @@ P.profil = () => {
         }))
     );
     fotoAv();
-    fget('av:' + u.id)
-        .then(b => {
-            $('#pfx').hidden = !b;
-        })
-        .catch(() => {});
+    if (PAKAI_API) $('#pfx').hidden = !x.foto;
+    else
+        fget('av:' + u.id)
+            .then(b => {
+                $('#pfx').hidden = !b;
+            })
+            .catch(() => {});
     const segar = () => {
         shell();
         P.profil();
@@ -109,6 +111,16 @@ P.profil = () => {
         if (!f) return;
         if (!/^image\/(png|jpeg|webp)$/.test(f.type) || f.size > 2 * 1048576)
             return flash('Foto harus berupa gambar jpg, png, atau webp dengan ukuran maksimal 2 MB.');
+        if (PAKAI_API) {
+            const fd = new FormData();
+            fd.append('_method', 'PUT'); // PHP hanya membaca berkas multipart pada POST
+            fd.append('foto', f);
+            const r = await api('POST', 'profil/foto', fd);
+            if (!r.ok) return flash(r.galat);
+            pakaiSesi({ pengguna: r.data });
+            segar();
+            return flash('Foto profil diperbarui.', 1);
+        }
         try {
             await fput('av:' + u.id, f);
             segar();
@@ -121,19 +133,31 @@ P.profil = () => {
     $('#gp').onsubmit = async e => {
         e.preventDefault();
         const [a, b, c] = ['#p0', '#p1', '#p2'].map(s => $(s).value);
-        if (a !== x.p) return sorotKolom($('#p0'), 'Password sekarang tidak cocok.');
+        if (!PAKAI_API && a !== x.p) return sorotKolom($('#p0'), 'Password sekarang tidak cocok.');
         if (b.length < 6) return sorotKolom($('#p1'), 'Password baru minimal 6 karakter.');
         if (b === a) return sorotKolom($('#p1'), 'Password baru harus berbeda dari password sekarang.');
         if (b !== c) return sorotKolom($('#p2'), 'Ulangi password baru dengan isi yang sama.');
-        x.p = b;
-        delete x.minta;
-        if (!(await save())) return;
+        if (PAKAI_API) {
+            const r = await api('PUT', 'profil/password', { lama: a, baru: b, ulang: c });
+            if (!r.ok) {
+                const kolom = { lama: '#p0', baru: '#p1', ulang: '#p2' }[r.kolom];
+                return kolom ? sorotKolom($(kolom), r.galat) : flash(r.galat);
+            }
+        } else {
+            x.p = b;
+            delete x.minta;
+            if (!(await save())) return;
+        }
         $('#gp').reset();
         flash('Password diganti. Gunakan password baru saat masuk berikutnya.', 1);
     };
     $('#pfx').onclick = async () => {
         if (!(await tanya('Hapus foto profil? Inisial nama akan ditampilkan kembali.'))) return;
-        await fdel('av:' + u.id);
+        if (PAKAI_API) {
+            const r = await api('DELETE', 'profil/foto');
+            if (!r.ok) return flash(r.galat);
+            delete x.foto;
+        } else await fdel('av:' + u.id);
         segar();
         flash('Foto profil dihapus.', 1);
     };

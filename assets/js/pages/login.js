@@ -26,7 +26,7 @@ P.login = () => {
     else if (MENU[nx]) say(`Silakan masuk untuk membuka halaman ${MENU[nx][0]}.`, 1);
     u.value = p.value = ''; // kosong: user bebas mengetik akun buatan admin
     // petunjuk akun awal hanya selama password admin bawaan belum diganti
-    $('#awal').hidden = !db.users.some(x => x.r === 'admin' && x.u === 'admin' && x.p === 'admin123');
+    $('#awal').hidden = PAKAI_API || !db.users.some(x => x.r === 'admin' && x.u === 'admin' && x.p === 'admin123');
     // Lupa password: permintaan dicatat dan tampil di halaman Data Pengguna milik admin.
     // Pesan sama untuk username ada/tidak ada agar daftar username tidak bisa ditebak dari sini.
     $('#lp').onclick = async e => {
@@ -37,10 +37,15 @@ P.login = () => {
             sorotKolom(u);
             return say('Isi username Anda dulu, lalu klik Lupa password.');
         }
-        const x = db.users.find(y => y.u.toLowerCase() === un.toLowerCase() && y.r !== 'admin');
-        if (x) {
-            x.minta = new Date().toISOString();
-            if (!(await save())) return;
+        if (PAKAI_API) {
+            const r = await api('POST', 'lupa-password', { username: un });
+            if (!r.ok) return say(r.galat);
+        } else {
+            const x = db.users.find(y => y.u.toLowerCase() === un.toLowerCase() && y.r !== 'admin');
+            if (x) {
+                x.minta = new Date().toISOString();
+                if (!(await save())) return;
+            }
         }
         say(
             `Permintaan reset password untuk "${un}" sudah dikirim ke admin sekolah. Admin akan memberikan password baru kepada Anda.`,
@@ -72,8 +77,17 @@ P.login = () => {
         go.classList.add('busy');
         go.disabled = true;
         gl.textContent = 'Memeriksa...';
-        await wait(450);
-        const x = db.users.find(y => y.u.toLowerCase() === u.value.trim().toLowerCase() && y.p === p.value);
+        let x, galat;
+        if (PAKAI_API) {
+            const r = await api('POST', 'sesi', { username: u.value.trim(), password: p.value });
+            if (r.ok && r.data.pengguna) {
+                pakaiSesi(r.data);
+                x = r.data.pengguna;
+            } else if (r.status !== 422) galat = r.galat; // 422 = akun tidak cocok: pesan umum di bawah [U7]
+        } else {
+            await wait(450);
+            x = db.users.find(y => y.u.toLowerCase() === u.value.trim().toLowerCase() && y.p === p.value);
+        }
         if (!x) {
             go.classList.remove('busy');
             go.disabled = false;
@@ -83,12 +97,15 @@ P.login = () => {
             f.classList.add('shake');
             p.value = '';
             sorotKolom(p);
-            return say('Login gagal. Username atau password tidak cocok. Periksa lagi, lalu coba masuk.');
+            return say(galat || 'Login gagal. Username atau password tidak cocok. Periksa lagi, lalu coba masuk.');
         }
-        x.last = new Date().toISOString();
-        x.first = x.first || x.last;
-        x.nl = (x.nl || 0) + 1;
-        if (!(await save())) return; // waktu login terakhir (rancangan data SRS)
+        if (!PAKAI_API) {
+            // waktu login terakhir (rancangan data SRS); di mode API dicatat server
+            x.last = new Date().toISOString();
+            x.first = x.first || x.last;
+            x.nl = (x.nl || 0) + 1;
+            if (!(await save())) return;
+        }
         const { p: _, ...ss } = x;
         sessionStorage.setItem('me', JSON.stringify(ss));
         sessionStorage.removeItem('next');

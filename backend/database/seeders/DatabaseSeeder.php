@@ -2,24 +2,32 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
+/**
+ * Data awal ELMA: semester aktif menurut kalender sekolah dan satu akun admin (admin / admin123), sama seperti
+ * prototipe. Tidak mengubah apa pun bila admin atau pengaturan sudah ada. Ganti password admin setelah masuk pertama.
+ */
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        if (! DB::table('pengaturan')->exists()) {
+            $sekarang = Carbon::now('Asia/Jakarta');
+            $ganjil = $sekarang->month >= 7;
+            $tahun = $ganjil ? $sekarang->year : $sekarang->year - 1;
+            DB::table('pengaturan')->insert([
+                'id' => 1, 'tahun_ajaran' => $tahun.'/'.($tahun + 1), 'semester' => $ganjil ? 'Ganjil' : 'Genap',
+            ]);
+        }
+        if (! DB::table('pengguna')->where('peran', 'admin')->exists()) {
+            DB::table('pengguna')->insert([
+                'id' => 'a1', 'username' => 'admin', 'password_hash' => Hash::make('admin123'),
+                'nama' => 'Admin Sekolah', 'peran' => 'admin',
+            ]);
+        }
     }
 }

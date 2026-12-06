@@ -8,6 +8,8 @@ Backend API untuk ELMA. Rancangannya ada di folder [`../docs`](../docs):
 | [api-endpoint.md](../docs/api-endpoint.md) | Kontrak endpoint REST dan padanan JSON frontend dengan kolom database |
 | [skema-database.sql](../docs/skema-database.sql) | 25 tabel MariaDB beserta batasannya (sudah diuji muat di MariaDB 10.11) |
 
+Laravel juga menyajikan halaman utama ELMA (`/`, `/dashboard.html`, dan seterusnya) dari folder utama repo. Halaman yang dibuka lewat Laravel memakai server: masuk, keluar, lupa password, dan profil (password serta foto) sudah tersambung ke API. Bagian lain dipindahkan bertahap sesuai urutan di [api-endpoint.md](../docs/api-endpoint.md); sampai tersambung, bagian itu menolak penyimpanan dengan pesan, bukan menyimpan ke browser. Halaman HTML yang dibuka tanpa Laravel tetap memakai penyimpanan browser.
+
 Halaman `/integrasi` menggunakan Laravel dan MariaDB untuk sesi, tugas, kuis, presensi, dan rapor. Admin meninjau akun dan mapel serta membaca rapor. Guru membuat dan menilai tugas, mengatur kuis, mengisi presensi dari jadwal, dan menulis catatan sebagai wali kelas. Siswa mengumpulkan tugas dan kuis. Siswa dan orang tua dapat membaca presensi dan rapor sesuai akun masing-masing. Halaman HTML di folder utama masih memakai penyimpanan browser.
 
 ## Menjalankan
@@ -27,7 +29,9 @@ Gunakan PHP 8.3 atau lebih baru, Composer, dan MariaDB. Di Windows pengembangan 
    php artisan elma:impor-cadangan tests/Fixtures/cadangan-lama-tugas.json
    php -d upload_max_filesize=10M -d post_max_size=12M artisan serve --host=127.0.0.1
    ```
-4. Buka <http://127.0.0.1:8000/integrasi>. Akun contoh `adminuji`, `gurusari`, `dina`, dan `ortudina` memakai password `Sandi-Uji-2026`. Pakai akun ini di database contoh saja.
+4. Buka <http://127.0.0.1:8000/> untuk halaman utama, atau <http://127.0.0.1:8000/integrasi>. Akun contoh `adminuji`, `gurusari`, `dina`, dan `ortudina` memakai password `Sandi-Uji-2026`. Pakai akun ini di database contoh saja.
+
+Untuk database baru tanpa cadangan, jalankan `php artisan db:seed`. Seeder membuat semester aktif dan akun `admin` dengan password `admin123` bila belum ada admin. Ganti password itu di halaman Profil setelah masuk pertama.
 
 Untuk memulihkan paket dari menu **Unduh cadangan lengkap**, jalankan `php artisan elma:impor-cadangan path/ke/cadangan.json`. Paket `elma-cadangan` versi 1 memulihkan data dan berkas yang tersedia. Pakai `--lengkap` untuk JSON lama yang berisi data semua modul dan `--alur-tugas` untuk pemulihan parsial dari JSON lama. Importir menerima berkas JSON hingga 64 MB dan hanya berjalan pada database ELMA kosong. Nama lampiran yang hilang tetap dicatat.
 

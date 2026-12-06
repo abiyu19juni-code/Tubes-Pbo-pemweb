@@ -1,24 +1,32 @@
 <?php
 
 use App\Http\Controllers\AlurTugasController;
+use App\Http\Controllers\HalamanController;
 use App\Http\Controllers\KuisController;
 use App\Http\Controllers\PresensiController;
+use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\RaporController;
 use App\Http\Controllers\SesiController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::get('/', [HalamanController::class, 'halaman']);
+Route::get('{nama}.html', [HalamanController::class, 'halaman'])->where('nama', '[a-z]+');
+Route::get('assets/{path}', [HalamanController::class, 'aset'])->where('path', '.*');
 
 Route::view('/integrasi', 'integrasi')->name('integrasi');
 
 Route::prefix('api')->group(function (): void {
     Route::get('sesi', [SesiController::class, 'lihat']);
-    Route::post('sesi', [SesiController::class, 'masuk'])->middleware('throttle:10,1');
+    Route::post('sesi', [SesiController::class, 'masuk'])->middleware('throttle:masuk');
+    Route::post('lupa-password', [SesiController::class, 'lupaPassword'])->middleware('throttle:lupa-password');
 
     Route::middleware('auth:elma')->group(function (): void {
         Route::delete('sesi', [SesiController::class, 'keluar']);
+        Route::get('profil', [ProfilController::class, 'lihat']);
+        Route::put('profil/password', [ProfilController::class, 'gantiPassword'])->middleware('throttle:ganti-password');
+        Route::put('profil/foto', [ProfilController::class, 'gantiFoto']);
+        Route::delete('profil/foto', [ProfilController::class, 'hapusFoto']);
+        Route::get('foto/{id}', [ProfilController::class, 'foto']);
         Route::get('pengguna', [AlurTugasController::class, 'pengguna']);
         Route::get('mapel', [AlurTugasController::class, 'mapel']);
         Route::get('tugas', [AlurTugasController::class, 'tugas']);

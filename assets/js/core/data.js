@@ -104,6 +104,19 @@ const db = JSON.parse(dbTersimpan || 'null') || empty();
     const E = empty();
     for (const k in E) db[k] ??= E[k];
 } // data lama belum punya daftar fitur baru (pengumuman, rombel, kuis, presensi, dst.)
+if (PAKAI_API) db.users = []; // akun berasal dari server (main.js memuat sesi), bukan akun admin bawaan prototipe
+// Sesi dari GET/POST /api/sesi: profil diri dan semester aktif masuk ke db agar halaman membacanya seperti biasa
+const pakaiSesi = sesi => {
+    if (sesi.set) db.set = sesi.set;
+    db.users = db.users.filter(x => x.id !== sesi.pengguna?.id);
+    if (sesi.pengguna) {
+        db.users.unshift(sesi.pengguna);
+        sessionStorage.setItem('me', JSON.stringify({ id: sesi.pengguna.id }));
+    } else if (sessionStorage.getItem('me')) {
+        sessionStorage.removeItem('me');
+        sessionStorage.setItem('msg', 'Sesi Anda sudah berakhir. Silakan masuk lagi.');
+    }
+};
 // Mata pelajaran milik semester aktif. Kelas lama tanpa tahun/semester dianggap aktif.
 const aktif = k => (k.tahun || db.set.tahun) === db.set.tahun && (k.sem || db.set.sem) === db.set.sem;
 const nilaiKuisTerlihat = q => q.tampilkanNilai !== false; // kuis lama menampilkan nilai
