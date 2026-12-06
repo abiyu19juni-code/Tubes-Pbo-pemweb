@@ -159,17 +159,23 @@ const muatTugas = async () => {
     gabungPengguna(k.pengguna);
     db.tugas = t.tugas.map(dariTugas);
     db.kumpul = t.tugas.filter(x => x.jawaban).map(x => dariJawaban(x.jawaban));
+    db.materi = (await ambilSemua('materi'))[0].materi;
 };
 const muatData = {
     pengguna: muatDataDasar,
     rombel: muatDataDasar,
     data: muatDataDasar,
-    // shortcut: ruang kelas guru/siswa (materi, tugas) belum tersambung; baru admin yang memuat datanya (fase 4)
+    // Admin: kelola mapel. Guru/siswa: kartu dan ruang kelas; ruang kelas guru juga memuat semua jawaban mapel itu.
     kelas: async () => {
-        if (me()?.r === 'admin') await muatDataDasar();
+        if (me()?.r === 'admin') return muatDataDasar();
+        await muatTugas();
+        const k = new URLSearchParams(location.search).get('k');
+        if (me()?.r === 'guru' && k && db.classes.some(x => x.id === k))
+            db.kumpul = (await ambilSemua(`mapel/${encodeURIComponent(k)}/jawaban`))[0].jawaban.map(dariJawaban);
     },
-    // shortcut: materi dan kuis di halaman ini menyusul (fase 4 dan 5); baru tugas yang dimuat dari server
+    // shortcut: kuis di halaman ini menyusul (fase 5)
     tugas: muatTugas,
+    materi: muatTugas,
     // Penilaian: jawaban hanya untuk tugas yang sedang dipilih (sessionStorage 't', sama dengan P.penilaian)
     penilaian: async () => {
         await muatTugas();

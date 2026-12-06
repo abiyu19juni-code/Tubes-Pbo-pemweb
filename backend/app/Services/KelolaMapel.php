@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\Tautan;
+use DomainException;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -334,15 +336,14 @@ final class KelolaMapel
     /** K7: alamat tanpa skema dilengkapi https://, selain http(s) ditolak. */
     private function tautan(string $tautan): string
     {
-        $tautan = trim($tautan);
-        if ($tautan !== '' && ! preg_match('/^[a-z][a-z\d+.-]*:/i', $tautan)) {
-            $tautan = 'https://'.$tautan;
+        if (trim($tautan) === '') {
+            return '';
         }
-        if ($tautan !== '' && (! preg_match('/^https?:\/\//i', $tautan) || mb_strlen($tautan) > 500 || filter_var($tautan, FILTER_VALIDATE_URL) === false)) {
+        try {
+            return (new Tautan($tautan))->alamat();
+        } catch (DomainException) {
             $this->gagal('tautan', 'Tautan video harus diawali http:// atau https://.');
         }
-
-        return $tautan;
     }
 
     private function gagal(string $kolom, string $pesan): never
