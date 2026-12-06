@@ -178,6 +178,7 @@ P.tugas = () => {
             b =>
                 (b.onclick = async () => {
                     if (!(await tanya('Hapus materi ini? Progres belajar siswa untuk materi ini ikut hilang.'))) return;
+                    if (PAKAI_API) return hapusMateriApi(b.dataset.md);
                     const materi = db.materi.find(x => x.id === b.dataset.md);
                     db.materi = db.materi.filter(x => x.id !== b.dataset.md);
                     if (!(await save())) return;
@@ -206,6 +207,12 @@ P.tugas = () => {
                 if (!/^https?:\/\//i.test(src))
                     return sorotKolom($('#mur'), 'Masukkan tautan yang diawali http:// atau https://.');
             }
+            if (PAKAI_API)
+                return simpanMateriApi(
+                    { id: materiLama?.id, k: s.c, judul: $('#mj').value.trim(), jenis: t, src, f },
+                    $('button:not([type="button"])', formMateri),
+                    { judul: '#mj', jenis: '#mjn', tautan: '#mur', berkas: '#mfl' }
+                );
             const idMateri = materiLama ? materiLama.id : uid('m'),
                 fileLama = materiLama?.jenis === 'berkas' ? idBerkas(materiLama) : null,
                 fileBaru = f && t === 'berkas' ? uid('b') : null,

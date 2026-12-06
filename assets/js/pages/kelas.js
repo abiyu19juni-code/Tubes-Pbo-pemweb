@@ -145,9 +145,7 @@ const ruang = k => {
     $$('[data-t]').forEach(
         b =>
             (b.onclick = async () => {
-                const m = db.materi.find(x => x.id === b.dataset.t);
-                m.done = m.done.includes(u.id) ? m.done.filter(x => x !== u.id) : [...m.done, u.id];
-                if (!(await save())) return;
+                if (!(await tandaiMateri(db.materi.find(x => x.id === b.dataset.t)))) return;
                 ruang(k);
             })
     );

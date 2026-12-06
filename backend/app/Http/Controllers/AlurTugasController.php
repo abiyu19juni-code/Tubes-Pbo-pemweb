@@ -125,6 +125,17 @@ final class AlurTugasController extends Controller
         ]);
     }
 
+    /** Ruang kelas guru: semua jawaban di tugas mapel yang diampu, untuk progres siswa dan antrean penilaian. */
+    public function jawabanMapel(Request $request, string $id): JsonResponse
+    {
+        $mapel = DB::table('mapel')->where('id', $id)->first() ?? abort(404, 'Mata pelajaran tidak ditemukan.');
+        abort_unless(Pengguna::dari($request->user('elma'))->bolehKelolaTugas($mapel->guru_id) && $this->alur->aktif($mapel), 403);
+        $jawaban = DB::table('jawaban')->whereIn('tugas_id', DB::table('tugas')->where('mapel_id', $id)->select('id'))
+            ->orderBy('dikumpulkan_at')->get();
+
+        return $this->respons(['jawaban' => $jawaban->map(fn (object $isi): array => $this->dataJawaban($isi))]);
+    }
+
     public function kumpul(Request $request, string $id): JsonResponse
     {
         abort_unless($request->user('elma')->peran === 'siswa', 403);

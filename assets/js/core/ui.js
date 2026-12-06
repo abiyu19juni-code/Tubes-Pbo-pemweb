@@ -565,10 +565,49 @@ const lihatM = async (id, segar) => {
     if (u.r !== 'siswa' || !m) return;
     m.lihat ||= [];
     if (!m.lihat.includes(u.id)) {
-        m.lihat.push(u.id);
-        if (!(await save())) return;
+        if (PAKAI_API) {
+            const hasil = await api('PUT', `materi/${m.id}/dilihat`);
+            if (!hasil.ok) return flash(hasil.galat);
+            m.lihat.push(u.id);
+        } else {
+            m.lihat.push(u.id);
+            if (!(await save())) return;
+        }
         setTimeout(segar, 300);
     }
+};
+// Siswa menandai atau membatalkan tanda selesai satu materi; true bila tersimpan
+const tandaiMateri = async m => {
+    const u = me(),
+        selesai = !m.done.includes(u.id);
+    if (PAKAI_API) {
+        const hasil = await api('PUT', `materi/${m.id}/selesai`, { selesai });
+        if (!hasil.ok) return flash(hasil.galat), false;
+    }
+    m.done = selesai ? [...m.done, u.id] : m.done.filter(x => x !== u.id);
+    return PAKAI_API || save();
+};
+// Mode API: simpan materi (tambah bila id kosong) dari halaman Materi atau Tugas; peta = kolom server -> selektor formulir
+const simpanMateriApi = async ({ id, k, judul, jenis, src, f }, tombol, peta) => {
+    if (tombol.disabled) return;
+    const isi = new FormData();
+    isi.append('judul', judul);
+    isi.append('jenis', jenis);
+    if (jenis === 'tautan') isi.append('tautan', src);
+    else if (f) isi.append('berkas', f);
+    if (id) isi.append('_method', 'PUT');
+    else isi.append('k', k);
+    tombol.disabled = true;
+    const hasil = await api('POST', 'materi' + (id ? '/' + id : ''), isi);
+    tombol.disabled = false;
+    if (!hasil.ok) return tampilkanGalat(hasil, peta);
+    segarkanHalaman(id ? 'Materi diperbarui.' : 'Materi ditambahkan dan siswa diberi notifikasi.');
+};
+const hapusMateriApi = async id => {
+    const hasil = await api('DELETE', 'materi/' + id);
+    return hasil.ok || hasil.status === 404
+        ? segarkanHalaman(hasil.ok ? 'Materi dihapus.' : hasil.galat, hasil.ok)
+        : flash(hasil.galat);
 };
 // Komentar privat satu jawaban tugas (siswa <-> guru pengampu). Dipakai halaman Tugas dan Penilaian; pola #t-kom & #t-kmsg ada di keduanya.
 const komentar = (kid, segar) => {

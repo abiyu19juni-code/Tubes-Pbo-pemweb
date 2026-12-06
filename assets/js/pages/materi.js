@@ -61,6 +61,12 @@ P.materi = () => {
                 if (!/^https?:\/\//i.test(src))
                     return sorotKolom($('#ur'), 'Masukkan tautan yang diawali http:// atau https://.');
             }
+            if (PAKAI_API)
+                return simpanMateriApi(
+                    { id: old?.id, k: s.c, judul: $('#j').value.trim(), jenis: t, src, f },
+                    $('button:not([type="button"])', e.currentTarget),
+                    { judul: '#j', jenis: '#jn', tautan: '#ur', berkas: '#fl' }
+                );
             const mid = old ? old.id : uid('m'),
                 fileLama = old?.jenis === 'berkas' ? idBerkas(old) : null,
                 fileBaru = f && t === 'berkas' ? uid('b') : null,
@@ -112,6 +118,7 @@ P.materi = () => {
             b =>
                 (b.onclick = async () => {
                     if (!(await tanya('Hapus materi ini? Progres belajar siswa untuk materi ini ikut hilang.'))) return;
+                    if (PAKAI_API) return hapusMateriApi(b.dataset.d);
                     const materi = db.materi.find(x => x.id === b.dataset.d);
                     db.materi = db.materi.filter(x => x.id !== b.dataset.d);
                     if (!(await save())) return;
@@ -132,9 +139,7 @@ P.materi = () => {
     $$('[data-t]').forEach(
         b =>
             (b.onclick = async () => {
-                const m = db.materi.find(x => x.id === b.dataset.t);
-                m.done = m.done.includes(u.id) ? m.done.filter(x => x !== u.id) : [...m.done, u.id];
-                if (!(await save())) return;
+                if (!(await tandaiMateri(db.materi.find(x => x.id === b.dataset.t)))) return;
                 P.materi();
             })
     );
