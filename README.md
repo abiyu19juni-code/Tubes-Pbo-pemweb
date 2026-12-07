@@ -121,6 +121,12 @@ php artisan migrate
 php artisan elma:impor-cadangan path\ke\elma-cadangan.json
 ```
 
+## Catatan aktivitas
+
+Setiap permintaan API yang mengubah data, termasuk login yang gagal, dicatat di `backend/storage/logs/aktivitas-*.log`.
+Catatan itu berisi akun, peran, aksi, status balasan, dan IP. Isi permintaan seperti password atau nilai tidak ikut
+dicatat. Berkas lama dihapus otomatis setelah 90 hari. Ubah lamanya lewat `LOG_AKTIVITAS_DAYS` di `.env`.
+
 ## Struktur folder
 
 | Folder | Isi |
