@@ -23,7 +23,7 @@ Sumber: `core/layout.js → MENU`, `core/layout.js → mapelSaya()`.
 
 - **A1.** Membuka halaman di luar daftar perannya → dialihkan ke Beranda. Di backend: **setiap endpoint** mengecek peran (403).
 - **A2.** Guru, siswa, dan orang tua hanya melihat mata pelajaran **semester aktif**. Admin melihat semua semester (arsip tetap tersimpan untuk rapor).
-- **A3.** Nilai kuis yang disembunyikan guru (`tampilkanNilai = false`) **tidak boleh dikirim** ke siswa maupun orang tua, termasuk di rapor dan ringkasan WhatsApp. Saat ini nilai itu masih ada di `localStorage`; di backend wajib disaring di server.
+- **A3.** Nilai kuis yang disembunyikan guru (`tampilkanNilai = false`) **tidak boleh dikirim** ke siswa maupun orang tua, termasuk di rapor dan ringkasan WhatsApp. Backend menyaringnya di server sebelum data dikirim.
 - **A4.** Sesi berakhir saat pengguna keluar; halaman terlindungi tanpa sesi dialihkan ke halaman masuk.
 
 ## 2. Akun dan login

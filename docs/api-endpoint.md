@@ -1,6 +1,6 @@
 # Daftar Endpoint API ELMA
 
-Rancangan API REST untuk menggantikan `localStorage`. Semua endpoint berada di bawah `/api`, menerima dan mengirim JSON (kecuali unggah berkas: `multipart/form-data`), dan memakai **cookie sesi** (`HttpOnly`, `SameSite=Lax`).
+Kontrak API REST yang dijalankan backend Laravel di folder `backend/` (rute di `backend/routes/web.php`). Semua endpoint berada di bawah `/api`, menerima dan mengirim JSON (kecuali unggah berkas: `multipart/form-data`), dan memakai **cookie sesi** (`HttpOnly`, `SameSite=Lax`).
 
 Kode aturan seperti `[T3]` merujuk ke [aturan-bisnis.md](aturan-bisnis.md).
 
@@ -22,7 +22,7 @@ Singkatan peran: **A** admin, **G** guru, **S** siswa, **O** orang tua.
 
 Setiap aksi UI memanggil endpoint yang sesuai dengan aksinya. Laravel memeriksa peran dan lingkup, memvalidasi input, dan menyimpan perubahan beserta efek terkait seperti notifikasi dalam satu transaksi. Balas `201` untuk pembuatan atau `200` untuk pembaruan dengan data hasil simpan dan `versi` baru setelah transaksi berhasil. Balas `204` setelah penghapusan yang berhasil. Frontend menunggu respons sukses sebelum menampilkan konfirmasi atau menutup formulir. Jika koneksi terputus sebelum respons diterima, muat ulang data untuk memeriksa hasil penyimpanan sebelum membantu pengguna mengulang.
 
-Untuk mengganti lampiran, simpan berkas baru dengan kunci terpisah. Setelah validasi dan pemeriksaan versi, perbarui referensi dalam transaksi database. Hapus berkas baru bila transaksi gagal. Bersihkan berkas sebelumnya setelah transaksi berhasil. Pada prototipe, `save()` sudah menunggu adaptor dan menghitung perubahan dari salinan tetap. Saat integrasi, `hitungPerubahan()` dapat membantu pembaruan cache lokal. Sumber perubahan yang berwenang tetap endpoint per aksi.
+Untuk mengganti lampiran, simpan berkas baru dengan kunci terpisah. Setelah validasi dan pemeriksaan versi, perbarui referensi dalam transaksi database. Hapus berkas baru bila transaksi gagal. Bersihkan berkas sebelumnya setelah transaksi berhasil.
 
 ## 1. Sesi dan profil
 
@@ -111,7 +111,7 @@ Password baru minimal delapan karakter dan maksimal 72 byte. Batas byte juga dip
 
 | Metode | Path | Peran | Lingkup / aturan | Dipakai halaman |
 |---|---|---|---|---|
-| GET | `/api/kuis` | G S | G: mapel yang diampu; S: status dirinya. **Tanpa kunci jawaban** untuk S | kuis, tugas, dashboard |
+| GET | `/api/kuis` | A G S O | A: semua mapel aktif (untuk laporan); G: mapel yang diampu; S: status dirinya; O: percobaan anak yang sudah selesai. **Tanpa kunci jawaban** untuk S dan O | kuis, tugas, dashboard |
 | POST / PUT | `/api/kuis`, `/api/kuis/{id}` | G | [Q1] [Q2]; setelah ada percobaan hanya pengaturan hasil [Q8] [Q9] | kuis |
 | DELETE | `/api/kuis/{id}` | G | [Q13] | kuis |
 | POST | `/api/kuis/{id}/mulai` | S | [Q3] [Q5]; waktu mulai dari server [Q4]; balas soal teracak **tanpa kunci** [Q11] | tugas, kuis, dashboard |
@@ -199,13 +199,8 @@ Respons API mempertahankan **nama field frontend** untuk data yang boleh dilihat
 
 Field yang hanya ada di database (`versi`, `password_hash`, `*_path`) tidak dikirim, kecuali `versi` yang ikut dikirim balik saat mengubah data [B4].
 
-## Urutan pengerjaan yang disarankan
+## Pengujian
 
-1. `sesi` dan `profil` → login nyata dengan `password_hash`.
-2. `pengguna`, `rombel`, `mapel`, `pengaturan` → data dasar.
-3. `tugas`, `jawaban`, `penilaian` → alur inti (paling sering dipakai).
-4. `materi`, `jadwal`, `presensi`.
-5. `kuis` (paling rumit: waktu server, kunci jawaban tidak boleh bocor).
-6. `forum`, `notifikasi`, `beranda`, `rapor`, `laporan`, `cadangan`.
-
-Setelah setiap kelompok selesai, jalankan `npm test` untuk frontend dan tes fitur Laravel untuk hak akses, validasi, konflik versi, serta konsistensi transaksi.
+Setiap kelompok endpoint punya tes fitur Laravel di `backend/tests/Feature` untuk hak akses, validasi, konflik versi, dan
+konsistensi transaksi. Alur dari browser diuji dengan Playwright di folder `tests/`. Cara menjalankannya ada di
+[README utama](../README.md#pengujian).

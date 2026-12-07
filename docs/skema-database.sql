@@ -1,7 +1,7 @@
 -- =====================================================================================================
 -- ELMA — Skema database MySQL 8 / MariaDB 10.6+
--- Diturunkan dari struktur data frontend (localStorage 'lms_db_v2', lihat assets/js/pages/data.js →
--- validasiCadangan). Daftar di dalam objek (mis. members[], balas[], data{}) dipecah menjadi tabel relasi.
+-- Diturunkan dari struktur data prototipe frontend (localStorage 'lms_db_v2'). Database sebenarnya dibuat lewat
+-- migrasi Laravel di backend/database/migrations, yang berisi tabel dan constraint yang sama. Daftar di dalam objek (mis. members[], balas[], data{}) dipecah menjadi tabel relasi.
 -- Aturan bisnis yang dijaga di sini dirujuk dengan kode dari docs/aturan-bisnis.md (mis. [U1], [T7]).
 --
 -- Perilaku hapus (keputusan PR #18):
