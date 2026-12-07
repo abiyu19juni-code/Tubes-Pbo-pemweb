@@ -236,13 +236,12 @@ final class AlurTugasController extends Controller
         $akun = $request->user('elma');
         abort_unless(in_array($akun->peran, ['siswa', 'ortu'], true), 403);
         $aktor = Pengguna::dari($akun);
-        $anak = $this->anak($akun);
         $isian = $request->validate(['anak' => ['nullable', 'string', 'max:32']]);
         $pilihan = $isian['anak'] ?? null;
         if ($pilihan !== null) {
-            abort_unless($aktor->bolehLihatHasil($pilihan, $anak), 403);
+            abort_unless($aktor->bolehLihatHasil($pilihan), 403);
         }
-        $daftar = $pilihan ? [$pilihan] : ($akun->peran === 'siswa' ? [$akun->id] : $anak);
+        $daftar = $pilihan ? [$pilihan] : $aktor->siswaDipantau();
         $jawaban = DB::table('jawaban')->whereIn('siswa_id', $daftar)->get();
         // mapel yang diikuti (semua periode) atau yang tugasnya pernah dikumpulkan; anggota lain tidak dikirim
         $idMapel = DB::table('mapel_anggota')->whereIn('siswa_id', $daftar)->pluck('mapel_id')
@@ -253,7 +252,7 @@ final class AlurTugasController extends Controller
         );
         $tugas = DB::table('tugas')->join('mapel', 'mapel.id', '=', 'tugas.mapel_id')->whereIn('tugas.mapel_id', $idMapel)
             ->orderBy('tugas.tenggat')->orderBy('tugas.id')->get(['tugas.*', 'mapel.mapel', 'mapel.nama_kelas']);
-        $pilihanAnak = $akun->peran === 'ortu' ? DB::table('pengguna')->whereIn('id', $anak)->orderBy('nama')->get(['id', 'nama']) : [];
+        $pilihanAnak = $akun->peran === 'ortu' ? DB::table('pengguna')->whereIn('id', $aktor->siswaDipantau())->orderBy('nama')->get(['id', 'nama']) : [];
         // daftar ringkas lama, dipakai halaman /integrasi (public/elma-integrasi.js)
         $ringkas = DB::table('jawaban')->join('tugas', 'tugas.id', '=', 'jawaban.tugas_id')
             ->join('mapel', 'mapel.id', '=', 'tugas.mapel_id')
@@ -297,7 +296,7 @@ final class AlurTugasController extends Controller
         $jawaban = $this->alur->jawaban($id);
         $tugas = $this->alur->tugas($jawaban->tugas_id);
         $aktor = Pengguna::dari($akun);
-        abort_unless($aktor->bolehKelolaTugas($tugas->guru_id) || $aktor->bolehLihatHasil($jawaban->siswa_id, $this->anak($akun)), 403);
+        abort_unless($aktor->bolehKelolaTugas($tugas->guru_id) || $aktor->bolehLihatHasil($jawaban->siswa_id), 403);
         abort_unless($jawaban->berkas_path, 404, 'Lampiran tidak tersedia.');
 
         return $this->penyimpanan->unduh($jawaban->berkas_path, $jawaban->berkas_nama);
@@ -311,17 +310,7 @@ final class AlurTugasController extends Controller
                 ->on('pengaturan.semester', '=', 'mapel.semester')->where('pengaturan.id', 1);
         });
 
-        return match ($akun->peran) {
-            'guru' => $query->where('mapel.guru_id', $akun->id),
-            'siswa' => $query->whereIn('mapel.id', DB::table('mapel_anggota')->where('siswa_id', $akun->id)->select('mapel_id')),
-            default => $query,
-        };
-    }
-
-    /** @return list<string> */
-    private function anak(Akun $akun): array
-    {
-        return $akun->peran === 'ortu' ? DB::table('orang_tua_anak')->where('ortu_id', $akun->id)->pluck('siswa_id')->all() : [];
+        return Pengguna::dari($akun)->batasiMapel($query);
     }
 
     /** @return array<string, mixed> */

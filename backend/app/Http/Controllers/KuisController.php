@@ -32,12 +32,10 @@ final class KuisController extends Controller
         $guru = in_array($akun->peran, ['guru', 'admin'], true);
         $query = DB::table('kuis')->join('mapel', 'mapel.id', '=', 'kuis.mapel_id')
             ->where('mapel.tahun_ajaran', $periode->tahun_ajaran)->where('mapel.semester', $periode->semester);
-        if ($akun->peran === 'guru') {
-            $query->where('mapel.guru_id', $akun->id);
-        } elseif (! $guru) {
+        if (! $guru) {
             $this->alur->finalisasiLewatWaktu($akun->id);
-            $query->whereIn('kuis.mapel_id', DB::table('mapel_anggota')->where('siswa_id', $akun->id)->select('mapel_id'));
         }
+        Pengguna::dari($akun)->batasiMapel($query);
         $kuis = $query->orderBy('kuis.ditutup')->get(['kuis.*', 'mapel.mapel']);
         $idKuis = $kuis->pluck('id');
         if ($guru) {
@@ -375,7 +373,7 @@ final class KuisController extends Controller
      */
     private function kuisAnak(Akun $akun, object $periode): array
     {
-        $anak = DB::table('orang_tua_anak')->where('ortu_id', $akun->id)->pluck('siswa_id')->all();
+        $anak = Pengguna::dari($akun)->siswaDipantau();
         foreach ($anak as $siswa) {
             $this->alur->finalisasiLewatWaktu($siswa);
         }

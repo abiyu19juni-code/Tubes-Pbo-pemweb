@@ -4,13 +4,13 @@ namespace App\Models;
 
 final class Siswa extends Pengguna
 {
+    public function siswaDipantau(): array
+    {
+        return [$this->id];
+    }
+
     public function bolehKumpul(bool $anggota): bool
     {
         return $anggota;
-    }
-
-    public function bolehLihatHasil(string $siswaId, array $anak): bool
-    {
-        return $this->id === $siswaId;
     }
 }

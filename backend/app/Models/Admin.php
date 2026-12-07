@@ -2,15 +2,22 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Query\Builder;
+
 final class Admin extends Pengguna
 {
+    public function siswaDipantau(): array
+    {
+        return [];
+    }
+
     public function bolehLihatAkun(): bool
     {
         return true;
     }
 
-    public function bolehLihatHasil(string $siswaId, array $anak): bool
+    public function batasiMapel(Builder $mapel): Builder
     {
-        return false;
+        return $mapel;
     }
 }
