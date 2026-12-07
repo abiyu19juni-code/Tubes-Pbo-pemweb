@@ -20,6 +20,12 @@ final class CadanganData
         'rombel_wali_semester', 'rombel_anggota', 'rombel', 'orang_tua_anak', 'pengguna', 'pengaturan',
     ];
 
+    /** Kolom catatan aktivitas: tidak ikut versiData, dan editor selalu memakai nilai terbaru dari database. */
+    private const KOLOM_AKTIVITAS = [
+        'pengguna' => ['jumlah_login', 'login_pertama', 'login_terakhir'],
+        'notifikasi' => ['dibaca'],
+    ];
+
     /** Penulis yang akunnya sudah dihapus: impor menyimpannya kembali sebagai penulis kosong. */
     private const TANPA_PENULIS = 'terhapus';
 
@@ -89,7 +95,7 @@ final class CadanganData
             abort_unless($versi !== null && hash_equals($versiSekarang, $versi), 409,
                 'Data telah berubah. Salin draf JSON Anda, lalu muat ulang halaman untuk meninjau data terbaru.');
 
-            return $this->sandiEditor($data);
+            return $this->dataEditor($data);
         }, $berkas);
     }
 
@@ -125,16 +131,38 @@ final class CadanganData
         return $hasil;
     }
 
-    /** Editor memakai kredensial tersimpan jika admin tidak mengisi password baru. */
-    private function sandiEditor(array $data): array
+    /**
+     * Editor memakai kredensial tersimpan jika admin tidak mengisi password baru,
+     * dan selalu memakai catatan aktivitas terbaru (login, notifikasi dibaca) untuk baris yang sudah ada.
+     */
+    private function dataEditor(array $data): array
     {
-        if (! is_array($data['users'] ?? null)) {
-            return $data;
+        if (is_array($data['users'] ?? null)) {
+            $sandi = DB::table('pengguna')->pluck('password_hash', 'id');
+            $aktivitas = collect($this->akun(false))->keyBy('id');
+            foreach ($data['users'] as $i => $akun) {
+                if (! is_array($akun) || ! is_string($akun['id'] ?? null)) {
+                    continue;
+                }
+                if (! isset($akun['p']) && ! isset($akun['ph'])) {
+                    $data['users'][$i]['ph'] = $sandi->get($akun['id']);
+                }
+                if ($terbaru = $aktivitas->get($akun['id'])) {
+                    foreach (['nl', 'first', 'last'] as $kunci) {
+                        unset($data['users'][$i][$kunci]);
+                        if (isset($terbaru[$kunci])) {
+                            $data['users'][$i][$kunci] = $terbaru[$kunci];
+                        }
+                    }
+                }
+            }
         }
-        $sandi = DB::table('pengguna')->pluck('password_hash', 'id');
-        foreach ($data['users'] as $i => $akun) {
-            if (is_array($akun) && is_string($akun['id'] ?? null) && ! isset($akun['p']) && ! isset($akun['ph'])) {
-                $data['users'][$i]['ph'] = $sandi->get($akun['id']);
+        if (is_array($data['notif'] ?? null)) {
+            $dibaca = DB::table('notifikasi')->pluck('dibaca', 'id');
+            foreach ($data['notif'] as $i => $notif) {
+                if (is_array($notif) && is_string($notif['id'] ?? null) && $dibaca->has($notif['id'])) {
+                    $data['notif'][$i]['baca'] = (bool) $dibaca->get($notif['id']);
+                }
             }
         }
 
@@ -150,9 +178,10 @@ final class CadanganData
             if ($kunci) {
                 $query->lockForUpdate();
             }
+            $abaikan = array_flip(self::KOLOM_AKTIVITAS[$tabel] ?? []);
             $baris = [];
             foreach ($query->cursor() as $record) {
-                $baris[] = hash('sha256', serialize((array) $record));
+                $baris[] = hash('sha256', serialize(array_diff_key((array) $record, $abaikan)));
             }
             sort($baris, SORT_STRING);
             hash_update($hash, $tabel."\0".implode('', $baris)."\0");
