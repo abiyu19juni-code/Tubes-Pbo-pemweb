@@ -1,6 +1,6 @@
 # Dokumen Persiapan Backend ELMA
 
-Empat dokumen ini menjadi acuan saat membuat backend **PHP (Laravel 13) + MariaDB** di folder [`backend/`](../backend/README.md) untuk menggantikan penyimpanan `localStorage` di frontend (sekarang terpusat di `assets/js/core/penyimpanan.js`).
+Empat dokumen ini menjadi acuan saat membuat backend **PHP (Laravel 13) + MariaDB** di folder [`backend/`](../backend) untuk menggantikan penyimpanan `localStorage` di frontend (sekarang terpusat di `assets/js/core/penyimpanan.js`).
 
 | Dokumen | Isi | Dipakai untuk |
 |---|---|---|
@@ -50,7 +50,7 @@ Berkas yang sekarang disimpan di IndexedDB browser (`lms_files`) pindah ke folde
 **Unduh cadangan lengkap** dari Kelola Data menghasilkan paket `elma-cadangan` versi 1 dengan `data` dan `berkas`. Cadangan
 JSON lama berisi data saja. Importir Laravel menerima kedua bentuk, memvalidasi relasi serta jenis dan ukuran berkas,
 dan melaporkan lampiran yang hilang. Kunci berkas materi, tugas, dan pengumpulan memakai `fileId` jika tersedia atau `id`
-untuk data lama. Cara menjalankannya ada di [panduan backend](../backend/README.md).
+untuk data lama. Cara menjalankannya ada di [README utama](../README.md).
 
 1. Jalankan validasi relasi, nilai, dan periode sesuai `validasiCadangan()` ([B5]). Untuk presensi lama, gunakan slot yang
    tersimpan atau jadwal pertama yang cocok jika slot belum dicatat. Isi `jadwal_id` hanya jika jadwal itu masih ada dan

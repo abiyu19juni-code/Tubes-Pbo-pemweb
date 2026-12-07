@@ -1,0 +1,161 @@
+# ELMA — LMS Sekolah
+
+ELMA adalah sistem manajemen pembelajaran (LMS) untuk sekolah dengan empat peran:
+
+| Peran | Yang bisa dilakukan |
+|---|---|
+| Admin | Kelola akun, rombel, mata pelajaran, jadwal, semester aktif, pengumuman sekolah, rapor, dan cadangan data |
+| Guru | Materi, tugas dan penilaian, kuis bertimer, presensi, forum kelas, serta catatan rapor sebagai wali kelas |
+| Siswa | Membuka materi, mengumpulkan tugas, mengerjakan kuis, melihat nilai, presensi, dan rapor |
+| Orang tua | Memantau tugas, nilai, presensi, kuis, dan rapor anaknya |
+
+Frontend berupa HTML, CSS, dan JavaScript biasa di folder utama. Backend memakai **PHP 8.3+ dengan Laravel 13** dan
+**MariaDB**. Laravel menyajikan halaman sekaligus API-nya, jadi cukup satu server.
+
+## Kebutuhan
+
+- **PHP 8.3 atau lebih baru** dengan ekstensi `pdo_mysql`, `mbstring`, `fileinfo`, `openssl`, dan `zip`
+- **Composer**
+- **MariaDB 10.6 atau lebih baru** (misalnya dari XAMPP)
+- Opsional untuk pengujian browser: **Node.js** dan **Google Chrome**
+
+## Menjalankan aplikasi
+
+Perintah di bawah memakai PowerShell di Windows.
+
+### 1. Nyalakan MariaDB dan buat database
+
+Nyalakan MySQL/MariaDB dari XAMPP Control Panel. Jangan nyalakan layanan MySQL lain (misalnya `MySQL80`) bersamaan,
+karena keduanya memakai port 3306.
+
+Buat database `elma`. Sesuaikan lokasi `mariadb.exe` dengan folder XAMPP Anda:
+
+```powershell
+C:\xampp\mysql\bin\mariadb.exe -u root -e "CREATE DATABASE IF NOT EXISTS elma CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+```
+
+### 2. Pasang dependensi dan siapkan konfigurasi
+
+```powershell
+cd backend
+composer install
+Copy-Item .env.example .env
+php artisan key:generate
+```
+
+Pengaturan bawaan `.env` memakai MariaDB di `127.0.0.1:3306`, database `elma`, pengguna `root` tanpa password. Ubah
+`DB_USERNAME` dan `DB_PASSWORD` di `.env` bila MariaDB Anda memakai password.
+
+### 3. Buat tabel dan isi data awal
+
+```powershell
+php artisan migrate
+```
+
+Lalu pilih salah satu:
+
+- **Data kosong** (hanya akun admin dan semester aktif):
+  ```powershell
+  php artisan db:seed
+  ```
+- **Data contoh** (akun keempat peran beserta mata pelajaran dan tugas):
+  ```powershell
+  php artisan elma:impor-cadangan tests/Fixtures/cadangan-lama-tugas.json
+  ```
+
+Data contoh hanya bisa dimuat ke database yang masih kosong. Jangan jalankan keduanya pada database yang sama.
+
+### 4. Jalankan server
+
+```powershell
+php -d upload_max_filesize=10M -d post_max_size=12M artisan serve --host=127.0.0.1
+```
+
+Opsi `-d` menaikkan batas unggah PHP agar lampiran sampai 10 MB bisa diunggah. Buka <http://127.0.0.1:8000/> di browser.
+
+### Akun untuk masuk
+
+| Data awal | Username | Password | Peran |
+|---|---|---|---|
+| Data kosong (`db:seed`) | `admin` | `admin123` | Admin |
+| Data contoh | `adminuji` | `Sandi-Uji-2026` | Admin |
+| Data contoh | `gurusari`, `gurubudi` | `Sandi-Uji-2026` | Guru |
+| Data contoh | `dina`, `raka` | `Sandi-Uji-2026` | Siswa |
+| Data contoh | `ortudina`, `orturaka` | `Sandi-Uji-2026` | Orang tua |
+
+Ganti password admin di halaman **Profil** setelah masuk pertama kali. Akun data contoh hanya untuk mencoba aplikasi.
+
+Untuk menjalankan aplikasi lagi di lain waktu, cukup nyalakan MariaDB lalu ulangi langkah 4 dari folder `backend`.
+
+## Pengujian
+
+Tes backend (Laravel) memakai SQLite di memori, jadi tidak perlu MariaDB:
+
+```powershell
+cd backend
+php artisan test
+```
+
+Dua tes khusus constraint database dilewati di SQLite. Untuk menjalankan semua tes di MariaDB, buat database
+`elma_uji` lalu jalankan:
+
+```powershell
+$env:DB_CONNECTION = 'mariadb'; $env:DB_DATABASE = 'elma_uji'; php artisan test
+```
+
+Tes browser (Playwright) dijalankan dari folder utama. Skrip di bawah membuat database dan server sementara, menjalankan
+tes Laravel dan Playwright di Chrome, lalu membersihkan data uji. Sesuaikan `-MariaDbBin` dengan folder XAMPP Anda:
+
+```powershell
+npm install
+.\backend\tests\Browser\uji-integrasi-windows.ps1 -MariaDbBin 'C:\xampp\mysql\bin'
+```
+
+## Cadangan dan pemulihan data
+
+Admin dapat mengunduh cadangan lengkap dari halaman **Kelola Data**. Untuk memulihkannya ke database yang masih kosong:
+
+```powershell
+cd backend
+php artisan migrate
+php artisan elma:impor-cadangan path\ke\elma-cadangan.json
+```
+
+## Struktur folder
+
+| Folder | Isi |
+|---|---|
+| `*.html`, `assets/` | Halaman dan JavaScript frontend |
+| `backend/app/Models` | Kelas domain: `Pengguna` (abstrak) dan turunannya `Admin`, `Guru`, `Siswa`, `OrangTua`, serta `NilaiJawaban`, `Sandi`, `Tautan`, `Akun` |
+| `backend/app/Services` | Logika bisnis per fitur dan antarmuka `PenyimpananLampiran` |
+| `backend/app/Http/Controllers` | Endpoint API |
+| `backend/database/migrations` | Skema 25 tabel beserta constraint |
+| `backend/tests` | Tes Laravel |
+| `tests/` | Tes Playwright |
+| `docs/` | Aturan bisnis, kontrak API, skema SQL, dan diagram kelas |
+
+## Penerapan OOP
+
+- **Abstraksi dan pewarisan:** `Pengguna` adalah kelas abstrak. `Admin`, `Guru`, `Siswa`, dan `OrangTua` mewarisinya.
+- **Polimorfisme:** metode akses seperti `bolehLihatHasil()` dan `bolehKelolaTugas()` memberi jawaban berbeda untuk
+  tiap peran, sehingga controller cukup memanggil `Pengguna::dari($akun)` tanpa memeriksa peran satu per satu.
+- **Enkapsulasi:** `NilaiJawaban`, `Sandi`, dan `Tautan` menjaga aturan datanya sendiri, misalnya nilai harus di antara
+  0 dan nilai maksimal, password 8 karakter sampai 72 byte, dan tautan harus `http` atau `https`.
+- **Antarmuka:** `PenyimpananLampiran` memisahkan logika berkas dari tempat penyimpanannya, dengan implementasi
+  `PenyimpananLampiranLokal`.
+
+## Dokumentasi lain
+
+- [Aturan bisnis](docs/aturan-bisnis.md): aturan validasi dan hak akses
+- [Kontrak API](docs/api-endpoint.md): daftar endpoint dan bentuk JSON
+- [Skema database](docs/skema-database.sql)
+- [Diagram kelas](docs/diagram-kelas.md)
+
+## Masalah umum
+
+- **Server tidak bisa terhubung ke database.** Pastikan MariaDB menyala, database `elma` sudah dibuat, dan isi `DB_*` di
+  `backend/.env` sesuai.
+- **Port 3306 sudah dipakai.** Matikan layanan MySQL lain dari `services.msc`, lalu nyalakan MariaDB lagi.
+- **Lampiran gagal diunggah.** Jalankan server dengan opsi `-d upload_max_filesize=10M -d post_max_size=12M` seperti pada
+  langkah 4.
+- **Pesan "Sesi Anda sudah berakhir".** Sesi habis atau password akun diganti. Masuk lagi.
