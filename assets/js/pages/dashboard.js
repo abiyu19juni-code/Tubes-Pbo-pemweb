@@ -58,7 +58,14 @@ P.dashboard = () => {
         kataNama = u.n.split(' '),
         // sapaan memakai nama depan; gelar sapaan ("Bu Sari", "Orang Tua Dina") ikut agar tidak tersisa "Orang"
         nama = kataNama
-            .slice(0, /^orang tua$/i.test(kataNama.slice(0, 2).join(' ')) ? 3 : /^(Bu|Pak|Ibu|Bapak)$/.test(kataNama[0]) ? 2 : 1)
+            .slice(
+                0,
+                /^orang tua$/i.test(kataNama.slice(0, 2).join(' '))
+                    ? 3
+                    : /^(Bu|Pak|Ibu|Bapak)$/.test(kataNama[0])
+                      ? 2
+                      : 1
+            )
             .join(' '),
         formatTgl = (x, o) => x.toLocaleDateString('id-ID', o),
         kls = id => db.classes.find(k => k.id === id),
