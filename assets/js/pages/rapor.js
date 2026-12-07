@@ -117,19 +117,21 @@ P.rapor = () => {
             if (!R.find(x => x.id === r)) r = R[0] && R[0].id;
         }
         pilihRombel.replaceChildren(...R.map(x => new Option(x.nama, x.id, false, x.id === r)));
-        pilihRombel.hidden = R.length < 2 && u.r === 'guru';
+        pilihRombel.hidden = !R.length || (R.length < 2 && u.r === 'guru');
         pilihRombel.onchange = () => {
             S.setItem('rr', pilihRombel.value);
             S.removeItem('rw');
             ulang();
         };
-        if (!R.length)
+        if (!R.length) {
+            $('#sw').hidden = true;
             return kosong(
                 u.r === 'guru' ? 'Rapor dibuka oleh wali kelas' : 'Belum ada kelas',
                 u.r === 'guru'
                     ? `Anda belum menjadi wali kelas pada semester ${SM} ${T}. Nilai siswa di kelas yang Anda ampu bisa dilihat di menu Laporan.`
                     : `Buat kelas tahun ajaran ${T} di menu Kelas & Wali Kelas, lalu rapor siswanya tampil di sini.`
             );
+        }
         L = PAKAI_API ? db.rapor.rombel.siswa : anggotaPerSemester(cariRombel(r), SM);
     }
     const pilihSiswa = $('#sw');
