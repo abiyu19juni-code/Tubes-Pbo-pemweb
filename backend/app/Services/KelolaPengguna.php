@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Sandi;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -194,8 +195,8 @@ final class KelolaPengguna
         if (! $id && $password === '') {
             $this->gagal('p', 'Isi password untuk akun baru.');
         }
-        if ($password !== '' && (mb_strlen($password) < 6 || mb_strlen($password) > 4096)) {
-            $this->gagal('p', $sebut($impor ? 'Password minimal 6 karakter (atau kosongkan agar dibuatkan otomatis).' : 'Password minimal 6 karakter.'));
+        if ($password !== '') {
+            Sandi::validasiBaru($password, 'p');
         }
         $nis = $teks('nis', 30);
         if ($nis !== null && DB::table('pengguna')->where('nis_nip', $nis)->when($id, fn ($q) => $q->where('id', '<>', $id))->exists()) {

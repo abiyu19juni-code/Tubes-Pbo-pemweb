@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Akun;
+use App\Models\Sandi;
 use App\Services\PenyimpananLampiran;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,20 +30,20 @@ final class ProfilController extends Controller
     {
         $isian = $request->validate([
             'lama' => ['required', 'string', 'max:4096'],
-            'baru' => ['required', 'string', 'min:6', 'max:4096', 'different:lama'],
+            'baru' => ['required', 'string', 'different:lama'],
             'ulang' => ['required', 'same:baru'],
         ], [
             'lama.required' => 'Isi password sekarang.',
             'baru.required' => 'Isi password baru.',
-            'baru.min' => 'Password baru minimal 6 karakter.',
             'baru.different' => 'Password baru harus berbeda dari password sekarang.',
             'ulang.required' => 'Ulangi password baru.',
             'ulang.same' => 'Ulangi password baru dengan isi yang sama.',
         ]);
         $akun = $this->akun($request);
-        if (! Hash::check($isian['lama'], $akun->password_hash)) {
+        if (! Sandi::formatValid($isian['lama']) || ! Hash::check($isian['lama'], $akun->password_hash)) {
             throw ValidationException::withMessages(['lama' => 'Password sekarang tidak cocok.']);
         }
+        Sandi::validasiBaru($isian['baru'], 'baru');
         $akun->forceFill([
             'password_hash' => Hash::make($isian['baru']),
             'minta_reset_at' => null,

@@ -24,7 +24,9 @@ test('admin mencadangkan, mengosongkan, dan memulihkan data dari server', async 
     await expect(jumlahAkun).not.toHaveText('1');
     const awal = await jumlahAkun.textContent();
 
-    const [unduhan] = await Promise.all([admin.waitForEvent('download'), admin.locator('#exp').click()]);
+    await admin.locator('#exp').click();
+    await expect(admin.getByText(/hash password semua akun/)).toBeVisible();
+    const [unduhan] = await Promise.all([admin.waitForEvent('download'), admin.locator('.qo [data-v="1"]').click()]);
     const berkas = await unduhan.path();
 
     await admin.locator('#sv').click();

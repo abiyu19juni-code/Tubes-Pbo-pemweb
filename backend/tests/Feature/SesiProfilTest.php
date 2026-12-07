@@ -114,6 +114,20 @@ final class SesiProfilTest extends TestCase
         $this->getJson('/api/foto/dina')->assertUnauthorized();
     }
 
+    public function test_batas_bcrypt_dihitung_dalam_byte_pada_ganti_password_dan_login(): void
+    {
+        $this->masuk('dina');
+        $batas = str_repeat('é', 36);
+        $panjang = $batas.'x';
+        $this->putJson('/api/profil/password', ['lama' => 'Sandi-Lama-1', 'baru' => $panjang, 'ulang' => $panjang])
+            ->assertUnprocessable()->assertJsonPath('kolom', 'baru');
+        $this->putJson('/api/profil/password', ['lama' => 'Sandi-Lama-1', 'baru' => $batas, 'ulang' => $batas])->assertOk();
+        $this->deleteJson('/api/sesi')->assertOk();
+        $this->postJson('/api/sesi', ['username' => 'dina', 'password' => $panjang])->assertUnprocessable();
+        $this->getJson('/api/sesi')->assertJsonPath('pengguna', null);
+        $this->postJson('/api/sesi', ['username' => 'dina', 'password' => $batas])->assertOk();
+    }
+
     public function test_laravel_menyajikan_halaman_frontend_dalam_mode_api_tanpa_membuka_berkas_lain(): void
     {
         $this->get('/')->assertOk()->assertSee('<meta name="elma-api" content="1">', false)->assertSee('Masuk | ELMA', false);

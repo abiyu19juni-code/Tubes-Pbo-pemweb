@@ -67,6 +67,7 @@ final class KelolaPenggunaTest extends TestCase
         $tolak(['u' => 'S1'], 'u');
         $tolak(['u' => 'dua kata'], 'u');
         $tolak(['p' => '12345'], 'p');
+        $tolak(['p' => str_repeat('é', 37)], 'p');
         $tolak(['p' => ''], 'p');
         $tolak(['r' => 'admin'], 'r');
         $tolak(['hp' => '0812'], 'hp');
@@ -84,6 +85,16 @@ final class KelolaPenggunaTest extends TestCase
         $this->assertSame(['s1'], collect($this->getJson('/api/pengguna')->json('pengguna'))->firstWhere('id', $ortu)['anak']);
         $this->putJson('/api/pengguna/admin', $this->siswa(['u' => 'admin']))->assertForbidden();
         $this->deleteJson('/api/pengguna/admin')->assertForbidden();
+    }
+
+    public function test_csv_menolak_password_melebihi_72_byte(): void
+    {
+        $hasil = $this->postJson('/api/pengguna/impor', ['baris' => [[
+            'no' => 2, 'nama' => 'Siswa Uji', 'username' => 'siswa-baru', 'peran' => 'siswa',
+            'password' => str_repeat('é', 37),
+        ]]])->assertOk()->assertJsonCount(0, 'dibuat')->assertJsonPath('gagal.0.no', 2);
+        $this->assertStringContainsString('72 byte', $hasil->json('gagal.0.pesan'));
+        $this->assertDatabaseMissing('pengguna', ['username' => 'siswa-baru']);
     }
 
     public function test_peran_guru_terkunci_dan_guru_pengampu_atau_wali_tidak_bisa_dihapus(): void

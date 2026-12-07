@@ -45,6 +45,8 @@ final class BerandaTest extends TestCase
         $this->getJson('/api/materi')->assertOk();
         $this->getJson('/api/kuis')->assertOk()->assertJsonPath('kuis.0.soal.0.a', 1)->assertJsonPath('kuis.0.percobaan.0.skor', 100);
         $this->getJson('/api/mapel/k1/jawaban')->assertOk()->assertJsonPath('jawaban.0.s', 's1');
+        $this->getJson('/api/mapel/k1/jawaban?ringkas=1')->assertOk()->assertJsonPath('jawaban.0.nilai', 87)
+            ->assertJsonMissingPath('jawaban.0.teks')->assertJsonMissingPath('jawaban.0.berkasTersedia');
         $this->postJson('/api/kuis', ['k' => 'k1'])->assertForbidden();
     }
 

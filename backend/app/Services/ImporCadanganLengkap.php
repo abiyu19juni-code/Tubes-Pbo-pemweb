@@ -109,6 +109,7 @@ final class ImporCadanganLengkap
             'presensi.*.id' => $idUnik,
             'presensi.*.k' => $id,
             'presensi.*.slot' => $idOpsional,
+            'presensi.*.jadwal' => $idOpsional,
             'presensi.*.tgl' => ['required', 'date_format:Y-m-d'],
             'presensi.*.jam' => ['nullable', 'array:mulai,selesai'],
             'presensi.*.jam.mulai' => ['required_with:presensi.*.jam', 'date_format:H:i'],
@@ -303,8 +304,12 @@ final class ImporCadanganLengkap
             $hari = Carbon::parse($x['tgl'], 'Asia/Jakarta')->isoWeekday();
             $slot = array_key_exists('slot', $x) ? $this->kosong($x['slot'])
                 : ($jadwal->first(fn (array $j): bool => $j['k'] === $x['k'] && (int) $j['hari'] === $hari)['id'] ?? null);
-            $asal = $jadwal->get($slot);
-            $jadwalId = $asal && $asal['k'] === $x['k'] ? $slot : null;
+            $rujukan = array_key_exists('jadwal', $x) ? $this->kosong($x['jadwal']) : $slot;
+            $asal = $jadwal->get($rujukan);
+            $jadwalId = $asal && $asal['k'] === $x['k'] ? $rujukan : null;
+            if (isset($x['jadwal']) && $rujukan !== null && $jadwalId === null) {
+                $this->tolak('presensi', 'Jadwal yang dirujuk presensi tidak ditemukan pada mata pelajarannya.');
+            }
             $jam = array_key_exists('jam', $x) ? $x['jam'] : ($jadwalId ? $asal : null);
             if ($jam && $jam['mulai'] >= $jam['selesai']) {
                 $this->tolak('presensi', 'Jam pertemuan tidak valid.');

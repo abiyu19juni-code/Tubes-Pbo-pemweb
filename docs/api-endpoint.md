@@ -36,17 +36,19 @@ Untuk mengganti lampiran, simpan berkas baru dengan kunci terpisah. Setelah vali
 | PUT | `/api/profil/password` | semua | [U9] | profil |
 | PUT | `/api/profil/foto` | semua | jpg/png/webp ≤ 2 MB [U10] | profil |
 | DELETE | `/api/profil/foto` | semua | — | profil |
+| GET | `/api/foto/{id}` | semua | Foto profil dari akun yang dirujuk | semua |
+
+Password baru minimal enam karakter dan maksimal 72 byte. Batas byte juga diperiksa saat login agar bcrypt memverifikasi seluruh password yang dikirim.
 
 ## 2. Pengguna (admin)
 
 | Metode | Path | Peran | Lingkup / aturan | Dipakai halaman |
 |---|---|---|---|---|
-| GET | `/api/pengguna?peran=&cari=` | A | Tanpa `password_hash` | pengguna |
+| GET | `/api/pengguna` | A | Daftar akun dan permintaan reset lewat field `minta` | pengguna |
 | POST | `/api/pengguna` | A | [U1]–[U6]; simpan `password_hash` | pengguna |
 | PUT | `/api/pengguna/{id}` | A | [U1]–[U6], kunci peran guru [U11] | pengguna |
 | DELETE | `/api/pengguna/{id}` | A | Guru pengampu ditolak [U12]; data ikut terhapus [U13]; tulisan tetap [U14] | pengguna |
 | POST | `/api/pengguna/impor` | A | CSV [U16]–[U18]; balas daftar akun dibuat + baris gagal + peringatan | pengguna |
-| GET | `/api/pengguna/minta-reset` | A | Daftar permintaan lupa password | pengguna |
 
 ## 3. Rombel, mata pelajaran, semester
 
@@ -56,8 +58,7 @@ Untuk mengganti lampiran, simpan berkas baru dengan kunci terpisah. Setelah vali
 | POST / PUT | `/api/rombel`, `/api/rombel/{id}` | A | [K1] [K1a] [K2]; sinkron anggota ke mapel semester aktif [K3]; wali lama dikabari | rombel |
 | DELETE | `/api/rombel/{id}` | A | Mapel tetap, jadwal terhapus [K9] | rombel |
 | POST | `/api/rombel/{id}/mapel` | A | Tambah banyak mapel sekaligus [K4] [K4a] | rombel |
-| GET | `/api/mapel` | A G S | A: semua; G: yang diampu; S: yang diikuti | kelas, materi, tugas, … |
-| GET | `/api/mapel/{id}` | A G S | Ruang kelas; S hanya bila anggota | kelas |
+| GET | `/api/mapel?semua=` | A G S | A: semua periode dengan `semua=1`; G: yang diampu; S: yang diikuti. Ruang kelas memilih mapel dari daftar ini | kelas, materi, tugas, … |
 | POST / PUT | `/api/mapel`, `/api/mapel/{id}` | A | [K4a] [K5] [K7]; ganti guru dicek bentrok [K6]; guru pengampu baru dikabari | kelas |
 | DELETE | `/api/mapel` (body: daftar id) | A | Hapus satu atau banyak beserta isinya [K8] | kelas |
 | POST / DELETE | `/api/mapel/{id}/anggota/{siswa}` | A | Daftarkan / keluarkan siswa | kelas |
@@ -76,10 +77,11 @@ Untuk mengganti lampiran, simpan berkas baru dengan kunci terpisah. Setelah vali
 
 | Metode | Path | Peran | Lingkup / aturan | Dipakai halaman |
 |---|---|---|---|---|
-| GET | `/api/mapel/{id}/materi` | G S | G: mapel yang diampu; S: anggota; S menerima progres dirinya | materi, kelas |
+| GET | `/api/materi` | A G S O | Materi dalam mapel yang terlihat oleh peran tersebut serta progres yang boleh dilihat | materi, kelas |
 | POST / PUT | `/api/materi`, `/api/materi/{id}` | G | Mapel yang diampu; [M1] [B1] [B2]; notifikasi [M3] | materi, tugas |
 | DELETE | `/api/materi/{id}` | G | [M4] | materi, tugas |
 | GET | `/api/materi/{id}/berkas` | G S | Unduh; S hanya anggota; mencatat "sudah dilihat" untuk S [M2] | materi, kelas |
+| PUT | `/api/materi/{id}/dilihat` | S | Catat progres saat siswa membuka materi [M2] | kelas |
 | PUT | `/api/materi/{id}/selesai` | S | Hanya bila sudah dilihat [M2]; `{ selesai: true/false }` | kelas |
 
 ## 6. Tugas dan jawaban
@@ -100,6 +102,7 @@ Untuk mengganti lampiran, simpan berkas baru dengan kunci terpisah. Setelah vali
 | Metode | Path | Peran | Lingkup / aturan | Dipakai halaman |
 |---|---|---|---|---|
 | GET | `/api/tugas/{id}/jawaban` | G | Pengampu [N2]; daftar jawaban + siswa yang belum mengumpulkan | penilaian, kelas |
+| GET | `/api/mapel/{id}/jawaban?ringkas=` | A G | Jawaban mapel aktif dalam lingkup akun. `ringkas=1` hanya mengirim field untuk beranda dan laporan | kelas, laporan, beranda |
 | PUT | `/api/jawaban/{id}/nilai` | G | [N1] [N2]; `versi`; notifikasi [N3] | penilaian |
 | PUT | `/api/tugas/{id}/nilai` | G | Simpan banyak sekaligus [N5]; satu transaksi | penilaian |
 | GET | `/api/tugas/{id}/berkas.zip` | G | Unduh semua berkas jawaban | penilaian |
@@ -125,6 +128,7 @@ Penyimpanan jawaban menyertakan `versi` dan `soal` serta `pilihan`, atau `jawaba
 
 | Metode | Path | Peran | Lingkup / aturan | Dipakai halaman |
 |---|---|---|---|---|
+| GET | `/api/presensi` | G S O | Data halaman presensi sesuai guru pengampu, siswa, atau anak yang terhubung | presensi |
 | GET | `/api/presensi/agenda` | G | Jadwal mengajar semester aktif + mapel yang punya riwayat [P1] | presensi |
 | GET | `/api/mapel/{id}/presensi` | G | Pengampu; riwayat pertemuan + rekap per siswa | presensi |
 | PUT | `/api/presensi` | G | Simpan satu pertemuan (mapel, jadwal, tanggal) [P2] [P3] [P4]; `versi`; notifikasi alpa [P5] | presensi |
@@ -142,6 +146,7 @@ Saat menyimpan presensi, kunci baris mapel dalam transaksi agar dua permintaan u
 | GET | `/api/forum` | semua | Pengumuman sekolah sesuai sasaran + postingan mapel yang terlihat; penulis terhapus = "Akun dihapus" [U14] | forum, dashboard |
 | POST | `/api/forum` | A G S | A: pengumuman sekolah [F1]; G/S: postingan mapel [F2] | forum |
 | DELETE | `/api/forum/{id}` | A G S | [F4] | forum |
+| DELETE | `/api/pengumuman/{id}` | A | Hapus pengumuman sekolah [F4] | forum |
 | POST | `/api/forum/{id}/balasan` | A G S | [F3]; notifikasi [F5] | forum |
 | DELETE | `/api/forum/{id}/balasan/{bid}` | A G S | Pemilik balasan, guru mapel, atau admin | forum |
 | GET | `/api/notifikasi` | semua | Milik sendiri | semua (lonceng), notifikasi |
@@ -151,11 +156,12 @@ Saat menyimpan presensi, kunci baris mapel dalam transaksi agar dua permintaan u
 
 | Metode | Path | Peran | Lingkup / aturan | Dipakai halaman |
 |---|---|---|---|---|
-| GET | `/api/beranda` | semua | Ringkasan per peran (lihat `pages/dashboard.js`); untuk O per anak | dashboard |
+| GET | `/api/beranda` | A | Ringkasan admin. Beranda guru, siswa, dan orang tua mengambil data dari endpoint modul sesuai lingkup akun | dashboard |
 | GET | `/api/rapor/pilihan?tahun=&semester=` | A G S O | Daftar periode dan siswa yang boleh dipilih untuk periode tersebut | rapor |
 | GET | `/api/rapor?siswa=&tahun=&semester=` | A G S O | A: semua; G: siswa rombel yang ia walikan; S: dirinya; O: anaknya; nilai kuis tersembunyi ditahan [Q12]; rombel semester itu [R3] | rapor |
 | PUT | `/api/rapor/catatan` | A G | Wali rombel itu atau admin [R4] | rapor |
-| GET | `/api/laporan?mode=kelas\|siswa&…` | A G O | G: mapel yang diampu; O: anaknya; filter periode tenggat | laporan |
+
+Laporan admin dan guru mengambil data semester aktif dari `/api/mapel`, `/api/tugas`, `/api/kuis` dan `/api/mapel/{id}/jawaban?ringkas=1`. Laporan orang tua mengambil riwayat dan data anak sesuai lingkup akun.
 
 Ekspor CSV (rapor, laporan, akun baru, rekap kuis) boleh dibuat di frontend seperti sekarang (`csv()` + `selAman` [B3]) atau di server dengan aturan yang sama.
 
@@ -163,9 +169,11 @@ Ekspor CSV (rapor, laporan, akun baru, rekap kuis) boleh dibuat di frontend sepe
 
 | Metode | Path | Peran | Lingkup / aturan | Dipakai halaman |
 |---|---|---|---|---|
-| GET | `/api/cadangan` | A | Unduh JSON lengkap; **tanpa** `password_hash` kecuali admin memintanya secara eksplisit | data |
-| POST | `/api/cadangan` | A | Impor JSON: [B5]; dalam satu transaksi, gagal = tidak ada yang berubah | data |
-| DELETE | `/api/data` | A | Kosongkan semua kecuali akun admin [B6] | data |
+| GET | `/api/cadangan?berkas=&kredensial=` | A | Muat editor atau unduh paket. Isi lampiran disertakan dengan `berkas=1`, hash password dengan `kredensial=1` | data |
+| PUT | `/api/cadangan` | A | Impor paket dengan `data` dan `berkas`, atau simpan editor dengan `data` dan `versiData`. Simpan dalam satu transaksi [B5] | data |
+| DELETE | `/api/cadangan` | A | Kosongkan data dengan mempertahankan akun admin dan semester aktif [B6] | data |
+
+Editor mendapat `versiData` dari `GET /api/cadangan`. Saat data berubah, penyimpanan salinan lama mengembalikan `409`. Kredensial akun yang sudah ada dipertahankan oleh server. Untuk cadangan yang akan dipulihkan ke database kosong, sertakan kredensial dan batasi akses ke berkas.
 
 ## Bentuk data JSON (kontrak frontend ↔ API)
 
@@ -183,7 +191,7 @@ Respons API mempertahankan **nama field frontend** untuk data yang boleh dilihat
 | `kumpul` | `jawaban`, `komentar_jawaban` | `t` → `tugas_id`, `s` → `siswa_id`, `link` → `tautan`, `file` → `berkas_nama`, `fileId` → `berkas_path`, `waktu` → `dikumpulkan_at`, `st` → `status`, `fb` → `umpan_balik`, `kom[] {dari, isi, t}` → `komentar_jawaban (penulis_id, isi, dibuat_at)` |
 | `kuis` | `kuis`, `kuis_soal` | `k` → `mapel_id`, `buka` / `tutup` → `dibuka` / `ditutup`, `durasi` → `durasi_menit`, `tampilkanNilai` → `tampilkan_nilai`, `izinkanTinjauan` → `izinkan_tinjauan`, `soal[] {q, o[4], a}` → `kuis_soal (pertanyaan, opsi_a…opsi_d, kunci)`; **`a` (kunci) tidak dikirim ke siswa sebelum tinjauan dibuka [Q10]** |
 | `kuisJ` | `kuis_percobaan`, `kuis_jawaban` | `q` → `kuis_id`, `s` → `siswa_id`, `mulai` / `selesai` → `mulai_at` / `selesai_at`, `urut[]` → `urutan_tampil`, `jawab[]` → `kuis_jawaban.pilihan` |
-| `presensi` | `presensi_pertemuan`, `presensi_siswa` | `k` → `mapel_id`, `slot` → `slot_asal` (identitas arsip), `jadwal_id` adalah rujukan yang masih aktif, `jam{mulai, selesai}` → `jam_mulai`, `jam_selesai`, `tgl` → `tanggal`, `data{siswa: status}` / `ket{siswa: teks}` → `presensi_siswa (status, keterangan)` |
+| `presensi` | `presensi_pertemuan`, `presensi_siswa` | `k` → `mapel_id`, `slot` → `slot_asal` (identitas arsip), `jadwal` → `jadwal_id` (rujukan aktif), `jam{mulai, selesai}` → `jam_mulai`, `jam_selesai`, `tgl` → `tanggal`, `data{siswa: status}` / `ket{siswa: teks}` → `presensi_siswa (status, keterangan)` |
 | `forum` | `forum_post`, `forum_balasan` | `k` → `mapel_id`, `dari` → `penulis_id`, `t` → `dibuat_at`, `balas[] {dari, isi, t}` → `forum_balasan` |
 | `pengumuman` | `pengumuman_sekolah` | `dari` → `penulis_id`, `t` → `dibuat_at` |
 | `notif` | `notifikasi` | `to` → `penerima_id`, `ke` → `tujuan`, `k` → `mapel_id`, `anak` → `anak_id`, `pertemuan` → `pertemuan_id`, `key` → `kunci_pengingat`, `baca` → `dibaca`, `t` → `dibuat_at` |
