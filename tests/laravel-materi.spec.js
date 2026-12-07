@@ -57,6 +57,11 @@ test('guru mengelola materi, siswa membuka lalu menandai selesai', async ({ brow
     await guru.goto(url + '/kelas.html?k=k1');
     await expect(guru.locator('#gp')).toContainText('Dina');
 
+    await guru.goto(url + '/laporan.html');
+    await guru.getByRole('button', { name: 'Cari', exact: true }).click();
+    await guru.locator('#qq').fill(judul);
+    await expect(guru.locator('#qr').getByRole('button', { name: new RegExp(judul) })).toBeVisible();
+
     await guru.goto(url + '/materi.html');
     await baris(guru).getByRole('button', { name: 'Hapus' }).click();
     await guru.locator('.qo [data-v="1"]').click();

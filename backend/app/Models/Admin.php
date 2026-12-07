@@ -16,6 +16,11 @@ final class Admin extends Pengguna
         return true;
     }
 
+    public function siswaLaporan(): ?array
+    {
+        return null;
+    }
+
     public function batasiMapel(Builder $mapel): Builder
     {
         return $mapel;

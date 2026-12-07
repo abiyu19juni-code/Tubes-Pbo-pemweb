@@ -260,13 +260,20 @@ const muatData = {
         db.forum = forum.forum;
         db.pengumuman = forum.pengumuman;
     },
-    // Laporan: data semester aktif; guru hanya mapel yang diampu, admin semua mapel, orang tua mapel anaknya
-    // shortcut: mode API belum memuat mapel semester lalu untuk laporan per siswa; tambahkan bila arsip dibutuhkan
-    laporan: async () => {
-        const u = me();
-        if (u?.r === 'ortu') return void (await muatAnak());
-        await muatTugas();
-        db.kumpul = await muatJawabanMapel(u?.r === 'guru' ? db.classes.filter(k => k.guru === u.id) : db.classes);
+    laporan: async (pilihan = sessionStorage.getItem('laporan-periode:' + me().id) || '') => {
+        const [tahun, semester] = pilihan.split('|'),
+            query = /^\d{4}\/\d{4}\|(Ganjil|Genap)$/.test(pilihan)
+                ? '?' + new URLSearchParams({ tahun, semester })
+                : '',
+            [laporan] = await ambilSemua('laporan' + query);
+        db.classes = laporan.mapel;
+        db.tugas = laporan.tugas;
+        db.kumpul = laporan.jawaban;
+        db.materi = laporan.materi;
+        db.kuis = laporan.kuis;
+        db.kuisJ = laporan.percobaan;
+        db.laporan = { pilihan: laporan.pilihan, periode: laporan.periode };
+        gabungPengguna(laporan.pengguna);
     },
     // Rapor: pilihan periode/kelas/siswa, lalu rapor siswa terpilih (sessionStorage rs, rr, rw sama dengan P.rapor)
     rapor: async () => {

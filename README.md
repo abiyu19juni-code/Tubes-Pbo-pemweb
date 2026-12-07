@@ -9,12 +9,13 @@ ELMA adalah sistem manajemen pembelajaran (LMS) untuk sekolah dengan empat peran
 | Siswa | Membuka materi, mengumpulkan tugas, mengerjakan kuis, melihat nilai, presensi, dan rapor |
 | Orang tua | Memantau tugas, nilai, presensi, kuis, dan rapor anaknya |
 
-Frontend berupa HTML, CSS, dan JavaScript biasa di folder utama. Backend memakai **PHP 8.3+ dengan Laravel 13** dan
+Frontend berupa HTML, CSS, dan JavaScript biasa di folder utama. Backend memakai **PHP 8.4.1+ dengan Laravel 13** dan
 **MariaDB**. Laravel menyajikan halaman sekaligus API-nya, jadi cukup satu server.
 
 ## Kebutuhan
 
-- **PHP 8.3 atau lebih baru** dengan ekstensi `pdo_mysql`, `mbstring`, `fileinfo`, `openssl`, dan `zip`
+- **PHP 8.4.1 atau lebih baru** sesuai versi dependensi di `backend/composer.lock`, dengan ekstensi `pdo_mysql`, `mbstring`,
+  `fileinfo`, `openssl`, dan `zip`. Tes SQLite juga memakai `pdo_sqlite`.
 - **Composer**
 - **MariaDB 10.6 atau lebih baru** (misalnya dari XAMPP)
 - Opsional untuk pengujian browser: **Node.js** dan **Google Chrome**
@@ -111,6 +112,26 @@ npm install
 .\backend\tests\Browser\uji-integrasi-windows.ps1 -MariaDbBin 'C:\xampp\mysql\bin'
 ```
 
+Untuk menguji tampilan statis pada Chrome desktop dan emulasi HP, jalankan dari folder utama. Jika Chromium Playwright
+belum terpasang dan Chrome sudah tersedia, set `$env:ELMA_CHROME_CHANNEL = 'chrome'` sebelum menjalankan tes.
+
+```powershell
+npm ci
+npx playwright install chromium
+npm test
+```
+
+Workflow [Cek ELMA](.github/workflows/cek-elma.yml) menjalankan PHPUnit di SQLite dan MariaDB, Laravel Pint, Prettier, dan
+Playwright mode statis pada pull request serta push ke `main`. Gunakan skrip integrasi di atas untuk menguji alur browser
+dengan sesi Laravel dan MariaDB, pemulihan cadangan, serta constraint dan trigger presensi.
+Tambahkan `-BrowserSpecs laravel-laporan.spec.js` untuk membatasi tes browser integrasi ke satu modul.
+
+## Membuka laporan semester arsip
+
+Di halaman **Laporan**, pilih semester lalu pilih **Per kelas & mapel** atau **Per siswa**. Pilihan kelas, nilai, serta
+ekspor CSV mengikuti semester tersebut. Riwayat tugas siswa yang pindah kelas dapat dibaca melalui **Per siswa**.
+Orang tua melihat hasil anak yang ditautkan ke akunnya. Guru melihat mapel yang ia ampu.
+
 ## Cadangan dan pemulihan data
 
 Admin dapat mengunduh cadangan lengkap dari halaman **Kelola Data**. Untuk memulihkannya ke database yang masih kosong:
@@ -120,6 +141,20 @@ cd backend
 php artisan migrate
 php artisan elma:impor-cadangan path\ke\elma-cadangan.json
 ```
+
+Uji pemulihan di database terpisah sebelum dipakai untuk pemulihan sekolah. Bandingkan jumlah akun dan jawaban,
+periksa satu rapor dari semester arsip, lalu buka lampiran tugas dari hasil pemulihan. Simpan cadangan serta konfigurasi
+aplikasi secara terpisah dan berikan akses hanya kepada pengelola yang berwenang.
+
+## Konfigurasi server sekolah
+
+- Arahkan document root ke `backend/public` dengan HTTPS. Folder utama repo, `backend/.env`, dan lampiran privat
+  harus berada di luar document root.
+- Gunakan `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` sesuai alamat HTTPS, dan `SESSION_SECURE_COOKIE=true`.
+  Simpan `APP_KEY` di konfigurasi rahasia server dan pertahankan nilainya saat memperbarui aplikasi.
+- Gunakan akun database khusus ELMA. Siapkan cadangan sebelum memperbarui skema, lalu jalankan `php artisan migrate --force`.
+  Setelah memperbarui konfigurasi, jalankan `php artisan config:cache`.
+- Setelah pemasangan, verifikasi login, akses rapor anak oleh orang tua, dan unduhan lampiran sebagai pengguna yang berhak.
 
 ## Catatan aktivitas
 

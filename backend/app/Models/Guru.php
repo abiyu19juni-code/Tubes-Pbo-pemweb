@@ -16,6 +16,11 @@ final class Guru extends Pengguna
         return $this->id === $guruId;
     }
 
+    public function siswaLaporan(): ?array
+    {
+        return null;
+    }
+
     public function batasiMapel(Builder $mapel): Builder
     {
         return $mapel->where('mapel.guru_id', $this->id);

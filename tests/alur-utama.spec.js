@@ -17,7 +17,9 @@ const simpan = page =>
 const pesan = async (page, aksi) => {
     await page.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
     await aksi();
-    return (await page.locator('.toast span').last().innerText()).trim();
+    const toast = page.locator('.toast span').last();
+    await expect(toast).toBeVisible();
+    return (await toast.innerText()).trim();
 };
 const masuk = async (page, u, p) => {
     await page.goto('/index.html');
@@ -58,12 +60,12 @@ test('alur lengkap admin → guru → siswa → orang tua', async ({ browser }) 
             if (anak.length) await admin.locator('#hb').selectOption('ibu');
             return pesan(admin, () => simpan(admin));
         };
-        expect(await tambah('Bu Sari', 'sari', 'guru123', 'guru')).toContain('Akun dibuat');
+        expect(await tambah('Bu Sari', 'sari', 'guru1234', 'guru')).toContain('Akun dibuat');
         expect(await tambah('Andi ' + XSS, 'andi', 'siswa123', 'siswa')).toContain('Akun dibuat');
         expect(await tambah('Bela', 'bela', 'siswa123', 'siswa')).toContain('Akun dibuat');
-        expect(await tambah('X', 'x y', 'abcdef', 'siswa')).toMatch(/spasi/);
-        expect(await tambah('Andi 2', 'ANDI', 'abcdef', 'siswa')).toMatch(/sudah dipakai/);
-        expect(await tambah('Ortu', 'ortux', 'abcdef', 'ortu')).toMatch(/minimal satu siswa/);
+        expect(await tambah('X', 'x y', 'abcdef12', 'siswa')).toMatch(/spasi/);
+        expect(await tambah('Andi 2', 'ANDI', 'abcdef12', 'siswa')).toMatch(/sudah dipakai/);
+        expect(await tambah('Ortu', 'ortux', 'abcdef12', 'ortu')).toMatch(/minimal satu siswa/);
         expect(await tambah('Bu Rina', 'rina', 'ortu1234', 'ortu', ['Bela', 'andi'])).toContain('Akun dibuat');
     });
 
@@ -104,7 +106,7 @@ test('alur lengkap admin → guru → siswa → orang tua', async ({ browser }) 
     // ---------- Guru ----------
     const guru = await buka();
     await test.step('guru membuat tugas, materi, kuis, dan presensi', async () => {
-        await masuk(guru, 'sari', 'guru123');
+        await masuk(guru, 'sari', 'guru1234');
         await guru.goto('/pengguna.html');
         await expect(guru).not.toHaveURL(/pengguna/);
 

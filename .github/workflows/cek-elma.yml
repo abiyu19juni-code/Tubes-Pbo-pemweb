@@ -1,0 +1,72 @@
+name: Cek ELMA
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Laravel (SQLite dan MariaDB)
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: root-ci
+          MARIADB_DATABASE: elma_uji
+          MARIADB_USER: elma
+          MARIADB_PASSWORD: elma-ci
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=3s --health-retries=15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          tools: composer:v2
+          extensions: mbstring, pdo_sqlite, pdo_mysql, zip
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist
+      - run: cp .env.example .env && php artisan key:generate
+      - run: php vendor/bin/pint --test app routes database/migrations tests/Feature
+      - run: php vendor/bin/phpunit --do-not-cache-result
+        name: Suite SQLite
+      - run: php vendor/bin/phpunit --do-not-cache-result
+        name: Suite MariaDB
+        env:
+          DB_CONNECTION: mariadb
+          DB_HOST: 127.0.0.1
+          DB_PORT: ${{ job.services.mariadb.ports['3306'] }}
+          DB_DATABASE: elma_uji
+          DB_USERNAME: elma
+          DB_PASSWORD: elma-ci
+
+  frontend:
+    name: Playwright (desktop dan emulasi HP)
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run format:cek
+      - run: npx playwright install --with-deps chromium
+      - run: npm test -- --retries=0

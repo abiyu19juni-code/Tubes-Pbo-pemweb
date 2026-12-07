@@ -56,6 +56,19 @@ final class SesiProfilTest extends TestCase
         $this->postJson('/api/lupa-password', [])->assertUnprocessable()->assertJsonPath('kolom', 'username');
     }
 
+    public function test_username_bukan_teks_ditolak_sebagai_galat_validasi(): void
+    {
+        foreach (['/api/sesi', '/api/lupa-password'] as $url) {
+            foreach ([['dina'], 123, true] as $username) {
+                $this->postJson($url, ['username' => $username, 'password' => 'Sandi-Lama-1'])
+                    ->assertUnprocessable()
+                    ->assertJsonPath('kolom', 'username');
+            }
+        }
+        $this->assertGuest('elma');
+        $this->assertDatabaseHas('pengguna', ['id' => 'dina', 'minta_reset_at' => null]);
+    }
+
     public function test_batas_percobaan_dihitung_per_username_dan_tidak_saling_memblokir(): void
     {
         for ($i = 0; $i < 5; $i++) {
@@ -72,6 +85,16 @@ final class SesiProfilTest extends TestCase
             $this->postJson('/api/sesi', ['username' => "tebak{$i}", 'password' => 'Sandi-Lama-1'])->assertUnprocessable();
         }
         $this->postJson('/api/sesi', ['username' => 'dina', 'password' => 'Sandi-Lama-1'])->assertTooManyRequests();
+    }
+
+    public function test_batas_ip_reset_password_terpisah_dari_login(): void
+    {
+        for ($i = 0; $i < 30; $i++) {
+            $this->postJson('/api/lupa-password', ['username' => "akun-uji-{$i}"])->assertOk();
+        }
+        $this->postJson('/api/lupa-password', ['username' => 'dina'])->assertTooManyRequests();
+        $this->assertDatabaseHas('pengguna', ['id' => 'dina', 'minta_reset_at' => null]);
+        $this->postJson('/api/sesi', ['username' => 'dina', 'password' => 'Sandi-Lama-1'])->assertOk();
     }
 
     public function test_password_yang_diganti_mengakhiri_sesi_lain_tetapi_tidak_sesi_pengganti(): void

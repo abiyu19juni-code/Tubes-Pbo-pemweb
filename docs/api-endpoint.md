@@ -31,7 +31,7 @@ Untuk mengganti lampiran, simpan berkas baru dengan kunci terpisah. Setelah vali
 | POST | `/api/sesi` | publik | Masuk; pesan gagal selalu sama [U7]; catat login pertama/terakhir | index |
 | GET | `/api/sesi` | publik | Token CSRF; `pengguna: null` sebelum masuk. Setelah masuk, sertakan profil dan semester aktif sesuai lingkup. | semua |
 | DELETE | `/api/sesi` | semua | Keluar | semua |
-| POST | `/api/lupa-password` | publik | Selalu balas sama [U8]; bukan untuk admin | index |
+| POST | `/api/lupa-password` | publik | Balasan sama untuk akun yang ada atau tidak [U8]. Batas 5 permintaan per menit per kombinasi username dan IP, dan 30 per menit per IP. Khusus akun nonadmin | index |
 | GET | `/api/profil` | semua | Data diri sendiri | profil |
 | PUT | `/api/profil/password` | semua | [U9] | profil |
 | PUT | `/api/profil/foto` | semua | jpg/png/webp ≤ 2 MB [U10] | profil |
@@ -102,7 +102,7 @@ Password baru minimal delapan karakter dan maksimal 72 byte. Batas byte juga dip
 | Metode | Path | Peran | Lingkup / aturan | Dipakai halaman |
 |---|---|---|---|---|
 | GET | `/api/tugas/{id}/jawaban` | G | Pengampu [N2]; daftar jawaban + siswa yang belum mengumpulkan | penilaian, kelas |
-| GET | `/api/mapel/{id}/jawaban?ringkas=` | A G | Jawaban mapel aktif dalam lingkup akun. `ringkas=1` hanya mengirim field untuk beranda dan laporan | kelas, laporan, beranda |
+| GET | `/api/mapel/{id}/jawaban?ringkas=` | A G | Jawaban mapel aktif dalam lingkup akun. `ringkas=1` hanya mengirim field yang diperlukan untuk ringkasan | kelas, beranda |
 | PUT | `/api/jawaban/{id}/nilai` | G | [N1] [N2]; `versi`; notifikasi [N3] | penilaian |
 | PUT | `/api/tugas/{id}/nilai` | G | Simpan banyak sekaligus [N5]; satu transaksi | penilaian |
 | GET | `/api/tugas/{id}/berkas.zip` | G | Unduh semua berkas jawaban | penilaian |
@@ -157,11 +157,16 @@ Saat menyimpan presensi, kunci baris mapel dalam transaksi agar dua permintaan u
 | Metode | Path | Peran | Lingkup / aturan | Dipakai halaman |
 |---|---|---|---|---|
 | GET | `/api/beranda` | A | Ringkasan admin. Beranda guru, siswa, dan orang tua mengambil data dari endpoint modul sesuai lingkup akun | dashboard |
+| GET | `/api/laporan?tahun=&semester=` | A G O | Laporan satu periode. A mencakup semua mapel, G mapel yang diampu, O data anak yang terhubung | laporan |
 | GET | `/api/rapor/pilihan?tahun=&semester=` | A G S O | Daftar periode dan siswa yang boleh dipilih untuk periode tersebut | rapor |
 | GET | `/api/rapor?siswa=&tahun=&semester=` | A G S O | A: semua; G: siswa rombel yang ia walikan; S: dirinya; O: anaknya; nilai kuis tersembunyi ditahan [Q12]; rombel semester itu [R3] | rapor |
 | PUT | `/api/rapor/catatan` | A G | Wali rombel itu atau admin [R4] | rapor |
 
-Laporan admin dan guru mengambil data semester aktif dari `/api/mapel`, `/api/tugas`, `/api/kuis` dan `/api/mapel/{id}/jawaban?ringkas=1`. Laporan orang tua mengambil riwayat dan data anak sesuai lingkup akun.
+Laporan tanpa parameter memakai semester aktif. Untuk membuka arsip, kirim `tahun` (misalnya `2026/2027`) bersama
+`semester` (`Ganjil` atau `Genap`). Respons memuat `periode` terpilih, `pilihan` yang tersedia untuk akun, serta koleksi
+`mapel`, `pengguna`, `tugas`, `jawaban`, `materi`, `kuis`, dan `percobaan`. Jika periode yang diminta sudah tidak tersedia,
+Laporan kembali ke semester aktif. Untuk orang tua, kiriman tugas anak yang pindah kelas tetap tercakup dan skor kuis
+yang disembunyikan guru dikirim sebagai `null`. Respons ringkas ini memuat data rekap tanpa isi jawaban atau kunci kuis.
 
 Ekspor CSV (rapor, laporan, akun baru, rekap kuis) boleh dibuat di frontend seperti sekarang (`csv()` + `selAman` [B3]) atau di server dengan aturan yang sama.
 

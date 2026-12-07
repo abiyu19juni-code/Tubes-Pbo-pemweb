@@ -73,6 +73,7 @@
 
                     <!-- Saringan laporan: jenis, kelas atau siswa, dan periode tenggat -->
                     <div class="flt">
+                        <div id="lperiode-wrap" hidden><label>Semester <select id="lperiode"></select></label></div>
                         <select id="lm" aria-label="Jenis laporan">
                             <option value="kelas">Per kelas &amp; mapel</option>
                             <option value="siswa">Per siswa</option>
@@ -85,9 +86,11 @@
                         <div class="tanggal-kolom tanggal-filter"><label for="ls">Sampai</label><div class="tanggal-input"><input type="date" id="ls" data-kalender></div></div>
                     </div>
                     <p><button id="pdf">Unduh PDF (cetak)</button> <button id="csv" class="s">Unduh Excel (CSV)</button></p>
+                    <p id="lperiode-info" class="mut" role="status" hidden></p>
+                    <small id="lgeser" class="mut noprint" hidden>Geser tabel ke samping untuk melihat kolom lainnya.</small>
 
                     <!-- Kolom tabel berubah sesuai jenis laporan, jadi kepala dan selnya diisi dari pola -->
-                    <div class="wrap">
+                    <div id="ltabel" class="wrap" role="region" aria-label="Tabel laporan">
                         <table>
                             <thead><tr id="lh"></tr></thead>
                             <tbody id="rows"></tbody>

@@ -7,6 +7,7 @@ use App\Http\Controllers\ForumController;
 use App\Http\Controllers\HalamanController;
 use App\Http\Controllers\JadwalController;
 use App\Http\Controllers\KuisController;
+use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\MapelController;
 use App\Http\Controllers\MateriController;
 use App\Http\Controllers\NotifikasiController;
@@ -111,6 +112,7 @@ Route::prefix('api')->middleware(CatatAktivitas::class)->group(function (): void
         Route::get('notifikasi', [NotifikasiController::class, 'daftar']);
         Route::put('notifikasi/dibaca', [NotifikasiController::class, 'bacaSemua']);
         Route::put('notifikasi/{id}/dibaca', [NotifikasiController::class, 'baca']);
+        Route::get('laporan', [LaporanController::class, 'lihat']);
         Route::get('rapor/pilihan', [RaporController::class, 'pilihan']);
         Route::get('rapor', [RaporController::class, 'lihat']);
         Route::put('rapor/catatan', [RaporController::class, 'catatan']);

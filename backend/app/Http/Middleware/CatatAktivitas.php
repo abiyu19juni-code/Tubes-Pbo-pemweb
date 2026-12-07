@@ -23,11 +23,12 @@ final class CatatAktivitas
         $response = $next($request);
         // login: akun baru diketahui setelah permintaan; logout: akun hanya diketahui sebelumnya
         $akun = $sebelum ?? $request->user('elma');
+        $username = $request->input('username');
 
         Log::channel('aktivitas')->info($request->method().' /'.$request->path(), [
             'akun' => $akun?->id,
             'peran' => $akun?->peran,
-            'username' => $akun ? null : mb_substr((string) $request->input('username'), 0, 64),
+            'username' => ! $akun && is_string($username) ? mb_substr($username, 0, 64) : null,
             'status' => $response->getStatusCode(),
             'ip' => $request->ip(),
         ]);

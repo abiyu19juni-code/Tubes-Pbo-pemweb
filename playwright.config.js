@@ -12,6 +12,7 @@ module.exports = defineConfig({
     reporter: [['list'], ['html', { open: 'never' }]],
     use: {
         baseURL: 'http://127.0.0.1:5519',
+        channel: process.env.ELMA_CHROME_CHANNEL || undefined,
         trace: 'on-first-retry',
         screenshot: 'only-on-failure'
     },

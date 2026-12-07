@@ -5,7 +5,6 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 
 #[Hidden(['password_hash'])]
 class Akun extends Authenticatable
@@ -28,6 +27,13 @@ class Akun extends Authenticatable
         return 'password_hash';
     }
 
+    /** @return list<string> */
+    public function idAnak(): array
+    {
+        return $this->getConnection()->table('orang_tua_anak')
+            ->where('ortu_id', $this->id)->orderBy('siswa_id')->pluck('siswa_id')->all();
+    }
+
     /**
      * Profil diri dengan nama field frontend (docs/api-endpoint.md); password_hash dan path berkas tidak pernah ikut.
      * `foto` berisi penanda versi foto agar browser tidak memakai foto lama dari cache.
@@ -36,7 +42,7 @@ class Akun extends Authenticatable
      */
     public function profil(): array
     {
-        $anak = DB::table('orang_tua_anak')->where('ortu_id', $this->id)->orderBy('siswa_id')->pluck('siswa_id')->all();
+        $anak = $this->peran === 'ortu' ? $this->idAnak() : [];
 
         return self::bentuk((object) $this->getRawOriginal(), $anak);
     }

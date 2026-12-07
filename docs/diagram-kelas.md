@@ -24,6 +24,7 @@ classDiagram
         #string id
         +dari(Akun akun)$ Pengguna
         +siswaDipantau()* list~string~
+        +siswaLaporan() list~string~ atau null
         +bolehLihatHasil(string siswaId) bool
         +batasiMapel(Builder mapel) Builder
         +bolehLihatAkun() bool
@@ -32,11 +33,13 @@ classDiagram
     }
     class Admin {
         +siswaDipantau() kosong
+        +siswaLaporan() null
         +bolehLihatAkun() true
         +batasiMapel(mapel) semua mapel
     }
     class Guru {
         +siswaDipantau() kosong
+        +siswaLaporan() null
         +bolehKelolaTugas(guruId) id sama
         +batasiMapel(mapel) mapel yang diampu
     }
@@ -65,6 +68,8 @@ classDiagram
 - **Template method:** `bolehLihatHasil()` bersifat `final` di kelas abstrak dan memakai `siswaDipantau()` milik
   turunannya, sehingga aturan "boleh melihat nilai, presensi, dan rapor" hanya ditulis sekali.
 - `OrangTua` menyimpan daftar anaknya setelah query pertama (status internal yang dienkapsulasi).
+- `DataLaporan` memakai `siswaLaporan()` dan `batasiMapel()` untuk menerapkan dua batas sekaligus. Admin melihat semua
+  mapel, guru melihat mapel yang diampu, dan orang tua hanya melihat hasil anaknya, termasuk kiriman dari kelas lama.
 
 Pemakai: `AlurTugasController`, `KuisController`, `PresensiController`, `RaporController`, `AlurTugas`, dan `KelolaMateri`.
 

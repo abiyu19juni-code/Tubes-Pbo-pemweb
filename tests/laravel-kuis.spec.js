@@ -53,6 +53,11 @@ test('guru membuat kuis, siswa mengerjakan, guru melihat hasilnya', async ({ bro
     await expect(guru.locator('#hr')).toContainText('Dina');
     await expect(guru.locator('#hr')).toContainText('100');
 
+    await guru.goto(url + '/laporan.html');
+    await guru.getByRole('button', { name: 'Cari', exact: true }).click();
+    await guru.locator('#qq').fill(judul);
+    await expect(guru.locator('#qr').getByRole('button', { name: new RegExp(judul) })).toBeVisible();
+
     // kuis yang sudah dikerjakan tetap bisa dihapus beserta skornya
     await guru.goto(url + '/kuis.html');
     await baris(guru).getByRole('button', { name: 'Hapus' }).click();

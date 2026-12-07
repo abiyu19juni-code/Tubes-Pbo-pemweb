@@ -1,10 +1,23 @@
 /* Halaman Laporan: rekap nilai per kelas atau per siswa. Tampilannya ada di laporan.html */
 /* 11 Laporan */
+const tabelLaporan = $('#ltabel');
+const segarkanGeserLaporan = () => {
+    const bisaGeser = tabelLaporan.scrollWidth > tabelLaporan.clientWidth;
+    $('#lgeser').hidden = !bisaGeser;
+    tabelLaporan.tabIndex = bisaGeser ? 0 : -1;
+};
+new ResizeObserver(segarkanGeserLaporan).observe(tabelLaporan);
+
 // Laporan per kelas & mapel atau per siswa, dengan filter periode tenggat (SRS fitur 11)
 P.laporan = () => {
     const u = me(),
         S = sessionStorage,
         mode = S.getItem('lm') || 'kelas',
+        laporan = PAKAI_API ? db.laporan : null,
+        pilihanPeriode = $('#lperiode'),
+        periode = laporan?.periode,
+        kunciPeriode = p => p.tahun + '|' + p.sem,
+        mapelTerpilih = laporan ? db.classes.filter(k => u.r !== 'ortu' || k.members.length) : mapelSaya(),
         dariTanggal = S.getItem('ld') || '',
         sampaiTanggal = S.getItem('ls') || '',
         dalamPeriode = t => {
@@ -27,9 +40,38 @@ P.laporan = () => {
     $('#lm').value = mode;
     $('#ld').value = dariTanggal;
     $('#ls').value = sampaiTanggal;
+    if (periode) {
+        $('#lperiode-wrap').hidden = false;
+        pilihanPeriode.replaceChildren(
+            ...laporan.pilihan.map(p => {
+                const nama =
+                    p.sem + ' ' + p.tahun + (p.sem === db.set.sem && p.tahun === db.set.tahun ? ' (aktif)' : '');
+                return new Option(nama, kunciPeriode(p), false, kunciPeriode(p) === kunciPeriode(periode));
+            })
+        );
+        const info = $('#lperiode-info');
+        info.hidden = false;
+        info.textContent = 'Semester ' + pilihanPeriode.selectedOptions[0].textContent;
+        pilihanPeriode.onchange = async () => {
+            const pilihan = pilihanPeriode.value,
+                fokus = document.activeElement === pilihanPeriode;
+            pilihanPeriode.disabled = true;
+            info.textContent = 'Memuat laporan semester…';
+            try {
+                await muatData.laporan(pilihan);
+                S.setItem('laporan-periode:' + u.id, pilihan);
+            } catch (e) {
+                flash(e.message);
+            } finally {
+                P.laporan();
+                pilihanPeriode.disabled = false;
+                if (fokus && document.activeElement === document.body) pilihanPeriode.focus();
+            }
+        };
+    }
     if (mode === 'kelas') {
         // per kelas: pemilih kelas tampil, pemilih siswa disembunyikan
-        const s = selK(),
+        const s = selK(mapelTerpilih),
             k = db.classes.find(x => x.id === s.c),
             tugasMapel = db.tugas.filter(t => t.k === s.c && dalamPeriode(t)),
             materiMapel = db.materi.filter(m => m.k === s.c);
@@ -64,7 +106,7 @@ P.laporan = () => {
         });
     } else {
         // per siswa: pemilih siswa tampil, pemilih kelas disembunyikan
-        const mapelSaatIni = mapelSaya(),
+        const mapelSaatIni = mapelTerpilih,
             idMapelSaatIni = new Set(mapelSaatIni.map(k => k.id)),
             mapelLaporan = db.classes.filter(k => u.r !== 'guru' || k.guru === u.id),
             idMapelLaporan = new Set(mapelLaporan.map(k => k.id)),
@@ -72,15 +114,17 @@ P.laporan = () => {
             idTugasLaporan = new Set(tugasLaporan.map(t => t.id)),
             jawabanLaporan = db.kumpul.filter(x => idTugasLaporan.has(x.t)),
             // Siswa yang pindah rombel tetap bisa dipilih lewat jawabannya di semester aktif; alumni tidak ikut terdaftar.
-            idMapelAktif = new Set(mapelLaporan.filter(aktif).map(k => k.id)),
+            idMapelAktif = new Set(mapelLaporan.filter(k => periode || aktif(k)).map(k => k.id)),
             idTugasAktif = new Set(tugasLaporan.filter(t => idMapelAktif.has(t.k)).map(t => t.id)),
+            mapelKuis = new Map(db.kuis.filter(diPeriode).map(q => [q.id, q.k])),
             daftarSiswa = [
                 ...new Set(
                     u.r === 'ortu'
                         ? u.anak || []
                         : [
                               ...mapelSaatIni.flatMap(k => k.members),
-                              ...jawabanLaporan.filter(x => idTugasAktif.has(x.t)).map(x => x.s)
+                              ...jawabanLaporan.filter(x => idTugasAktif.has(x.t)).map(x => x.s),
+                              ...db.kuisJ.filter(x => x.selesai && idMapelAktif.has(mapelKuis.get(x.q))).map(x => x.s)
                           ]
                 )
             ],
@@ -92,7 +136,8 @@ P.laporan = () => {
         let sid = S.getItem('lsw');
         if (!daftarSiswa.includes(sid)) sid = daftarSiswa[0];
         const jawabanSiswa = new Map(jawabanLaporan.filter(x => x.s === sid).map(x => [x.t, x])),
-            tugasPerMapel = new Map();
+            tugasPerMapel = new Map(),
+            adaKuisSiswa = new Set(db.kuisJ.filter(x => x.s === sid && x.selesai).map(x => mapelKuis.get(x.q)));
         for (const t of tugasLaporan) {
             if (!dalamPeriode(t)) continue;
             if (!tugasPerMapel.has(t.k)) tugasPerMapel.set(t.k, []);
@@ -102,7 +147,7 @@ P.laporan = () => {
             const anggota = idMapelSaatIni.has(k.id) && k.members.includes(sid),
                 semuaTugas = tugasPerMapel.get(k.id) || [],
                 tugas = anggota ? semuaTugas : semuaTugas.filter(t => jawabanSiswa.has(t.id));
-            return anggota || tugas.length ? [{ k, tugas, anggota }] : [];
+            return anggota || tugas.length || adaKuisSiswa.has(k.id) ? [{ k, tugas, anggota }] : [];
         });
         $('#ks').hidden = true;
         $$('[data-kosong="ks"]').forEach(e => (e.hidden = true));
@@ -161,6 +206,7 @@ P.laporan = () => {
         rows.map(r => ({ sel: r.map(v => pola('t-td', { t: v })) }))
     );
     $('#lkos').colSpan = head.length;
+    segarkanGeserLaporan();
     const pasangPilihan = (id, key) => {
         const e = $('#' + id);
         e.onchange = () => {
@@ -175,7 +221,7 @@ P.laporan = () => {
     $('#pdf').onclick = () => print();
     $('#csv').onclick = () =>
         unduh(
-            `laporan-${mode}-${nama}${dariTanggal || sampaiTanggal ? `-${dariTanggal || 'awal'}_${sampaiTanggal || 'akhir'}` : ''}.csv`.replace(
+            `laporan-${mode}-${nama}${periode ? '-' + periode.sem + '-' + periode.tahun.replace('/', '-') : ''}${dariTanggal || sampaiTanggal ? `-${dariTanggal || 'awal'}_${sampaiTanggal || 'akhir'}` : ''}.csv`.replace(
                 /[^\w.-]+/g,
                 '_'
             ),
