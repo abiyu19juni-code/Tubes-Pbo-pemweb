@@ -286,7 +286,13 @@ const bacaBase64 = blob =>
     });
 const eksporCadangan = async () => {
     if (PAKAI_API) {
-        const hasil = await api('GET', 'cadangan?berkas=1');
+        if (
+            !(await tanya(
+                'Unduh cadangan lengkap beserta hash password semua akun? Simpan berkas ini di tempat yang hanya bisa diakses admin.'
+            ))
+        )
+            return;
+        const hasil = await api('GET', 'cadangan?berkas=1&kredensial=1');
         if (!hasil.ok) throw new Error(hasil.galat);
         unduh(
             'elma-cadangan-' + new Date().toISOString().slice(0, 10) + '.json',
@@ -529,7 +535,11 @@ P.data = () => {
             const hasil = await api(
                 'PUT',
                 'cadangan',
-                paket ? { data, berkas: o.berkas } : dariBerkas ? { data, berkas: [] } : { data }
+                paket
+                    ? { data, berkas: o.berkas }
+                    : dariBerkas
+                      ? { data, berkas: [] }
+                      : { data, versiData: db.cadangan.versiData }
             );
             const r = hasil.data || {};
             let pesan = 'Data disimpan.';

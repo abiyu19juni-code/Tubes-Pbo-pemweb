@@ -178,7 +178,7 @@ const muatTugas = async () => {
 };
 // Semua jawaban di mapel-mapel ini (guru pengampu atau admin), untuk antrean penilaian dan laporan
 const muatJawabanMapel = async daftarMapel =>
-    (await ambilSemua(...daftarMapel.map(k => `mapel/${encodeURIComponent(k.id)}/jawaban`))).flatMap(x =>
+    (await ambilSemua(...daftarMapel.map(k => `mapel/${encodeURIComponent(k.id)}/jawaban?ringkas=1`))).flatMap(x =>
         x.jawaban.map(dariJawaban)
     );
 // Orang tua: mapel, tugas, jawaban, presensi, materi, dan kuis anak-anaknya; hasil endpoint tambahan dikembalikan

@@ -2,12 +2,13 @@
 
 namespace App\Services;
 
+use Closure;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Kelola Data admin: ekspor seluruh basis data ke bentuk cadangan frontend (elma-cadangan versi 1),
  * lalu mengganti seluruh isi basis data dengan cadangan lewat ImporCadanganLengkap.
- * ekspor() lalu ganti() menghasilkan data yang sama; sandi ikut sebagai hash (users.*.ph).
+ * Cadangan dapat menyertakan hash password jika diminta secara eksplisit.
  */
 final class CadanganData
 {
@@ -27,13 +28,21 @@ final class CadanganData
         private readonly PenyimpananLampiran $penyimpanan,
     ) {}
 
-    /** @return array{format: string, versi: int, data: array<string, mixed>, berkas: list<array{id: string, mime: string, isi: string}>} */
-    public function ekspor(bool $denganBerkas): array
+    public function ekspor(bool $denganBerkas, bool $denganKredensial = false): array
     {
-        $periode = DB::table('pengaturan')->where('id', 1)->first();
+        return DB::transaction(function () use ($denganBerkas, $denganKredensial): array {
+            $paket = $this->bacaCadangan($denganBerkas, $denganKredensial);
+
+            return $denganBerkas || $denganKredensial ? $paket : $paket + ['versiData' => $this->versiData()];
+        });
+    }
+
+    private function bacaCadangan(bool $denganBerkas, bool $denganKredensial): array
+    {
+        $periode = DB::table('pengaturan')->where('id', 1)->first() ?? abort(409, 'Semester aktif belum diatur.');
         $data = [
             'set' => ['tahun' => $periode->tahun_ajaran, 'sem' => $periode->semester],
-            'users' => $this->akun(),
+            'users' => $this->akun($denganKredensial),
             'classes' => $this->mapel(),
             'rombel' => $this->rombel($periode),
             'jadwal' => DB::table('jadwal')->orderBy('id')->get()->map(fn (object $x): array => [
@@ -71,17 +80,43 @@ final class CadanganData
      * Mengganti seluruh data. $berkas null = pertahankan lampiran tersimpan untuk entri yang masih dirujuk.
      * shortcut: semua berkas dimuat ke memori sebagai base64; ganti ke salinan berkas langsung bila lampiran sekolah membesar.
      */
-    public function ganti(array $data, ?array $berkas): array
+    public function ganti(array $data, ?array $berkas, ?string $versi = null): array
     {
-        $pertahankan = $berkas === null;
-        $berkas ??= $this->berkas();
-        $lama = $this->jalurBerkas();
-        $hasil = DB::transaction(function () use ($data, $berkas, $pertahankan): array {
+        return $this->gantiData(function (string $versiSekarang) use ($data, $berkas, $versi): array {
+            if ($berkas !== null) {
+                return $data;
+            }
+            abort_unless($versi !== null && hash_equals($versiSekarang, $versi), 409,
+                'Data telah berubah. Salin draf JSON Anda, lalu muat ulang halaman untuk meninjau data terbaru.');
+
+            return $this->sandiEditor($data);
+        }, $berkas);
+    }
+
+    /** Kosongkan semua data kecuali akun admin dan semester aktif; foto profil ikut dihapus. */
+    public function kosongkan(): array
+    {
+        return $this->gantiData(fn (): array => [
+            'set' => (new DataDasar)->semesterAktif() ?? abort(409, 'Semester aktif belum diatur.'),
+            'users' => array_values(array_filter($this->akun(true), fn (array $x): bool => $x['r'] === 'admin')),
+            'classes' => [],
+        ], []);
+    }
+
+    /** @param  Closure(string): array  $siapkan */
+    private function gantiData(Closure $siapkan, ?array $berkas): array
+    {
+        [$hasil, $lama] = DB::transaction(function () use ($siapkan, $berkas): array {
+            $versiSekarang = $this->versiData(kunci: true);
+            $data = $siapkan($versiSekarang);
+            $lama = $this->jalurBerkas();
+            $pertahankan = $berkas === null;
+            $berkas ??= $this->berkas();
             foreach (self::TABEL as $tabel) {
                 DB::table($tabel)->delete();
             }
 
-            return $this->impor->impor($data, $berkas, $pertahankan);
+            return [$this->impor->impor($data, $berkas, $pertahankan), $lama];
         });
         foreach ($lama as $path) {
             $this->penyimpanan->hapus($path);
@@ -90,24 +125,48 @@ final class CadanganData
         return $hasil;
     }
 
-    /** Kosongkan semua data kecuali akun admin dan semester aktif; foto profil ikut dihapus. */
-    public function kosongkan(): array
+    /** Editor memakai kredensial tersimpan jika admin tidak mengisi password baru. */
+    private function sandiEditor(array $data): array
     {
-        $data = $this->ekspor(false)['data'];
+        if (! is_array($data['users'] ?? null)) {
+            return $data;
+        }
+        $sandi = DB::table('pengguna')->pluck('password_hash', 'id');
+        foreach ($data['users'] as $i => $akun) {
+            if (is_array($akun) && is_string($akun['id'] ?? null) && ! isset($akun['p']) && ! isset($akun['ph'])) {
+                $data['users'][$i]['ph'] = $sandi->get($akun['id']);
+            }
+        }
 
-        return $this->ganti([
-            'set' => $data['set'],
-            'users' => array_values(array_filter($data['users'], fn (array $x): bool => $x['r'] === 'admin')),
-            'classes' => [],
-        ], []);
+        return $data;
     }
 
-    private function akun(): array
+    /** Keadaan seluruh tabel ELMA, termasuk versi baris dan rujukan berkas yang tidak diekspor. */
+    private function versiData(bool $kunci = false): string
+    {
+        $hash = hash_init('sha256', HASH_HMAC, (string) config('app.key'));
+        foreach (array_reverse(self::TABEL) as $tabel) {
+            $query = DB::table($tabel);
+            if ($kunci) {
+                $query->lockForUpdate();
+            }
+            $baris = [];
+            foreach ($query->cursor() as $record) {
+                $baris[] = hash('sha256', serialize((array) $record));
+            }
+            sort($baris, SORT_STRING);
+            hash_update($hash, $tabel."\0".implode('', $baris)."\0");
+        }
+
+        return hash_final($hash);
+    }
+
+    private function akun(bool $denganKredensial): array
     {
         $anak = DB::table('orang_tua_anak')->get()->groupBy('ortu_id');
 
         return DB::table('pengguna')->orderBy('id')->get()->map(fn (object $x): array => array_filter([
-            'id' => $x->id, 'u' => $x->username, 'n' => $x->nama, 'ph' => $x->password_hash, 'r' => $x->peran,
+            'id' => $x->id, 'u' => $x->username, 'n' => $x->nama, 'ph' => $denganKredensial ? $x->password_hash : null, 'r' => $x->peran,
             'anak' => $x->peran === 'ortu' ? $anak->get($x->id, collect())->pluck('siswa_id')->all() : null,
             'nis' => $x->nis_nip, 'jk' => $x->jenis_kelamin, 'tmp' => $x->tempat_lahir, 'tgl' => $x->tanggal_lahir,
             'hp' => $x->hp, 'email' => $x->email, 'alamat' => $x->alamat, 'hub' => $x->hubungan,
@@ -156,7 +215,8 @@ final class CadanganData
             $baris = $siswa->get($x->id, collect());
 
             return [
-                'id' => $x->id, 'k' => $x->mapel_id, 'slot' => $x->slot_asal, 'tgl' => $x->tanggal, 'topik' => $x->topik,
+                'id' => $x->id, 'k' => $x->mapel_id, 'slot' => $x->slot_asal, 'jadwal' => $x->jadwal_id,
+                'tgl' => $x->tanggal, 'topik' => $x->topik,
                 'jam' => $x->jam_mulai ? ['mulai' => substr($x->jam_mulai, 0, 5), 'selesai' => substr($x->jam_selesai, 0, 5)] : null,
                 'data' => $baris->pluck('status', 'siswa_id')->all(),
                 'ket' => $baris->whereNotNull('keterangan')->pluck('keterangan', 'siswa_id')->all(),

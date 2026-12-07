@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Akun;
+use App\Models\Sandi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -46,7 +47,7 @@ final class SesiController extends Controller
             'password' => ['required', 'string', 'max:4096'],
         ]);
 
-        if (! Auth::guard('elma')->attempt($isian)) {
+        if (! Sandi::formatValid($isian['password']) || ! Auth::guard('elma')->attempt($isian)) {
             throw ValidationException::withMessages(['username' => 'Nama pengguna atau password keliru.']);
         }
 

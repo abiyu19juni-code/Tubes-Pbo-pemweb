@@ -132,10 +132,12 @@ final class AlurTugasController extends Controller
         $mapel = DB::table('mapel')->where('id', $id)->first() ?? abort(404, 'Mata pelajaran tidak ditemukan.');
         $aktor = Pengguna::dari($request->user('elma'));
         abort_unless(($aktor->bolehKelolaTugas($mapel->guru_id) || $aktor->bolehLihatAkun()) && $this->alur->aktif($mapel), 403);
+        $ringkas = $request->boolean('ringkas');
+        $kolom = $ringkas ? ['id', 'tugas_id', 'siswa_id', 'dikumpulkan_at', 'terlambat', 'status', 'nilai', 'umpan_balik', 'versi'] : ['*'];
         $jawaban = DB::table('jawaban')->whereIn('tugas_id', DB::table('tugas')->where('mapel_id', $id)->select('id'))
-            ->orderBy('dikumpulkan_at')->get();
+            ->orderBy('dikumpulkan_at')->get($kolom);
 
-        return $this->respons(['jawaban' => $jawaban->map(fn (object $isi): array => $this->dataJawaban($isi))]);
+        return $this->respons(['jawaban' => $jawaban->map(fn (object $isi): array => $this->dataJawaban($isi, $ringkas))]);
     }
 
     public function kumpul(Request $request, string $id): JsonResponse
@@ -374,23 +376,24 @@ final class AlurTugasController extends Controller
         ];
     }
 
-    private function dataJawaban(object $jawaban): array
+    private function dataJawaban(object $jawaban, bool $ringkas = false): array
     {
         return [
             'id' => $jawaban->id,
             't' => $jawaban->tugas_id,
             's' => $jawaban->siswa_id,
-            'teks' => $jawaban->teks,
-            'tautan' => $jawaban->tautan,
-            'file' => $jawaban->berkas_nama,
-            'berkasTersedia' => (bool) $jawaban->berkas_path,
             'waktu' => Carbon::parse($jawaban->dikumpulkan_at, 'UTC')->toIso8601String(),
             'terlambat' => (bool) $jawaban->terlambat,
             'st' => $jawaban->status,
             'nilai' => $jawaban->nilai === null ? null : (int) $jawaban->nilai,
             'fb' => $jawaban->umpan_balik,
             'versi' => (int) $jawaban->versi,
-        ];
+        ] + ($ringkas ? [] : [
+            'teks' => $jawaban->teks,
+            'tautan' => $jawaban->tautan,
+            'file' => $jawaban->berkas_nama,
+            'berkasTersedia' => (bool) $jawaban->berkas_path,
+        ]);
     }
 
     private function respons(array $data, int $status = 200): JsonResponse

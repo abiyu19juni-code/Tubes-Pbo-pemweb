@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 /** Kelola Data admin: lihat/unduh cadangan, ganti seluruh data dari cadangan, dan kosongkan data. */
 final class CadanganController extends Controller
@@ -18,16 +19,29 @@ final class CadanganController extends Controller
     {
         $this->admin($request);
 
-        return response()->json($this->cadangan->ekspor($request->boolean('berkas')))->header('Cache-Control', 'no-store');
+        return response()->json($this->cadangan->ekspor(
+            $request->boolean('berkas'),
+            $request->boolean('kredensial'),
+        ))->header('Cache-Control', 'no-store');
     }
 
     /** berkas tidak dikirim = lampiran tersimpan dipertahankan (editor JSON); berkas [] = tanpa lampiran. */
     public function ganti(Request $request): JsonResponse
     {
         $this->admin($request);
-        $isian = $request->validate(['data' => ['required', 'array'], 'berkas' => ['sometimes', 'array', 'list']]);
+        $isian = $request->validate([
+            'data' => ['required', 'array'],
+            'berkas' => ['sometimes', 'array', 'list'],
+            'versiData' => [
+                Rule::requiredIf(! $request->has('berkas')),
+                Rule::prohibitedIf($request->has('berkas')),
+                'string', 'regex:/^[a-f0-9]{64}$/D',
+            ],
+        ], [
+            'versiData.required' => 'Muat ulang Kelola Data sebelum menyimpan editor JSON.',
+        ]);
 
-        return $this->selesai($request, $this->cadangan->ganti($isian['data'], $isian['berkas'] ?? null));
+        return $this->selesai($request, $this->cadangan->ganti($isian['data'], $isian['berkas'] ?? null, $isian['versiData'] ?? null));
     }
 
     public function kosongkan(Request $request): JsonResponse
