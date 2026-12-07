@@ -26,10 +26,8 @@ final class RaporController
         $anak = DB::table('pengguna')->where('peran', 'siswa')->orderBy('nama');
         if ($akun->peran === 'guru') {
             $anak->whereIn('id', $this->rombel($periode, $akun->id)->select('a.siswa_id'));
-        } elseif ($akun->peran === 'siswa') {
-            $anak->where('id', $akun->id);
-        } elseif ($akun->peran === 'ortu') {
-            $anak->whereIn('id', DB::table('orang_tua_anak')->where('ortu_id', $akun->id)->select('siswa_id'));
+        } elseif ($akun->peran !== 'admin') {
+            $anak->whereIn('id', Pengguna::dari($akun)->siswaDipantau());
         }
 
         // guru: rombel yang ia walikan pada periode itu; admin: semua rombel yang punya anggota pada periode itu
@@ -152,8 +150,7 @@ final class RaporController
 
             return;
         }
-        $anak = $akun->peran === 'ortu' ? DB::table('orang_tua_anak')->where('ortu_id', $akun->id)->pluck('siswa_id')->all() : [];
-        abort_unless(Pengguna::dari($akun)->bolehLihatHasil($id, $anak), 403);
+        abort_unless(Pengguna::dari($akun)->bolehLihatHasil($id), 403);
     }
 
     private function rombel(object $periode, ?string $wali = null): Builder

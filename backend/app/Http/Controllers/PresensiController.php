@@ -29,7 +29,7 @@ final class PresensiController
         $akun = $request->user();
         abort_unless(in_array($akun->peran, ['guru', 'siswa', 'ortu'], true), 403);
         $guru = $akun->peran === 'guru';
-        $siswa = $akun->peran === 'siswa' ? [$akun->id] : $this->anak($akun)->all();
+        $siswa = Pengguna::dari($akun)->siswaDipantau();
         $periode = DB::table('pengaturan')->where('id', 1)->first();
         $mapelId = $guru
             ? DB::table('mapel')->where(['guru_id' => $akun->id, 'tahun_ajaran' => $periode?->tahun_ajaran, 'semester' => $periode?->semester])->pluck('id')
@@ -107,7 +107,7 @@ final class PresensiController
     public function siswa(Request $request, string $id): JsonResponse
     {
         $akun = $request->user();
-        abort_unless(Pengguna::dari($akun)->bolehLihatHasil($id, $this->anak($akun)->all()), 403);
+        abort_unless(Pengguna::dari($akun)->bolehLihatHasil($id), 403);
         $rekam = DB::table('presensi_siswa as catatan')->where('catatan.siswa_id', $id)
             ->join('presensi_pertemuan as p', 'p.id', '=', 'catatan.pertemuan_id')->join('mapel as m', 'm.id', '=', 'p.mapel_id')
             ->select('p.id', 'p.tanggal', 'p.topik', 'p.jam_mulai', 'p.jam_selesai', 'm.mapel', 'm.nama_kelas', 'm.semester',
@@ -254,11 +254,6 @@ final class PresensiController
             ->orderBy('mulai')->orderBy('id')->value('id');
 
         return $pertama === $jadwal->id ? $query->whereNull('slot_asal')->whereNull('jadwal_id')->lockForUpdate()->get() : collect();
-    }
-
-    private function anak(Akun $akun): Collection
-    {
-        return $akun->peran === 'ortu' ? DB::table('orang_tua_anak')->where('ortu_id', $akun->id)->pluck('siswa_id') : collect();
     }
 
     private function notifikasiAlpa(string $sesi, object $mapel, array $alpa): void

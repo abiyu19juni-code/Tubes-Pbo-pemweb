@@ -137,8 +137,10 @@ php artisan elma:impor-cadangan path\ke\elma-cadangan.json
 ## Penerapan OOP
 
 - **Abstraksi dan pewarisan:** `Pengguna` adalah kelas abstrak. `Admin`, `Guru`, `Siswa`, dan `OrangTua` mewarisinya.
-- **Polimorfisme:** metode akses seperti `bolehLihatHasil()` dan `bolehKelolaTugas()` memberi jawaban berbeda untuk
-  tiap peran, sehingga controller cukup memanggil `Pengguna::dari($akun)` tanpa memeriksa peran satu per satu.
+- **Polimorfisme:** tiap peran menjawab sendiri `siswaDipantau()` (siswa: dirinya, orang tua: anaknya) dan
+  `batasiMapel()` (admin: semua, guru: mapel yang diampu, siswa dan orang tua: mapel yang diikuti), serta metode akses
+  seperti `bolehKelolaTugas()`. Controller cukup memanggil `Pengguna::dari($akun)` tanpa memeriksa peran satu per satu.
+  `bolehLihatHasil()` adalah metode `final` di kelas abstrak yang memakai `siswaDipantau()` milik turunannya.
 - **Enkapsulasi:** `NilaiJawaban`, `Sandi`, dan `Tautan` menjaga aturan datanya sendiri, misalnya nilai harus di antara
   0 dan nilai maksimal, password 8 karakter sampai 72 byte, dan tautan harus `http` atau `https`.
 - **Antarmuka:** `PenyimpananLampiran` memisahkan logika berkas dari tempat penyimpanannya, dengan implementasi
