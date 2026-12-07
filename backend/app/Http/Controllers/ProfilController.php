@@ -24,7 +24,7 @@ final class ProfilController extends Controller
     }
 
     /**
-     * [U9] Password lama harus cocok; password baru minimal 6 karakter, berbeda, dan diketik ulang sama.
+     * [U9] Password lama harus cocok; password baru minimal 8 karakter, berbeda, dan diketik ulang sama.
      */
     public function gantiPassword(Request $request): JsonResponse
     {

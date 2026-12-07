@@ -34,8 +34,9 @@ final class SesiController extends Controller
             ['username' => ['required', 'string', 'max:50']],
             ['username.required' => 'Isi username Anda dulu, lalu klik Lupa password.']
         );
+        // versi tidak dinaikkan: siapa pun bisa memanggil rute ini, jadi jangan sampai membuat suntingan admin terus 409
         DB::table('pengguna')->where('username', $isian['username'])->where('peran', '<>', 'admin')
-            ->increment('versi', 1, ['minta_reset_at' => now()->utc()->toDateTimeString()]);
+            ->update(['minta_reset_at' => now()->utc()->toDateTimeString()]);
 
         return response()->json(['pesan' => 'Permintaan reset password sudah dikirim ke admin sekolah.']);
     }

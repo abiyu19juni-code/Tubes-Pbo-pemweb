@@ -31,9 +31,12 @@ final class HalamanController extends Controller
         abort_unless(preg_match('/^[a-z]+$/', $nama) === 1 && is_file($path), 404);
         $html = preg_replace('/<head>/', "<head>\n    <meta name=\"elma-api\" content=\"1\">", (string) file_get_contents($path), 1);
 
+        // CSP di <meta> tidak bisa memuat frame-ancestors, jadi larangan iframe (clickjacking) dikirim lewat header
         return response((string) $html)
             ->header('Content-Type', 'text/html; charset=utf-8')
-            ->header('Cache-Control', 'no-store');
+            ->header('Cache-Control', 'no-store')
+            ->header('X-Frame-Options', 'DENY')
+            ->header('Content-Security-Policy', "frame-ancestors 'none'");
     }
 
     public function aset(string $path): BinaryFileResponse

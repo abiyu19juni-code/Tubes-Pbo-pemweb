@@ -29,7 +29,8 @@ Route::prefix('api')->group(function (): void {
     Route::post('sesi', [SesiController::class, 'masuk'])->middleware('throttle:masuk');
     Route::post('lupa-password', [SesiController::class, 'lupaPassword'])->middleware('throttle:lupa-password');
 
-    Route::middleware('auth:elma')->group(function (): void {
+    // auth.session: sesi lain keluar otomatis saat password akun diganti (oleh pemilik atau admin)
+    Route::middleware(['auth:elma', 'auth.session'])->group(function (): void {
         Route::delete('sesi', [SesiController::class, 'keluar']);
         Route::get('profil', [ProfilController::class, 'lihat']);
         Route::put('profil/password', [ProfilController::class, 'gantiPassword'])->middleware('throttle:ganti-password');
