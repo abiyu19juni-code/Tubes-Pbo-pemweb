@@ -1,15 +1,17 @@
-# Dokumen Persiapan Backend ELMA
+# Dokumentasi Backend ELMA
 
-Empat dokumen ini menjadi acuan saat membuat backend **PHP (Laravel 13) + MariaDB** di folder [`backend/`](../backend) untuk menggantikan penyimpanan `localStorage` di frontend (sekarang terpusat di `assets/js/core/penyimpanan.js`).
+Empat dokumen ini menjelaskan backend **PHP (Laravel 13) + MariaDB** di folder [`backend/`](../backend). Backend ini menggantikan penyimpanan `localStorage` yang dipakai prototipe frontend. Cara menjalankan aplikasi ada di [README utama](../README.md).
 
 | Dokumen | Isi | Dipakai untuk |
 |---|---|---|
 | [aturan-bisnis.md](aturan-bisnis.md) | Semua aturan validasi, hak akses, dan akibat setiap aksi, diberi kode (`U1`, `T3`, …) | Daftar periksa saat menulis setiap endpoint |
-| [skema-database.sql](skema-database.sql) | 25 tabel MySQL 8 / MariaDB lengkap dengan kunci asing, perilaku hapus, dan constraint | Dijalankan sekali untuk membuat database |
-| [diagram-kelas.md](diagram-kelas.md) | Diagram kelas UML (Mermaid) dan letak empat pilar OOP | Rancangan kode PHP dan bahan laporan PBO |
+| [skema-database.sql](skema-database.sql) | 25 tabel MySQL 8 / MariaDB lengkap dengan kunci asing, perilaku hapus, dan constraint | Acuan skema; database dibuat lewat `php artisan migrate` |
+| [diagram-kelas.md](diagram-kelas.md) | Diagram kelas UML (Mermaid) dan letak empat pilar OOP | Struktur kode PHP dan bahan laporan PBO |
 | [api-endpoint.md](api-endpoint.md) | Endpoint REST per fitur: metode, path, peran, dan lingkup data | Kontrak antara frontend dan backend |
 
 ## Kenapa 25 tabel, bukan 15?
+
+Selain 25 tabel ini, migrasi Laravel membuat tabel bawaan framework (`sessions`, `cache`, `jobs`, dan sejenisnya).
 
 Data di frontend menyimpan **daftar di dalam objek**. Di database relasional, setiap daftar seperti itu menjadi tabel tersendiri:
 
