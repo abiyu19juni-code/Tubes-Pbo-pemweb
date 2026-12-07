@@ -22,7 +22,7 @@ final class CadanganData
 
     /** Kolom catatan aktivitas: tidak ikut versiData, dan editor selalu memakai nilai terbaru dari database. */
     private const KOLOM_AKTIVITAS = [
-        'pengguna' => ['jumlah_login', 'login_pertama', 'login_terakhir'],
+        'pengguna' => ['jumlah_login', 'login_pertama', 'login_terakhir', 'minta_reset_at'],
         'notifikasi' => ['dibaca'],
     ];
 
@@ -148,7 +148,7 @@ final class CadanganData
                     $data['users'][$i]['ph'] = $sandi->get($akun['id']);
                 }
                 if ($terbaru = $aktivitas->get($akun['id'])) {
-                    foreach (['nl', 'first', 'last'] as $kunci) {
+                    foreach (['nl', 'first', 'last', 'minta'] as $kunci) {
                         unset($data['users'][$i][$kunci]);
                         if (isset($terbaru[$kunci])) {
                             $data['users'][$i][$kunci] = $terbaru[$kunci];

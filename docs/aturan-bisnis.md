@@ -33,14 +33,14 @@ Sumber: `pages/login.js`, `pages/pengguna.js`, `pages/profil.js`.
 | # | Aturan | Jenis |
 |---|---|---|
 | U1 | Username wajib, tanpa spasi, **unik tanpa membedakan huruf besar-kecil** | Tolak |
-| U2 | Password minimal 6 karakter; wajib untuk akun baru (boleh kosong saat mengubah akun = tidak diganti) | Tolak |
+| U2 | Password minimal 8 karakter; wajib untuk akun baru (boleh kosong saat mengubah akun = tidak diganti) | Tolak |
 | U3 | NIS (siswa) / NIP (guru) unik di antara akun lain | Tolak |
 | U4 | Nomor HP harus bisa dijadikan tautan WhatsApp (minimal 10 digit setelah dinormalisasi, contoh `081234567890`) | Tolak |
 | U5 | Tanggal lahir tidak boleh di masa depan | Tolak |
 | U6 | Akun orang tua wajib terhubung ke **minimal satu siswa** dan memilih hubungan: ayah, ibu, atau wali | Tolak |
 | U7 | Login membandingkan username tanpa membedakan huruf besar-kecil; pesan gagal selalu sama ("Username atau password tidak cocok") | — |
 | U8 | Lupa password: pesan selalu sama, baik username ada maupun tidak (**mencegah enumerasi akun**); permintaan dicatat (`minta`) dan tampil di Data Pengguna milik admin; admin tidak bisa meminta reset lewat jalur ini | — |
-| U9 | Ganti password sendiri: password lama harus cocok; password baru minimal 6 karakter, berbeda dari yang lama, dan diketik ulang sama | Tolak |
+| U9 | Ganti password sendiri: password lama harus cocok; password baru minimal 8 karakter, berbeda dari yang lama, dan diketik ulang sama | Tolak |
 | U10 | Foto profil: jpg, png, atau webp, maksimal 2 MB | Tolak |
 | U11 | **Kunci peran guru**: peran tidak bisa diubah selama ia mengampu mata pelajaran semester aktif, menjadi wali kelas tahun ini, **atau pernah menjadi wali kelas di tahun ajaran mana pun** (rapor arsip menunjuk ke akunnya) | Tolak |
 | U12 | Guru yang masih mengampu mata pelajaran atau tercatat sebagai wali kelas **tidak bisa dihapus**, termasuk penugasan di arsip | Tolak |

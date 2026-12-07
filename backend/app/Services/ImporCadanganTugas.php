@@ -109,7 +109,7 @@ final class ImporCadanganTugas
 
             foreach ($akun as $sumber) {
                 if (isset($sumber['p'])) {
-                    Sandi::validasiBaru($sumber['p'], 'users');
+                    Sandi::validasiBaru($sumber['p'], 'users', 6);
                 }
                 $hash = isset($sumber['p']) ? Hash::make($sumber['p']) : $sumber['ph'];
                 if (Hash::info($hash)['algoName'] === 'unknown') {

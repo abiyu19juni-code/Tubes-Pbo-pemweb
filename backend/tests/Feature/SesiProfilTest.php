@@ -52,6 +52,7 @@ final class SesiProfilTest extends TestCase
         $jawaban('admin');
         $this->assertNotNull(DB::table('pengguna')->where('id', 'dina')->value('minta_reset_at'));
         $this->assertNull(DB::table('pengguna')->where('id', 'admin')->value('minta_reset_at'));
+        $this->assertSame(0, (int) DB::table('pengguna')->where('id', 'dina')->value('versi'));
         $this->postJson('/api/lupa-password', [])->assertUnprocessable()->assertJsonPath('kolom', 'username');
     }
 
@@ -65,6 +66,31 @@ final class SesiProfilTest extends TestCase
         $this->masuk('dina');
     }
 
+    public function test_login_juga_dibatasi_per_ip_untuk_banyak_username(): void
+    {
+        for ($i = 0; $i < 30; $i++) {
+            $this->postJson('/api/sesi', ['username' => "tebak{$i}", 'password' => 'Sandi-Lama-1'])->assertUnprocessable();
+        }
+        $this->postJson('/api/sesi', ['username' => 'dina', 'password' => 'Sandi-Lama-1'])->assertTooManyRequests();
+    }
+
+    public function test_password_yang_diganti_mengakhiri_sesi_lain_tetapi_tidak_sesi_pengganti(): void
+    {
+        $this->masuk('dina');
+        $this->getJson('/api/profil')->assertOk();
+        // admin atau perangkat lain mengganti password dina
+        DB::table('pengguna')->where('id', 'dina')->update(['password_hash' => Hash::make('Sandi-Baru-22')]);
+        Auth::forgetGuards();
+        $this->getJson('/api/profil')->assertUnauthorized();
+        Auth::forgetGuards();
+        $this->getJson('/api/sesi')->assertJsonPath('pengguna', null);
+
+        $this->masuk('ortudina');
+        $this->putJson('/api/profil/password', ['lama' => 'Sandi-Lama-1', 'baru' => 'Sandi-Baru-22', 'ulang' => 'Sandi-Baru-22'])->assertOk();
+        Auth::forgetGuards();
+        $this->getJson('/api/profil')->assertOk()->assertJsonPath('u', 'ortudina');
+    }
+
     public function test_ganti_password_mengikuti_aturan_dan_menghapus_permintaan_reset(): void
     {
         DB::table('pengguna')->where('id', 'dina')->update(['minta_reset_at' => '2026-12-01 00:00:00']);
@@ -73,7 +99,7 @@ final class SesiProfilTest extends TestCase
         $ganti = fn (array $isian, string $kolom) => $this->putJson('/api/profil/password', $isian)
             ->assertUnprocessable()->assertJsonPath('kolom', $kolom);
         $ganti(['lama' => 'salah', 'baru' => 'Sandi-Baru-2', 'ulang' => 'Sandi-Baru-2'], 'lama');
-        $ganti(['lama' => 'Sandi-Lama-1', 'baru' => '12345', 'ulang' => '12345'], 'baru');
+        $ganti(['lama' => 'Sandi-Lama-1', 'baru' => '1234567', 'ulang' => '1234567'], 'baru');
         $ganti(['lama' => 'Sandi-Lama-1', 'baru' => 'Sandi-Lama-1', 'ulang' => 'Sandi-Lama-1'], 'baru');
         $ganti(['lama' => 'Sandi-Lama-1', 'baru' => 'Sandi-Baru-2', 'ulang' => 'Sandi-Lain-3'], 'ulang');
 
@@ -131,7 +157,8 @@ final class SesiProfilTest extends TestCase
     public function test_laravel_menyajikan_halaman_frontend_dalam_mode_api_tanpa_membuka_berkas_lain(): void
     {
         $this->get('/')->assertOk()->assertSee('<meta name="elma-api" content="1">', false)->assertSee('Masuk | ELMA', false);
-        $this->get('/profil.html')->assertOk()->assertSee('elma-api', false);
+        $this->get('/profil.html')->assertOk()->assertSee('elma-api', false)
+            ->assertHeader('X-Frame-Options', 'DENY')->assertHeader('Content-Security-Policy', "frame-ancestors 'none'");
         $this->get('/tidakada.html')->assertNotFound();
         $this->get('/assets/js/main.js')->assertOk()->assertHeader('Content-Type', 'text/javascript; charset=utf-8');
         $this->get('/assets/../backend/.env.example')->assertNotFound();

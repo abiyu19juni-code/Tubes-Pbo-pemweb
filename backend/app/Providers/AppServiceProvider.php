@@ -27,7 +27,11 @@ class AppServiceProvider extends ServiceProvider
         // Batas per username dan IP: throttle tanpa nama berbagi satu penghitung per IP untuk semua rute, sehingga
         // satu sekolah di balik satu IP saling memblokir dan login ikut menghabiskan jatah lupa password.
         $kunci = fn (string $jenis, Request $request): string => $jenis.'|'.mb_strtolower((string) $request->input('username')).'|'.$request->ip();
-        RateLimiter::for('masuk', fn (Request $request) => Limit::perMinute(10)->by($kunci('masuk', $request)));
+        // batas kedua per IP saja menahan percobaan satu password ke banyak username (password spraying)
+        RateLimiter::for('masuk', fn (Request $request) => [
+            Limit::perMinute(10)->by($kunci('masuk', $request)),
+            Limit::perMinute(30)->by('masuk-ip|'.$request->ip()),
+        ]);
         RateLimiter::for('lupa-password', fn (Request $request) => Limit::perMinute(5)->by($kunci('lupa', $request)));
         RateLimiter::for('ganti-password', fn (Request $request) => Limit::perMinute(10)->by('sandi|'.$request->user('elma')?->getAuthIdentifier()));
     }

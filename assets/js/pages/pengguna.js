@@ -241,7 +241,7 @@ P.pengguna = () => {
     };
     $('#tb').onclick = () => {
         bukaModal(f, 1);
-        $('#pk').textContent = 'Wajib untuk akun baru, minimal 6 karakter.';
+        $('#pk').textContent = 'Wajib untuk akun baru, minimal 8 karakter.';
         segarkanForm();
         $('#ca').dispatchEvent(new Event('input'));
     };
@@ -267,8 +267,8 @@ P.pengguna = () => {
                     ['rbs', (R.find(r => r.members.includes(x.id)) || {}).id || '']
                 ].forEach(([k, v]) => ($('#' + k).value = v));
                 $('#pk').textContent = x.minta
-                    ? `Meminta reset sejak ${d(x.minta)}. Isi password baru (minimal 6 karakter).`
-                    : 'Minimal 6 karakter. Kosongkan jika tidak diubah.';
+                    ? `Meminta reset sejak ${d(x.minta)}. Isi password baru (minimal 8 karakter).`
+                    : 'Minimal 8 karakter. Kosongkan jika tidak diubah.';
                 segarkanForm();
                 $('#ca').dispatchEvent(new Event('input'));
                 $$('#anl input').forEach(i => (i.checked = (x.anak || []).includes(i.value)));
@@ -294,7 +294,7 @@ P.pengguna = () => {
         if (L.some(x => x.u.toLowerCase() === un.toLowerCase() && x.id !== id))
             return sorotKolom($('#u'), 'Username sudah dipakai.');
         if (!id && !p) return sorotKolom($('#p'), 'Isi password untuk akun baru.');
-        if (p && p.length < 6) return sorotKolom($('#p'), 'Password minimal 6 karakter.');
+        if (p && p.length < 8) return sorotKolom($('#p'), 'Password minimal 8 karakter.');
         const o = {
             n: $('#n').value.trim(),
             u: un,
@@ -456,7 +456,7 @@ P.pengguna = () => {
                     return tolak('peran harus siswa, guru, atau ortu');
                 if (db.users.some(x => x.u.toLowerCase() === un.toLowerCase())) return tolak('username sudah dipakai');
                 const pw = col(r, 'password') || sandi();
-                if (pw.length < 6) return tolak('password minimal 6 karakter (atau kosongkan agar dibuatkan otomatis)');
+                if (pw.length < 8) return tolak('password minimal 8 karakter (atau kosongkan agar dibuatkan otomatis)');
                 // Aturan yang sama dengan form Ubah pengguna, agar akun hasil impor tetap bisa disunting
                 const nis = col(r, 'nis'),
                     hp = col(r, 'hp'),

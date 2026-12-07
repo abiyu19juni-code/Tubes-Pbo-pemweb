@@ -134,7 +134,7 @@ P.profil = () => {
         e.preventDefault();
         const [a, b, c] = ['#p0', '#p1', '#p2'].map(s => $(s).value);
         if (!PAKAI_API && a !== x.p) return sorotKolom($('#p0'), 'Password sekarang tidak cocok.');
-        if (b.length < 6) return sorotKolom($('#p1'), 'Password baru minimal 6 karakter.');
+        if (b.length < 8) return sorotKolom($('#p1'), 'Password baru minimal 8 karakter.');
         if (b === a) return sorotKolom($('#p1'), 'Password baru harus berbeda dari password sekarang.');
         if (b !== c) return sorotKolom($('#p2'), 'Ulangi password baru dengan isi yang sama.');
         if (PAKAI_API) {

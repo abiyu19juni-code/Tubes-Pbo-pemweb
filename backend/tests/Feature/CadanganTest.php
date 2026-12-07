@@ -113,7 +113,8 @@ final class CadanganTest extends TestCase
         $this->masuk('gurusari');
         $this->masuk('dina');
         $this->putJson('/api/notifikasi/n1/dibaca')->assertNoContent();
-        $loginGuru = DB::table('pengguna')->where('username', 'gurusari')->first(['jumlah_login', 'login_terakhir']);
+        $this->postJson('/api/lupa-password', ['username' => 'gurusari'])->assertOk();
+        $loginGuru = DB::table('pengguna')->where('username', 'gurusari')->first(['jumlah_login', 'login_terakhir', 'minta_reset_at']);
 
         $this->masuk('adminuji');
         $this->putJson('/api/cadangan', ['data' => $editor['data'], 'versiData' => $editor['versiData']])->assertOk();

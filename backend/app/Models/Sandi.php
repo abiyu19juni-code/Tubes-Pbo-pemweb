@@ -13,10 +13,13 @@ final class Sandi
         return strlen($nilai) <= self::MAKS_BYTE && ! str_contains($nilai, "\0");
     }
 
-    public static function validasiBaru(string $nilai, string $kolom): void
+    public const MIN_KARAKTER = 8;
+
+    /** $minimal lebih rendah hanya untuk password lama dari cadangan browser, yang dulu boleh 6 karakter. */
+    public static function validasiBaru(string $nilai, string $kolom, int $minimal = self::MIN_KARAKTER): void
     {
-        if (mb_strlen($nilai) < 6) {
-            throw ValidationException::withMessages([$kolom => 'Password harus memuat minimal 6 karakter.']);
+        if (mb_strlen($nilai) < $minimal) {
+            throw ValidationException::withMessages([$kolom => "Password harus memuat minimal {$minimal} karakter."]);
         }
         if (! self::formatValid($nilai)) {
             throw ValidationException::withMessages([
