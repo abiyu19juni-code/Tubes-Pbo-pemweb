@@ -73,6 +73,15 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // jejak audit perubahan data (App\Http\Middleware\CatatAktivitas), disimpan 90 hari
+        'aktivitas' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/aktivitas.log'),
+            'level' => 'info',
+            'max_files' => env('LOG_AKTIVITAS_DAYS', 90),
+            'replace_placeholders' => true,
+        ],
+
         'monthly' => [
             'driver' => 'monthly',
             'path' => storage_path('logs/laravel.log'),
