@@ -173,7 +173,7 @@ Ekspor CSV (rapor, laporan, akun baru, rekap kuis) boleh dibuat di frontend sepe
 | PUT | `/api/cadangan` | A | Impor paket dengan `data` dan `berkas`, atau simpan editor dengan `data` dan `versiData`. Simpan dalam satu transaksi [B5] | data |
 | DELETE | `/api/cadangan` | A | Kosongkan data dengan mempertahankan akun admin dan semester aktif [B6] | data |
 
-Editor mendapat `versiData` dari `GET /api/cadangan`. Saat data berubah, penyimpanan salinan lama mengembalikan `409`. Kredensial akun yang sudah ada dipertahankan oleh server. Untuk cadangan yang akan dipulihkan ke database kosong, sertakan kredensial dan batasi akses ke berkas.
+Editor mendapat `versiData` dari `GET /api/cadangan`. Saat data berubah, penyimpanan salinan lama mengembalikan `409`. Login dan notifikasi yang dibaca tidak dihitung sebagai perubahan; server memakai nilai terbarunya (`nl`, `first`, `last`, `baca`) untuk baris yang sudah ada. Kredensial akun yang sudah ada dipertahankan oleh server. Untuk cadangan yang akan dipulihkan ke database kosong, sertakan kredensial dan batasi akses ke berkas.
 
 ## Bentuk data JSON (kontrak frontend ↔ API)
 

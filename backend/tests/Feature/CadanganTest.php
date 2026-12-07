@@ -100,6 +100,28 @@ final class CadanganTest extends TestCase
         $this->assertDatabaseMissing('pengguna', ['nama' => 'Nama admin baru']);
     }
 
+    public function test_editor_tetap_tersimpan_saat_pengguna_login_dan_membaca_notifikasi(): void
+    {
+        $this->artisan('elma:impor-cadangan', ['path' => base_path('tests/Fixtures/cadangan-lama-tugas.json')])->assertSuccessful();
+        $this->travelTo(Carbon::parse('2026-12-07 09:00', 'Asia/Jakarta'));
+        DB::table('notifikasi')->insert(['id' => 'n1', 'penerima_id' => 's1', 'mapel_id' => 'k1', 'pesan' => 'Tugas baru', 'tujuan' => 'tugas']);
+        $this->masuk('adminuji');
+        $editor = $this->getJson('/api/cadangan')->assertOk()->json();
+        $editor['data']['users'][0]['n'] = 'Nama admin baru';
+
+        $this->travel(5)->minutes();
+        $this->masuk('gurusari');
+        $this->masuk('dina');
+        $this->putJson('/api/notifikasi/n1/dibaca')->assertNoContent();
+        $loginGuru = DB::table('pengguna')->where('username', 'gurusari')->first(['jumlah_login', 'login_terakhir']);
+
+        $this->masuk('adminuji');
+        $this->putJson('/api/cadangan', ['data' => $editor['data'], 'versiData' => $editor['versiData']])->assertOk();
+        $this->assertDatabaseHas('pengguna', ['nama' => 'Nama admin baru']);
+        $this->assertDatabaseHas('pengguna', ['username' => 'gurusari'] + (array) $loginGuru);
+        $this->assertDatabaseHas('notifikasi', ['id' => 'n1', 'dibaca' => true]);
+    }
+
     public function test_pemulihan_mempertahankan_jadwal_pengganti_dan_jam_asli_presensi(): void
     {
         $this->artisan('elma:impor-cadangan', ['path' => base_path('tests/Fixtures/cadangan-lama-tugas.json')])->assertSuccessful();
