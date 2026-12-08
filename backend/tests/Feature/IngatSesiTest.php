@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Testing\TestResponse;
@@ -32,24 +33,59 @@ final class IngatSesiTest extends TestCase
         $this->getJson('/api/sesi')->assertOk()->assertJsonPath('pengguna', null);
     }
 
-    public function test_cookie_ingat_memulihkan_sesi_baru_selama_tujuh_hari(): void
+    public function test_sesi_biasa_berakhir_setelah_tiga_puluh_hari_tanpa_aktivitas(): void
+    {
+        config(['session.driver' => 'database', 'session.lottery' => [0, 1]]);
+        $this->freezeSecond();
+        $nama = config('session.cookie');
+        $cookie = $this->masuk(['ingat' => false])->assertOk()->getCookie($nama, false);
+        $this->assertNotNull($cookie);
+        $this->assertSame(now()->addDays(30)->getTimestamp(), $cookie->getExpiresTime());
+
+        $this->travel(29)->days();
+        $this->app['session.store']->flush();
+        Auth::forgetGuards();
+        $baru = $this->withUnencryptedCookie($nama, $cookie->getValue())
+            ->getJson('/api/sesi')->assertOk()->assertJsonPath('pengguna.u', 'dina')->getCookie($nama, false);
+        $this->assertNotNull($baru);
+        $this->assertSame(now()->addDays(30)->getTimestamp(), $baru->getExpiresTime());
+
+        $this->travel(30)->days();
+        $this->travel(1)->minutes();
+        $this->app['session.store']->flush();
+        Auth::forgetGuards();
+        $this->withUnencryptedCookie($nama, $baru->getValue())
+            ->getJson('/api/sesi')->assertOk()->assertJsonPath('pengguna', null);
+    }
+
+    public function test_cookie_ingat_berlaku_tiga_puluh_hari_sejak_aktivitas_terakhir(): void
     {
         $this->freezeSecond();
         $respons = $this->masuk(['ingat' => true])->assertOk()->assertJsonMissingPath('pengguna.remember_token');
         $cookie = $respons->getCookie($this->namaCookie(), false);
         $this->assertNotNull($cookie);
         $this->assertTrue($cookie->isHttpOnly());
-        $this->assertSame(now()->addDays(7)->getTimestamp(), $cookie->getExpiresTime());
+        $this->assertSame(now()->addDays(30)->getTimestamp(), $cookie->getExpiresTime());
 
         $this->tanpaSesi();
-        $this->travel(6)->days();
-        $this->withUnencryptedCookie($cookie->getName(), $cookie->getValue())
-            ->getJson('/api/sesi')->assertOk()->assertJsonPath('pengguna.u', 'dina');
-        $this->getJson('/api/profil')->assertOk()->assertJsonPath('u', 'dina');
+        $this->travel(29)->days();
+        $baru = $this->withUnencryptedCookie($cookie->getName(), $cookie->getValue())
+            ->getJson('/api/sesi')->assertOk()->assertJsonPath('pengguna.u', 'dina')
+            ->getCookie($cookie->getName(), false);
+        $this->assertNotNull($baru);
+        $this->assertSame(now()->addDays(30)->getTimestamp(), $baru->getExpiresTime());
 
         $this->tanpaSesi();
         $this->travel(1)->days();
         $this->getJson('/api/sesi')->assertOk()->assertJsonPath('pengguna', null)->assertCookieExpired($cookie->getName());
+
+        $this->tanpaSesi();
+        $this->withUnencryptedCookie($baru->getName(), $baru->getValue())
+            ->getJson('/api/sesi')->assertOk()->assertJsonPath('pengguna.u', 'dina');
+
+        $this->tanpaSesi();
+        $this->travel(29)->days();
+        $this->getJson('/api/sesi')->assertOk()->assertJsonPath('pengguna', null)->assertCookieExpired($baru->getName());
     }
 
     public function test_keluar_mencabut_token_ingat(): void
@@ -86,6 +122,7 @@ final class IngatSesiTest extends TestCase
 
     private function tanpaSesi(): void
     {
+        Cookie::unqueue($this->namaCookie());
         $this->app['session.store']->invalidate();
         Auth::forgetGuards();
     }
