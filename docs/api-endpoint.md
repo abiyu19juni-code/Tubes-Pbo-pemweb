@@ -28,7 +28,7 @@ Untuk mengganti lampiran, simpan berkas baru dengan kunci terpisah. Setelah vali
 
 | Metode | Path | Peran | Lingkup / aturan | Dipakai halaman |
 |---|---|---|---|---|
-| POST | `/api/sesi` | publik | Masuk; pesan gagal selalu sama [U7]; catat login pertama/terakhir | index |
+| POST | `/api/sesi` | publik | Masuk. Boolean opsional `ingat` bernilai `true` memberi cookie terenkripsi untuk masuk kembali selama 7 hari. Catat login pertama/terakhir [U7]. | index |
 | GET | `/api/sesi` | publik | Token CSRF; `pengguna: null` sebelum masuk. Setelah masuk, sertakan profil dan semester aktif sesuai lingkup. | semua |
 | DELETE | `/api/sesi` | semua | Keluar | semua |
 | POST | `/api/lupa-password` | publik | Balasan sama untuk akun yang ada atau tidak [U8]. Batas 5 permintaan per menit per kombinasi username dan IP, dan 30 per menit per IP. Khusus akun nonadmin | index |

@@ -137,6 +137,26 @@ body.auth .login {
     box-shadow: 0 0 0 3px rgba(23, 23, 23, 0.08);
 }
 
+.login .ingat-sesi {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+}
+
+.login .ingat-sesi input {
+    width: 17px;
+    height: 17px;
+    margin: 0;
+    accent-color: var(--ac);
+}
+
+.ingat-sesi small {
+    display: block;
+    margin-top: 2px;
+    font-weight: 400;
+}
+
 .roles button {
     border-radius: 99px;
 }

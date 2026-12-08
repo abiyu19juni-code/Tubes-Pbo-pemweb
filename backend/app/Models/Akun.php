@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Carbon;
 
-#[Hidden(['password_hash'])]
+#[Hidden(['password_hash', 'remember_token'])]
 class Akun extends Authenticatable
 {
     protected $table = 'pengguna';

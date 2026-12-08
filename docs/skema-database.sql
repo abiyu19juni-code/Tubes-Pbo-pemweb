@@ -35,6 +35,7 @@ CREATE TABLE pengguna (
     id              VARCHAR(32)  NOT NULL PRIMARY KEY,
     username        VARCHAR(50)  NOT NULL,                       -- [U1] tanpa spasi (dicek di aplikasi)
     password_hash   VARCHAR(255) NOT NULL,                       -- [B7] password_hash(), BUKAN teks asli
+    remember_token  VARCHAR(100) NULL,                           -- Token sesi ingat perangkat Laravel
     nama            VARCHAR(100) NOT NULL,
     peran           ENUM('admin','guru','siswa','ortu') NOT NULL,
     nis_nip         VARCHAR(30)  NULL,                           -- [U3] NIS siswa / NIP guru

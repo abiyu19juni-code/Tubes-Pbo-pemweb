@@ -18,6 +18,7 @@ use App\Http\Controllers\RaporController;
 use App\Http\Controllers\RombelController;
 use App\Http\Controllers\SesiController;
 use App\Http\Middleware\CatatAktivitas;
+use App\Http\Middleware\IngatSesi;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HalamanController::class, 'halaman']);
@@ -26,7 +27,7 @@ Route::get('assets/{path}', [HalamanController::class, 'aset'])->where('path', '
 
 Route::view('/integrasi', 'integrasi')->name('integrasi');
 
-Route::prefix('api')->middleware(CatatAktivitas::class)->group(function (): void {
+Route::prefix('api')->middleware([IngatSesi::class, CatatAktivitas::class])->group(function (): void {
     Route::get('sesi', [SesiController::class, 'lihat']);
     Route::post('sesi', [SesiController::class, 'masuk'])->middleware('throttle:masuk');
     Route::post('lupa-password', [SesiController::class, 'lupaPassword'])->middleware('throttle:lupa-password');

@@ -178,8 +178,8 @@ module.exports = {
     $null = $elmaHttpProcess.WaitForExit(4000)
     Push-Location -LiteralPath $elmaBackend
     try {
-        & $elmaPhp artisan migrate:rollback --step=3 --force --no-interaction
-        Pastikan-Lulus 'rollback ketiga migrasi ELMA pada database uji'
+        & $elmaPhp artisan migrate:rollback --step=4 --force --no-interaction
+        Pastikan-Lulus 'rollback empat migrasi ELMA pada database uji'
     } finally {
         Pop-Location
     }

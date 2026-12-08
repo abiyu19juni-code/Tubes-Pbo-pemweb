@@ -6,6 +6,7 @@ P.login = () => {
     const f = $('#f'),
         u = $('#u'),
         p = $('#p'),
+        ingat = $('#ingat'),
         go = $('#go'),
         gl = $('#gl'),
         eye = $('#eye'),
@@ -25,6 +26,8 @@ P.login = () => {
     if (mm) say(mm, 1);
     else if (MENU[nx]) say(`Silakan masuk untuk membuka halaman ${MENU[nx][0]}.`, 1);
     u.value = p.value = ''; // kosong: user bebas mengetik akun buatan admin
+    ingat.checked = false;
+    ingat.closest('label').hidden = !PAKAI_API;
     // petunjuk akun awal hanya selama password admin bawaan belum diganti
     $('#awal').hidden = PAKAI_API || !db.users.some(x => x.r === 'admin' && x.u === 'admin' && x.p === 'admin123');
     // Lupa password: permintaan dicatat dan tampil di halaman Data Pengguna milik admin.
@@ -79,7 +82,7 @@ P.login = () => {
         gl.textContent = 'Memeriksa...';
         let x, galat;
         if (PAKAI_API) {
-            const r = await api('POST', 'sesi', { username: u.value.trim(), password: p.value });
+            const r = await api('POST', 'sesi', { username: u.value.trim(), password: p.value, ingat: ingat.checked });
             if (r.ok && r.data.pengguna) {
                 pakaiSesi(r.data);
                 x = r.data.pengguna;

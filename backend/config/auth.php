@@ -46,6 +46,7 @@ return [
         'elma' => [
             'driver' => 'session',
             'provider' => 'pengguna',
+            'remember' => 7 * 24 * 60,
         ],
     ],
 

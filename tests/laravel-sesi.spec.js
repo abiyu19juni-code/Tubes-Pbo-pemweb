@@ -23,6 +23,40 @@ const gantiPassword = async (page, lama, baru) => {
     await page.locator('#gp button').click();
 };
 
+test('pilihan tetap masuk memulihkan sesi di browser baru dan berhenti saat keluar', async ({ browser, page }) => {
+    await page.goto(url + '/');
+    const pilihan = page.getByRole('checkbox', { name: /Tetap masuk di perangkat ini/ });
+    await expect(pilihan).toBeVisible();
+    await expect(pilihan).not.toBeChecked();
+    await page.locator('#u').fill('dina');
+    await page.locator('#p').fill(sandi);
+    await page.locator('#eye').focus();
+    await page.keyboard.press('Tab');
+    await expect(pilihan).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(pilihan).toBeChecked();
+    await page.locator('#go').click();
+    await expect(page).toHaveURL(/dashboard\.html$/);
+
+    const cookie = (await page.context().cookies()).find(c => c.name.startsWith('remember_elma_'));
+    expect(cookie).toBeDefined();
+    expect(cookie.httpOnly).toBe(true);
+    const browserBaru = await browser.newContext();
+    try {
+        await browserBaru.addCookies([cookie]);
+        const tab = await browserBaru.newPage();
+        await tab.goto(url + '/dashboard.html');
+        await expect(tab.locator('#out')).toBeVisible();
+        await tab.locator('#out').click();
+        await expect(tab).toHaveURL(/index\.html$/);
+        expect((await browserBaru.cookies()).some(c => c.name.startsWith('remember_elma_'))).toBe(false);
+        await tab.goto(url + '/dashboard.html');
+        await expect(tab).toHaveURL(/index\.html$/);
+    } finally {
+        await browserBaru.close();
+    }
+});
+
 test('halaman utama memakai sesi dan profil dari Laravel', async ({ page }) => {
     await page.goto(url + '/profil.html');
     await expect(page).toHaveURL(/index\.html$/);

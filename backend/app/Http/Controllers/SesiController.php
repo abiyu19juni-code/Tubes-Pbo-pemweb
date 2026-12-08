@@ -7,6 +7,7 @@ use App\Models\Sandi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -46,10 +47,20 @@ final class SesiController extends Controller
         $isian = $request->validate([
             'username' => ['required', 'string', 'max:50'],
             'password' => ['required', 'string', 'max:4096'],
-        ]);
+            'ingat' => ['sometimes', 'boolean:strict'],
+        ], ['ingat.boolean' => 'Pilihan tetap masuk harus dicentang atau dikosongkan.']);
 
-        if (! Sandi::formatValid($isian['password']) || ! Auth::guard('elma')->attempt($isian)) {
+        $guard = Auth::guard('elma');
+        $ingat = $isian['ingat'] ?? false;
+        if (! Sandi::formatValid($isian['password']) || ! $guard->attempt([
+            'username' => $isian['username'],
+            'password' => $isian['password'],
+        ], $ingat)) {
             throw ValidationException::withMessages(['username' => 'Nama pengguna atau password keliru.']);
+        }
+
+        if (! $ingat && $request->cookies->has($guard->getRecallerName())) {
+            Cookie::queue(Cookie::forget($guard->getRecallerName()));
         }
 
         $request->session()->regenerate();
