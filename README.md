@@ -14,38 +14,53 @@ Frontend berupa HTML, CSS, dan JavaScript biasa di folder utama. Backend memakai
 
 ## Kebutuhan
 
-- **PHP 8.4.1 atau lebih baru** sesuai versi dependensi di `backend/composer.lock`, dengan ekstensi `pdo_mysql`, `mbstring`,
-  `fileinfo`, `openssl`, dan `zip`. Tes SQLite juga memakai `pdo_sqlite`.
-- **Composer**
-- **MariaDB 10.6 atau lebih baru** (misalnya dari XAMPP)
+- **PHP 8.4.1 atau lebih baru** sesuai `backend/composer.lock`. Aktifkan ekstensi `pdo_mysql`, `mbstring`,
+  `fileinfo`, `openssl`, `zip`, `dom`, `libxml`, `xml`, dan `xmlwriter`. Tes SQLite juga memakai `pdo_sqlite`.
+- **Composer 2 versi terbaru**
+- **MariaDB 10.6 atau lebih baru**. Jika memakai XAMPP, pilih paket yang memenuhi versi minimum PHP dan MariaDB di atas.
 - Opsional untuk pengujian browser: **Node.js** dan **Google Chrome**
 
 ## Menjalankan aplikasi
 
-Perintah di bawah memakai PowerShell di Windows.
+Jalankan perintah berikut dari folder utama repo dengan PowerShell di Windows. Gunakan `php -v` dan
+`composer --version` untuk memeriksa versi yang dipakai terminal.
 
 ### 1. Nyalakan MariaDB dan buat database
 
-Nyalakan MySQL/MariaDB dari XAMPP Control Panel. Jangan nyalakan layanan MySQL lain (misalnya `MySQL80`) bersamaan,
-karena keduanya memakai port 3306.
+Nyalakan MariaDB melalui layanan Windows atau melalui tombol **Start** pada baris **MySQL** jika memakai XAMPP.
+Pastikan port 3306 tersedia untuk MariaDB.
 
-Buat database `elma`. Sesuaikan lokasi `mariadb.exe` dengan folder XAMPP Anda:
+Buat database `elma`. Sesuaikan lokasi `mariadb.exe` dengan instalasi MariaDB Anda:
 
 ```powershell
-C:\xampp\mysql\bin\mariadb.exe -u root -e "CREATE DATABASE IF NOT EXISTS elma CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+$mariadb = 'C:\xampp\mysql\bin\mariadb.exe'
+& $mariadb --version
+& $mariadb -u root -e "CREATE DATABASE IF NOT EXISTS elma CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
 ```
+
+Jika akun database memiliki password, tambahkan `-p` agar MariaDB meminta password di terminal.
 
 ### 2. Pasang dependensi dan siapkan konfigurasi
 
 ```powershell
 cd backend
+composer check-platform-reqs --lock
+if ($LASTEXITCODE -ne 0) { throw 'Lengkapi versi PHP dan ekstensi yang diminta Composer.' }
 composer install
-Copy-Item .env.example .env
-php artisan key:generate
+if ($LASTEXITCODE -ne 0) { throw 'Pemasangan dependensi gagal.' }
+
+if (-not (Test-Path -LiteralPath '.env')) {
+    Copy-Item -LiteralPath '.env.example' -Destination '.env' -ErrorAction Stop
+}
+if (Select-String -LiteralPath '.env' -Pattern '^APP_KEY=$' -Quiet) {
+    php artisan key:generate
+    if ($LASTEXITCODE -ne 0) { throw 'Pembuatan APP_KEY gagal.' }
+}
 ```
 
-Pengaturan bawaan `.env` memakai MariaDB di `127.0.0.1:3306`, database `elma`, pengguna `root` tanpa password. Ubah
-`DB_USERNAME` dan `DB_PASSWORD` di `.env` bila MariaDB Anda memakai password.
+Langkah ini mempertahankan `.env` dan `APP_KEY` yang sudah terisi saat dijalankan ulang. Pengaturan bawaan
+menggunakan MariaDB di `127.0.0.1:3306` dengan database `elma` dan akun `root` tanpa password. Sesuaikan
+`DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD` di `.env` dengan koneksi Anda.
 
 ### 3. Buat tabel dan isi data awal
 
@@ -53,7 +68,7 @@ Pengaturan bawaan `.env` memakai MariaDB di `127.0.0.1:3306`, database `elma`, p
 php artisan migrate
 ```
 
-Lalu pilih salah satu:
+Untuk mengisi database baru, pilih salah satu:
 
 - **Data kosong** (hanya akun admin dan semester aktif):
   ```powershell
@@ -64,15 +79,26 @@ Lalu pilih salah satu:
   php artisan elma:impor-cadangan tests/Fixtures/cadangan-lama-tugas.json
   ```
 
-Data contoh hanya bisa dimuat ke database yang masih kosong. Jangan jalankan keduanya pada database yang sama.
+Impor data contoh membutuhkan tabel hasil migrasi yang masih kosong.
 
 ### 4. Jalankan server
 
-```powershell
-php -d upload_max_filesize=10M -d post_max_size=12M artisan serve --host=127.0.0.1
+Untuk mendukung unggahan lampiran hingga 10 MB, jalankan `php --ini` dan buka berkas yang tercantum pada
+**Loaded Configuration File**. Sesuaikan batas berikut di `php.ini` jika batasnya saat ini lebih kecil.
+
+```ini
+upload_max_filesize = 10M
+post_max_size = 12M
 ```
 
-Opsi `-d` menaikkan batas unggah PHP agar lampiran sampai 10 MB bisa diunggah. Buka <http://127.0.0.1:8000/> di browser.
+Jalankan server dari folder `backend`:
+
+```powershell
+php artisan serve --host=127.0.0.1
+```
+
+Buka alamat yang ditampilkan di terminal, biasanya <http://127.0.0.1:8000/>. Jika Anda mengubah `php.ini`
+saat server sedang berjalan, hentikan server dengan **Ctrl+C** lalu jalankan perintah di atas lagi.
 
 ### Akun untuk masuk
 
@@ -199,6 +225,6 @@ dicatat. Berkas lama dihapus otomatis setelah 90 hari. Ubah lamanya lewat `LOG_A
 - **Server tidak bisa terhubung ke database.** Pastikan MariaDB menyala, database `elma` sudah dibuat, dan isi `DB_*` di
   `backend/.env` sesuai.
 - **Port 3306 sudah dipakai.** Matikan layanan MySQL lain dari `services.msc`, lalu nyalakan MariaDB lagi.
-- **Lampiran gagal diunggah.** Jalankan server dengan opsi `-d upload_max_filesize=10M -d post_max_size=12M` seperti pada
-  langkah 4.
+- **Lampiran gagal diunggah.** Periksa batas di `php.ini` melalui `php --ini`, lalu jalankan ulang server sesuai
+  [langkah 4](#4-jalankan-server).
 - **Pesan "Sesi Anda sudah berakhir".** Sesi habis atau password akun diganti. Masuk lagi.
